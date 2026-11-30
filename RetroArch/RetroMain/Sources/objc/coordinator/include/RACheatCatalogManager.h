@@ -74,16 +74,18 @@ NS_ASSUME_NONNULL_BEGIN
                            offset:(NSInteger)offset
                             limit:(NSInteger)limit
                   knownTotalCount:(NSInteger)knownTotalCount
+                       memoryOnly:(BOOL)memoryOnly
                        completion:(void (^)(NSArray<RAGameEntry *> *games,
                                             NSInteger totalCount,
                                             NSError * _Nullable error))completion
-    NS_SWIFT_NAME(fetchGames(forPlatformIds:keyword:offset:limit:knownTotalCount:completion:));
+    NS_SWIFT_NAME(fetchGames(forPlatformIds:keyword:offset:limit:knownTotalCount:memoryOnly:completion:));
 
 /// All cheats of one catalog game, in cht order.
 - (void)fetchCheatsForGameId:(NSInteger)gameId
+                  memoryOnly:(BOOL)memoryOnly
                   completion:(void (^)(NSArray<RACheatItem *> *cheats,
                                        NSError * _Nullable error))completion
-    NS_SWIFT_NAME(fetchCheats(forGameId:completion:));
+    NS_SWIFT_NAME(fetchCheats(forGameId:memoryOnly:completion:));
 
 /// Resolves a curated "popular games" list to fully populated RAGameEntry rows
 /// (cheat count + localized name), preserving the order of `gameNames` and
@@ -92,9 +94,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// as the title spelling is stable.
 - (void)fetchFeaturedGamesForPlatformIds:(NSArray<NSNumber *> *)platformIds
                                gameNames:(NSArray<NSString *> *)gameNames
+                              memoryOnly:(BOOL)memoryOnly
                               completion:(void (^)(NSArray<RAGameEntry *> *games,
                                                    NSError * _Nullable error))completion
-    NS_SWIFT_NAME(fetchFeaturedGames(forPlatformIds:gameNames:completion:));
+    NS_SWIFT_NAME(fetchFeaturedGames(forPlatformIds:gameNames:memoryOnly:completion:));
 
 /// cheat_index of the given cheat ids, limited to one catalog game. Used once
 /// to re-key template switches that were stored by cheat id.
@@ -111,9 +114,11 @@ NS_ASSUME_NONNULL_BEGIN
 /// no-match binding.
 - (BOOL)lookupGameForPlatformIds:(NSArray<NSNumber *> *)platformIds
                      englishName:(NSString *)englishName
+                       exactOnly:(BOOL)exactOnly
+                      memoryOnly:(BOOL)memoryOnly
                             game:(RAGameEntry * _Nullable * _Nonnull)game
                            error:(NSError **)error
-    NS_SWIFT_NAME(lookupGame(forPlatformIds:englishName:game:));
+    NS_SWIFT_NAME(lookupGame(forPlatformIds:englishName:exactOnly:memoryOnly:game:));
 
 /// Exact (platform_id, game_name) lookup, used to re-locate a persisted
 /// binding after the catalog is rebuilt. NO only when the query failed.

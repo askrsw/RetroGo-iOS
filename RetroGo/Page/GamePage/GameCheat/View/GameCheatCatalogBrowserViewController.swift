@@ -161,7 +161,8 @@ final class GameCheatCatalogBrowserViewController: UIViewController {
             keyword: keyword,
             offset: games.count,
             limit: pageSize,
-            knownTotalCount: totalCount
+            knownTotalCount: totalCount,
+            memoryOnly: session?.core.cheatCatalogMemoryOnly ?? false
         ) { [weak self] page, total, error in
             guard let self else { return }
             guard generation == self.queryGeneration else { return }
@@ -214,7 +215,8 @@ final class GameCheatCatalogBrowserViewController: UIViewController {
         guard !names.isEmpty else { return }
         RACheatCatalogManager.shared().fetchFeaturedGames(
             forPlatformIds: platformIds,
-            gameNames: names
+            gameNames: names,
+            memoryOnly: session?.core.cheatCatalogMemoryOnly ?? false
         ) { [weak self] games, error in
             guard let self else { return }
             if let error {
@@ -235,6 +237,8 @@ final class GameCheatCatalogBrowserViewController: UIViewController {
         session.reloadTemplateBinding()
         let binding = session.templateBinding?.isBound == true ? session.templateBinding : nil
         let game = session.game
+        let includeDiscTracks = session.core.systemID == "pc_engine"
+        let lookupPlatforms = includeDiscTracks ? platformIds : []
         DispatchQueue.global(qos: .utility).async { [weak session] in
             guard session != nil else { return }
             if game.crc32LookupCandidates().isEmpty {
@@ -247,8 +251,11 @@ final class GameCheatCatalogBrowserViewController: UIViewController {
 
             var matchedEntry: RAGameEntry?
             var matchedCRC32: String?
-            for crc32 in game.crc32LookupCandidates() {
-                guard let entry = RAGameRDBManager.shared().findGame(byCRC32: crc32) else {
+            for crc32 in game.crc32LookupCandidates(includeDiscTracks: includeDiscTracks) {
+                var entry: RAGameEntry?
+                guard (try? RAGameRDBManager.shared().lookupGame(
+                    byCRC32: crc32, platformIds: lookupPlatforms, game: &entry
+                )) != nil, let entry else {
                     continue
                 }
                 matchedEntry = entry

@@ -79,10 +79,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// matches the language pack of the current App language.
 @property (nonatomic, copy, nullable, readonly) NSString  *localizationLanguage;
 
-/// language pack game_name.source values: 1=en-cjk, 2=wikidata, 3=deepseek-chat, 4=deepseek-chat-pass2, 5=deepseek-loose.
+/// Source 5 denotes a reference title, including best-effort and manual translations.
 @property (nonatomic, assign, readonly)         NSInteger  localizationSource;
 
-/// YES means source=5 (deepseek-loose); the UI should show a "for reference only" mark.
+/// YES means the UI should show a "for reference only" mark.
 @property (nonatomic, assign, readonly, getter=isLocalizationReference) BOOL localizationReference;
 
 /// Group key (the prefix of the game name before the first parenthesis). Set only for group query results; nil for per-entry queries.
@@ -308,6 +308,15 @@ NS_ASSUME_NONNULL_BEGIN
  * @return The matching game entry, or nil if none. The result carries the English name and English groupName.
  */
 - (nullable RAGameEntry *)findGameByCRC32:(NSString *)crc32 NS_SWIFT_NAME(findGame(byCRC32:));
+
+/// Hashes disc data tracks for RDB lookup on a background thread.
++ (NSArray<NSString *> *)discDataTrackCRC32sAtPath:(NSString *)path NS_SWIFT_NAME(discDataTrackCRC32s(atPath:));
+
+/// An empty platform list searches the full database.
+- (BOOL)lookupGameByCRC32:(NSString *)crc32
+              platformIds:(NSArray<NSNumber *> *)platformIds
+                     game:(RAGameEntry * _Nullable * _Nonnull)game
+                    error:(NSError **)error NS_SWIFT_NAME(lookupGame(byCRC32:platformIds:game:));
 
 /// Like findGameByCRC32:, but tells "no such game" (YES, *game = nil) apart
 /// from a failed query (NO + error). Synchronous; never call on the main thread.
