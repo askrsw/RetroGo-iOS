@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
+    <p-section id="version-1.16.0" bottompadding="10" toppadding="5">
+        <p-title level="3" underline="false">Version 1.16.0</p-title>
+        <p-paragraph fontsize="13">
+            Released on <i>November 30, 2026</i>.
+        </p-paragraph>
+        <p-list id="v1.16.0" style="number">
+            <p-item>Added four <b>Beetle PCE cores</b> for NEC systems: Beetle PCE, Beetle PCE FAST, Beetle SuperGrafx and Beetle PC-FX. They play PC Engine, PC Engine CD, SuperGrafx and PC-FX games, with localized core options and matching on-screen layouts. Beetle PCE is the free core for PC Engine; the other three require Pro.</p-item>
+            <p-item>For the PCE cores, the on-screen controls now follow the controller type configured for each player, switching between <b>two-button and six-button pads</b> automatically. Games that need the extra buttons work without any setup.</p-item>
+            <p-item>Added <b>game database entries and cheat templates</b> for the new platforms. Browse PC Engine, SuperGrafx and PC-FX games with cover art in Discover, and bind system cheat templates to your games where templates are available.</p-item>
+            <p-item>Added an <b>arcade mahjong control layout</b> for MAME. Choose it in Control Layouts for mahjong games to get tile keys and the riichi, chi, pon, kan and ron actions on screen.</p-item>
+        </p-list>
+    </p-section>
     <p-section id="version-1.15.0" bottompadding="10" toppadding="5">
         <p-title level="3" underline="false">Version 1.15.0</p-title>
         <p-paragraph fontsize="13">

@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
+    <p-section id="version-1.16.0" bottompadding="10" toppadding="5">
+        <p-title level="3" underline="false">版本 1.16.0</p-title>
+        <p-paragraph fontsize="13">
+            发布于 <i>2026 年 11 月 30 日</i>。
+        </p-paragraph>
+        <p-list id="v1.16.0" style="number">
+            <p-item>新增 4 个 <b>NEC 平台 Beetle 核心</b>：Beetle PCE、Beetle PCE FAST、Beetle SuperGrafx 和 Beetle PC-FX，支持 PC Engine、PC Engine CD、SuperGrafx 与 PC-FX 游戏，并提供已中文化的核心选项和对应的屏幕按键布局。Beetle PCE 是 PC Engine 的免费核心，另外三个需要 Pro。</p-item>
+            <p-item>PCE 核心的屏幕按键现在会根据每位玩家设置的手柄类型自动切换，在<b>两键与六键手柄</b>之间匹配。需要额外按键的游戏不用再做任何设置。</p-item>
+            <p-item>补齐这些平台的<b>游戏数据库和金手指模板</b>：你可以在「发现」中浏览带封面的 PC Engine、SuperGrafx 和 PC-FX 游戏，并在提供模板的平台上将系统金手指绑定到自己的游戏。</p-item>
+            <p-item>为 MAME 新增<b>街机麻将按键布局</b>。在麻将游戏中通过「屏幕按键布局」选用后，屏幕上会出现麻将牌按键，以及立直、吃、碰、杠、胡等操作。</p-item>
+        </p-list>
+    </p-section>
     <p-section id="version-1.15.0" bottompadding="10" toppadding="5">
         <p-title level="3" underline="false">版本 1.15.0</p-title>
         <p-paragraph fontsize="13">
