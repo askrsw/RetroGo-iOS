@@ -36,7 +36,7 @@ struct GameLayoutInputBindingStore {
 
     static func createTable(db: Connection) throws {
         try db.run("""
-            CREATE TABLE overlay_layout_input_binding (
+            CREATE TABLE IF NOT EXISTS overlay_layout_input_binding (
                 template_id TEXT NOT NULL, idiom TEXT NOT NULL,
                 layout_key TEXT NOT NULL, layout_id TEXT,
                 profile BLOB NOT NULL, update_at TEXT NOT NULL,
