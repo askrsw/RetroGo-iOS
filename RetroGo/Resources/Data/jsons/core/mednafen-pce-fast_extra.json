@@ -1,0 +1,17 @@
+{
+    "desc": {
+        "en": "This is the fastest PC Engine emulator forked from the Mednafen codebase, and it includes an optimized renderer for the PSP's hardware. This speed comes at a cost, though, and a few games don't work with this core. For this reason, if a device can run the non-Fast core at full speed, that one is propably a better choice. Additionally, this core differs from the Beetle-SuperGrafx core only insofar as it does not support SuperGrafx games, so again, unless you need to use this core for a specific reason, you may as well get the added compatibility of the other PCE-compatible cores.",
+        "zh": "[Beetle PCE FAST] 是从 Mednafen 代码分支而来的 PC Engine 模拟器中速度最快的一款，也包含针对 PSP 硬件优化的渲染器。为了提高速度，它牺牲了一些兼容性，少数游戏无法正常运行。如果设备能以全速运行标准版 Beetle PCE，标准版通常更合适。这个核心和 Beetle SuperGrafx 的唯一区别是它不支持 SuperGrafx 游戏。如果没有特定需求，可以选用兼容性更广的其他 PCE 核心。"
+    },
+    "licenses": [
+        {
+            "show_name": "GPLv2",
+            "file_name": "gpl-2.0.txt"
+        }
+    ],
+    "src_url": "https://github.com/libretro/beetle-pce-fast-libretro",
+    "supports_analog": false,
+    "overlay": "pce",
+    "supports_logic_thread": true,
+    "allows_default_turbo_xy_hijack": false
+}

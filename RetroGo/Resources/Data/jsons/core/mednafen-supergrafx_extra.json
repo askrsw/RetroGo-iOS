@@ -1,0 +1,17 @@
+{
+    "desc": {
+        "en": "A PC Engine (PCE) core forked from Mednafen's PCE-Fast emulator, this core is a bit faster than the non-Fast flavor at the cost of some accuracy/compatibility. In addition to PCE, PCE-CD, TurboGrafx 16 and TurboGrafx 16 CD, this core also differs from the Beetle-PCE-Fast version in its support for the SuperGrafx console. In general, most users are better off with the non-Fast Beetle-PCE core, but if they cannot maintain full speed with it, this is a good second choice. If this core is too slow, as well, then Beetle-PCE-Fast is the last, best choice.",
+        "zh": "[Beetle SuperGrafx] 是基于 Mednafen 的 PCE-Fast 模拟器开发的 PC Engine（PCE）核心。它比标准版 Beetle PCE 稍快，但模拟精度和兼容性有所降低。除了 PCE、PCE-CD、TurboGrafx-16 和 TurboGrafx-CD，本核心还支持 Beetle PCE FAST 不支持的 SuperGrafx 主机。大多数用户可以优先使用标准版 Beetle PCE。如果标准版无法保持全速，可以试试这个核心。如果它还是太慢，就选 Beetle PCE FAST。"
+    },
+    "licenses": [
+        {
+            "show_name": "GPLv2",
+            "file_name": "gpl-2.0.txt"
+        }
+    ],
+    "src_url": "https://github.com/libretro/beetle-supergrafx-libretro",
+    "supports_analog": false,
+    "overlay": "pce",
+    "supports_logic_thread": true,
+    "allows_default_turbo_xy_hijack": false
+}

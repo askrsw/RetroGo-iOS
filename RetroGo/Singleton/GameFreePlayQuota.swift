@@ -45,6 +45,7 @@ enum GameFreePlayQuota {
         "game_boy_advance": "vbam",
         "playstation": "pcsx-rearmed",
         "sega_saturn": "yabause",
+        "pc_engine": "mednafen-pce",
     ]
 
     /// Daily play-time counters of 1.10.0 to 1.13.0 (and the MAME-only one before).

@@ -160,6 +160,102 @@
 				<string>public.data</string>
 			</array>
 			<key>UTTypeDescription</key>
+			<string>NEC - PC Engine / SuperGrafx / CD (Beetle PCE)</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.haharsw.pudge.mednafen_pce</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>pce</string>
+					<string>sgx</string>
+					<string>cue</string>
+					<string>ccd</string>
+					<string>chd</string>
+					<string>toc</string>
+					<string>m3u</string>
+				</array>
+				<key>public.mime-type</key>
+				<string>application/x-mednafen_pce-rom</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>NEC - PC Engine / CD (Beetle PCE FAST)</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.haharsw.pudge.mednafen_pce_fast</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>pce</string>
+					<string>cue</string>
+					<string>ccd</string>
+					<string>chd</string>
+					<string>toc</string>
+					<string>m3u</string>
+				</array>
+				<key>public.mime-type</key>
+				<string>application/x-mednafen_pce_fast-rom</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>NEC - PC Engine SuperGrafx (Beetle SuperGrafx)</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.haharsw.pudge.mednafen_supergrafx</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>pce</string>
+					<string>sgx</string>
+					<string>cue</string>
+					<string>ccd</string>
+					<string>chd</string>
+					<string>toc</string>
+					<string>m3u</string>
+				</array>
+				<key>public.mime-type</key>
+				<string>application/x-mednafen_supergrafx-rom</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>NEC - PC-FX (Beetle PC-FX)</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.haharsw.pudge.mednafen_pcfx</string>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>cue</string>
+					<string>ccd</string>
+					<string>toc</string>
+					<string>chd</string>
+				</array>
+				<key>public.mime-type</key>
+				<string>application/x-mednafen_pcfx-rom</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
 			<string>Nintendo - SNES / SFC / Game Boy / Color (Mesen-S)</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.haharsw.pudge.mesen-s</string>

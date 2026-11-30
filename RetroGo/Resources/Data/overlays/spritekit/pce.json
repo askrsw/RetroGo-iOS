@@ -1,0 +1,177 @@
+{
+    "platform_id": "pce",
+    "version": 1,
+    "portrait_ref_size": { "width": 430, "height": 795 },
+    "landscape_ref_size": { "width": 814, "height": 366 },
+    "portrait_polar_anchor": { "right": 35, "bottom": -30 },
+    "landscape_polar_anchor": { "right": 35, "bottom": -160 },
+    "retroarch_source": "gamepads/Named_Overlays/NEC - PC Engine - TurboGrafx 16.cfg",
+    "elements": [
+        {
+            "id": "left-dpad",
+            "type": "directional",
+            "geometry": {
+                "size": { "width": 130, "height": 130 },
+                "plain_portrait_layout": { "left": 25, "bottom": 210 },
+                "plain_landscape_layout": { "left": 22.5, "bottom": 75 }
+            }
+        },
+        {
+            "id": "iii",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 50, "height": 50 },
+                "plain_portrait_layout": { "right": 165, "bottom": 215 },
+                "plain_landscape_layout": { "right": 165, "bottom": 80 },
+                "polar_portrait_layout": { "theta": -242.5, "radius": 300 },
+                "polar_landscape_layout": { "theta": -242.5, "radius": 300 }
+            },
+            "meta": {
+                "group": "action",
+                "title": "III",
+                "binds": ["Y"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "ii",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 50, "height": 50 },
+                "plain_portrait_layout": { "right": 95, "bottom": 215 },
+                "plain_landscape_layout": { "right": 95, "bottom": 80 },
+                "polar_portrait_layout": { "theta": -255, "radius": 300 },
+                "polar_landscape_layout": { "theta": -255, "radius": 300 }
+            },
+            "meta": {
+                "group": "action",
+                "title": "II",
+                "binds": ["B"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "i",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 50, "height": 50 },
+                "plain_portrait_layout": { "right": 25, "bottom": 215 },
+                "plain_landscape_layout": { "right": 25, "bottom": 80 },
+                "polar_portrait_layout": { "theta": -267.5, "radius": 300 },
+                "polar_landscape_layout": { "theta": -267.5, "radius": 300 }
+            },
+            "meta": {
+                "group": "action",
+                "title": "I",
+                "binds": ["A"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "iv",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 45, "height": 45 },
+                "plain_portrait_layout": { "right": 167.5, "bottom": 285 },
+                "plain_landscape_layout": { "right": 167.5, "bottom": 150 },
+                "polar_portrait_layout": { "theta": -244, "radius": 365 },
+                "polar_landscape_layout": { "theta": -244, "radius": 365 }
+            },
+            "meta": {
+                "group": "action",
+                "title": "IV",
+                "binds": ["X"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "v",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 45, "height": 45 },
+                "plain_portrait_layout": { "right": 97.5, "bottom": 285 },
+                "plain_landscape_layout": { "right": 97.5, "bottom": 150 },
+                "polar_portrait_layout": { "theta": -255, "radius": 365 },
+                "polar_landscape_layout": { "theta": -255, "radius": 365 }
+            },
+            "meta": {
+                "group": "action",
+                "title": "V",
+                "binds": ["L1"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "vi",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 45, "height": 45 },
+                "plain_portrait_layout": { "right": 27.5, "bottom": 285 },
+                "plain_landscape_layout": { "right": 27.5, "bottom": 150 },
+                "polar_portrait_layout": { "theta": -266, "radius": 365 },
+                "polar_landscape_layout": { "theta": -266, "radius": 365 }
+            },
+            "meta": {
+                "group": "action",
+                "title": "VI",
+                "binds": ["R1"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "select",
+            "type": "button",
+            "geometry": {
+                "shape": "capsule",
+                "size": { "width": 68, "height": 24 },
+                "plain_portrait_layout": { "center_x": -82, "bottom": 155 },
+                "plain_landscape_layout": { "center_x": -82, "bottom": 38 }
+            },
+            "meta": {
+                "title": "SELECT",
+                "binds": ["SELECT"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "start",
+            "type": "button",
+            "geometry": {
+                "shape": "capsule",
+                "size": { "width": 68, "height": 24 },
+                "plain_portrait_layout": { "center_x": 14, "bottom": 155 },
+                "plain_landscape_layout": { "center_x": 14, "bottom": 38 }
+            },
+            "meta": {
+                "title": "RUN",
+                "binds": ["START"],
+                "is_native": true
+            }
+        },
+        {
+            "id": "fast",
+            "type": "fast-button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 20, "height": 20 },
+                "plain_portrait_layout": { "right": 65, "bottom": 140 },
+                "plain_landscape_layout": { "right": 65, "bottom": 40 }
+            }
+        },
+        {
+            "id": "overlay-collapse",
+            "type": "overlay-collapse",
+            "geometry": {
+                "size": { "width": 20, "height": 20 },
+                "plain_portrait_layout": { "right": 25, "bottom": 140 },
+                "plain_landscape_layout": { "right": 25, "bottom": 40 }
+            }
+        }
+    ]
+}

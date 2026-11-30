@@ -50,8 +50,8 @@ final class IconRender {
 
     // MARK: - Platform Icons
 
-    /// Logical key for a console/computer platform. Drives both the squircle
-    /// background color and the silhouette drawn on top.
+    /// Logical key for a platform icon or a core-specific variant. Drives both
+    /// the squircle background color and the silhouette drawn on top.
     ///
     /// Icons are entirely original abstract artwork — no console logos, no
     /// trademarked symbols (PS face buttons, Nintendo wordmarks, etc.).
@@ -62,21 +62,31 @@ final class IconRender {
     /// name string.
     enum PlatformIconKey: String {
         case nes
+        case mesen
+        case nestopia
         case fds
         case snes
         case n64
         case gb
         case gbc
         case gba
+        case vbaM
         case ds
         case md
         case sms
         case psx
+        case pcsxRearmed
         case psp
         case saturn
+        case beetleSaturn
+        case yabause
         case dreamcast
         case mame
         case dos
+        case pce
+        case pceCD
+        case superGrafx
+        case pcFX
     }
 
     private let platformIconCache = NSCache<NSString, UIImage>()
@@ -201,6 +211,17 @@ final class IconRender {
 // MARK: - Drawing
 
 private extension IconRender {
+    func drawDPad(in rect: CGRect) {
+        let path = UIBezierPath(rect: glyphRect(in: rect, x: 0, y: 0.33, width: 1, height: 0.34))
+        path.append(UIBezierPath(rect: glyphRect(in: rect, x: 0.33, y: 0, width: 0.34, height: 1)))
+        path.fill()
+    }
+
+    func glyphRect(in rect: CGRect, x: CGFloat, y: CGFloat, width: CGFloat, height: CGFloat) -> CGRect {
+        CGRect(x: rect.minX + rect.width * x, y: rect.minY + rect.height * y,
+               width: rect.width * width, height: rect.height * height)
+    }
+
     /// Foreground color used for the silhouette on top of every squircle.
     /// Kept slightly off-pure-white so it integrates with iOS Dark Mode
     /// without looking harsh.
@@ -418,42 +439,62 @@ private extension IconRender {
 
         switch key {
         case .nes:    drawCartridgeNES(in: inner)
+        case .mesen:  drawNESController(in: inner)
+        case .nestopia: drawNESConsole(in: inner)
         case .fds:    drawFloppyDisk(in: inner)
         case .snes:   drawCartridgeSNES(in: inner)
         case .n64:    drawCartridgeN64(in: inner)
         case .gb:     drawHandheldGameBoy(in: inner)
         case .gbc:    drawHandheldGameBoy(in: inner)
         case .gba:    drawHandheldGBA(in: inner)
+        case .vbaM:   drawClamshellHandheld(in: inner)
         case .ds:     drawDualScreen(in: inner)
         case .md:     drawCartridgeMD(in: inner)
         case .sms:    drawCartridgeMD(in: inner)
         case .psx:    drawDisc(in: inner, context: context)
+        case .pcsxRearmed: drawPlayStationConsole(in: inner)
         case .psp:    drawHandheldPSP(in: inner)
         case .saturn: drawDisc(in: inner, context: context)
+        case .beetleSaturn: drawRingedPlanet(in: inner)
+        case .yabause: drawSaturnConsole(in: inner)
         case .dreamcast: drawDisc(in: inner, context: context)
         case .mame:   drawArcadeStick(in: inner)
         case .dos:    drawCRT(in: inner)
+        case .pce:    drawHuCard(in: inner)
+        case .pceCD:  drawDiscDeck(in: inner, context: context)
+        case .superGrafx: drawSuperGrafx(in: inner)
+        case .pcFX:   drawPCTower(in: inner)
         }
     }
 
     func backgroundColor(for key: PlatformIconKey) -> UIColor {
         switch key {
         case .nes:    return UIColor(red: 0.78, green: 0.10, blue: 0.20, alpha: 1.0)
+        case .mesen:  return UIColor(red: 0.82, green: 0.25, blue: 0.19, alpha: 1.0)
+        case .nestopia: return UIColor(red: 0.64, green: 0.12, blue: 0.27, alpha: 1.0)
         case .fds:    return UIColor(red: 0.83, green: 0.59, blue: 0.04, alpha: 1.0)
         case .snes:   return UIColor(red: 0.35, green: 0.31, blue: 0.81, alpha: 1.0)
         case .n64:    return UIColor(red: 0.91, green: 0.29, blue: 0.15, alpha: 1.0)
         case .gb:     return UIColor(red: 0.48, green: 0.62, blue: 0.21, alpha: 1.0)
         case .gbc:    return UIColor(red: 0.63, green: 0.32, blue: 0.64, alpha: 1.0)
         case .gba:    return UIColor(red: 0.36, green: 0.37, blue: 0.84, alpha: 1.0)
+        case .vbaM:   return UIColor(red: 0.50, green: 0.29, blue: 0.74, alpha: 1.0)
         case .ds:     return UIColor(red: 0.36, green: 0.55, blue: 0.69, alpha: 1.0)
         case .md:     return UIColor(red: 0.11, green: 0.42, blue: 0.69, alpha: 1.0)
         case .sms:    return UIColor(red: 0.12, green: 0.40, blue: 0.50, alpha: 1.0)
         case .psx:    return UIColor(red: 0.23, green: 0.37, blue: 0.49, alpha: 1.0)
+        case .pcsxRearmed: return UIColor(red: 0.32, green: 0.47, blue: 0.60, alpha: 1.0)
         case .psp:    return UIColor(red: 0.18, green: 0.18, blue: 0.20, alpha: 1.0)
-        case .saturn: return UIColor(red: 0.06, green: 0.30, blue: 0.46, alpha: 1.0)
+        case .saturn, .beetleSaturn:
+            return UIColor(red: 0.06, green: 0.30, blue: 0.46, alpha: 1.0)
+        case .yabause: return UIColor(red: 0.08, green: 0.45, blue: 0.53, alpha: 1.0)
         case .dreamcast: return UIColor(red: 0.93, green: 0.45, blue: 0.13, alpha: 1.0)
         case .mame:   return UIColor(red: 0.85, green: 0.22, blue: 0.27, alpha: 1.0)
         case .dos:    return UIColor(red: 0.55, green: 0.40, blue: 0.06, alpha: 1.0)
+        case .pce:    return UIColor(red: 0.70, green: 0.24, blue: 0.40, alpha: 1.0)
+        case .pceCD:  return UIColor(red: 0.78, green: 0.34, blue: 0.47, alpha: 1.0)
+        case .superGrafx: return UIColor(red: 0.57, green: 0.22, blue: 0.48, alpha: 1.0)
+        case .pcFX:   return UIColor(red: 0.34, green: 0.32, blue: 0.56, alpha: 1.0)
         }
     }
 }
@@ -467,7 +508,111 @@ private extension IconRender {
 //     any background color without needing per-platform tuning.
 
 private extension IconRender {
+    // MARK: NEC
+
+    func drawHuCard(in rect: CGRect) {
+        let body = rect.insetBy(dx: rect.width * 0.12, dy: rect.height * 0.04)
+        Self.iconFG.setFill()
+        UIBezierPath(roundedRect: body, cornerRadius: body.width * 0.10).fill()
+
+        UIColor.black.withAlphaComponent(0.38).setFill()
+        UIBezierPath(roundedRect: CGRect(
+            x: body.minX + body.width * 0.16, y: body.minY + body.height * 0.15,
+            width: body.width * 0.68, height: body.height * 0.28
+        ), cornerRadius: body.width * 0.05).fill()
+
+        let contactWidth = body.width * 0.10
+        for index in 0..<4 {
+            UIBezierPath(rect: CGRect(
+                x: body.minX + body.width * (0.21 + CGFloat(index) * 0.16),
+                y: body.minY + body.height * 0.70,
+                width: contactWidth, height: body.height * 0.20
+            )).fill()
+        }
+    }
+
+    func drawDiscDeck(in rect: CGRect, context: CGContext) {
+        let diameter = rect.width * 0.72
+        drawDisc(in: CGRect(
+            x: rect.midX - diameter / 2, y: rect.minY,
+            width: diameter, height: diameter
+        ), context: context)
+
+        Self.iconFG.setFill()
+        UIBezierPath(roundedRect: CGRect(
+            x: rect.minX, y: rect.minY + rect.height * 0.80,
+            width: rect.width, height: rect.height * 0.20
+        ), cornerRadius: rect.height * 0.07).fill()
+    }
+
+    func drawSuperGrafx(in rect: CGRect) {
+        Self.iconFG.setFill()
+        UIBezierPath(roundedRect: CGRect(
+            x: rect.minX + rect.width * 0.17, y: rect.minY + rect.height * 0.16,
+            width: rect.width * 0.66, height: rect.height * 0.28
+        ), cornerRadius: rect.width * 0.09).fill()
+        UIBezierPath(roundedRect: CGRect(
+            x: rect.minX, y: rect.minY + rect.height * 0.34,
+            width: rect.width, height: rect.height * 0.50
+        ), cornerRadius: rect.width * 0.10).fill()
+
+        UIColor.black.withAlphaComponent(0.38).setFill()
+        UIBezierPath(roundedRect: CGRect(
+            x: rect.minX + rect.width * 0.21, y: rect.minY + rect.height * 0.41,
+            width: rect.width * 0.58, height: rect.height * 0.11
+        ), cornerRadius: rect.height * 0.05).fill()
+        for index in 0..<3 {
+            UIBezierPath(rect: CGRect(
+                x: rect.minX + rect.width * (0.21 + CGFloat(index) * 0.21),
+                y: rect.minY + rect.height * 0.64,
+                width: rect.width * 0.16, height: rect.height * 0.08
+            )).fill()
+        }
+    }
+
+    func drawPCTower(in rect: CGRect) {
+        let body = rect.insetBy(dx: rect.width * 0.19, dy: 0)
+        Self.iconFG.setFill()
+        UIBezierPath(roundedRect: body, cornerRadius: body.width * 0.16).fill()
+
+        UIColor.black.withAlphaComponent(0.42).setFill()
+        UIBezierPath(roundedRect: CGRect(
+            x: body.minX + body.width * 0.18, y: body.minY + body.height * 0.24,
+            width: body.width * 0.64, height: body.height * 0.13
+        ), cornerRadius: body.height * 0.06).fill()
+        let buttonSize = body.width * 0.24
+        UIBezierPath(ovalIn: CGRect(
+            x: body.midX - buttonSize / 2, y: body.minY + body.height * 0.66,
+            width: buttonSize, height: buttonSize
+        )).fill()
+    }
+
     // MARK: Cartridges
+
+    func drawNESController(in rect: CGRect) {
+        let body = glyphRect(in: rect, x: 0, y: 0.23, width: 1, height: 0.54)
+        Self.iconFG.setFill()
+        UIBezierPath(roundedRect: body, cornerRadius: rect.width * 0.09).fill()
+
+        UIColor.black.withAlphaComponent(0.50).setFill()
+        drawDPad(in: glyphRect(in: body, x: 0.12, y: 0.20, width: 0.32, height: 0.60))
+        UIBezierPath(ovalIn: glyphRect(in: body, x: 0.56, y: 0.39, width: 0.15, height: 0.28)).fill()
+        UIBezierPath(ovalIn: glyphRect(in: body, x: 0.75, y: 0.39, width: 0.15, height: 0.28)).fill()
+    }
+
+    func drawNESConsole(in rect: CGRect) {
+        let body = glyphRect(in: rect, x: 0, y: 0.14, width: 1, height: 0.72)
+        Self.iconFG.setFill()
+        UIBezierPath(roundedRect: body, cornerRadius: rect.width * 0.10).fill()
+
+        UIColor.black.withAlphaComponent(0.42).setFill()
+        UIBezierPath(roundedRect: glyphRect(in: body, x: 0.16, y: 0.15, width: 0.68, height: 0.30),
+                     cornerRadius: rect.width * 0.05).fill()
+        UIBezierPath(rect: glyphRect(in: body, x: 0, y: 0.57, width: 1, height: 0.11)).fill()
+        UIBezierPath(ovalIn: glyphRect(in: body, x: 0.14, y: 0.74, width: 0.11, height: 0.15)).fill()
+        UIBezierPath(roundedRect: glyphRect(in: body, x: 0.61, y: 0.74, width: 0.23, height: 0.15),
+                     cornerRadius: rect.width * 0.03).fill()
+    }
 
     func drawCartridgeNES(in rect: CGRect) {
         Self.iconFG.setFill()
@@ -612,6 +757,21 @@ private extension IconRender {
     }
 
     // MARK: Handhelds
+
+    func drawClamshellHandheld(in rect: CGRect) {
+        Self.iconFG.setFill()
+        let top = glyphRect(in: rect, x: 0.15, y: 0.03, width: 0.70, height: 0.52)
+        let base = glyphRect(in: rect, x: 0.07, y: 0.59, width: 0.86, height: 0.38)
+        UIBezierPath(roundedRect: top, cornerRadius: rect.width * 0.09).fill()
+        UIBezierPath(roundedRect: base, cornerRadius: rect.width * 0.09).fill()
+
+        UIColor.black.withAlphaComponent(0.45).setFill()
+        UIBezierPath(roundedRect: top.insetBy(dx: rect.width * 0.10, dy: rect.height * 0.09),
+                     cornerRadius: rect.width * 0.04).fill()
+        drawDPad(in: glyphRect(in: base, x: 0.12, y: 0.15, width: 0.31, height: 0.70))
+        UIBezierPath(ovalIn: glyphRect(in: base, x: 0.56, y: 0.38, width: 0.12, height: 0.27)).fill()
+        UIBezierPath(ovalIn: glyphRect(in: base, x: 0.73, y: 0.28, width: 0.12, height: 0.27)).fill()
+    }
 
     func drawHandheldGameBoy(in rect: CGRect) {
         Self.iconFG.setFill()
@@ -760,6 +920,59 @@ private extension IconRender {
     }
 
     // MARK: Discs
+
+    func drawPlayStationConsole(in rect: CGRect) {
+        let body = glyphRect(in: rect, x: 0.04, y: 0.12, width: 0.92, height: 0.76)
+        Self.iconFG.setFill()
+        UIBezierPath(roundedRect: body, cornerRadius: rect.width * 0.11).fill()
+
+        UIColor.black.withAlphaComponent(0.40).setStroke()
+        let lid = UIBezierPath(ovalIn: glyphRect(in: rect, x: 0.26, y: 0.19, width: 0.48, height: 0.48))
+        lid.lineWidth = rect.width * 0.06
+        lid.stroke()
+
+        UIColor.black.withAlphaComponent(0.42).setFill()
+        UIBezierPath(ovalIn: glyphRect(in: rect, x: 0.12, y: 0.65, width: 0.14, height: 0.14)).fill()
+        UIBezierPath(ovalIn: glyphRect(in: rect, x: 0.74, y: 0.65, width: 0.14, height: 0.14)).fill()
+    }
+
+    func drawRingedPlanet(in rect: CGRect) {
+        let orbit = UIBezierPath(ovalIn: CGRect(x: -rect.width * 0.47, y: -rect.height * 0.18,
+                                               width: rect.width * 0.94, height: rect.height * 0.36))
+        orbit.apply(CGAffineTransform(rotationAngle: -.pi / 5))
+        orbit.apply(CGAffineTransform(translationX: rect.midX, y: rect.midY))
+        orbit.lineWidth = rect.width * 0.08
+        Self.iconFG.setStroke()
+        orbit.stroke()
+
+        Self.iconFG.setFill()
+        UIBezierPath(ovalIn: glyphRect(in: rect, x: 0.22, y: 0.22, width: 0.56, height: 0.56)).fill()
+
+        UIColor.black.withAlphaComponent(0.36).setStroke()
+        let front = UIBezierPath()
+        front.move(to: CGPoint(x: rect.minX + rect.width * 0.31, y: rect.minY + rect.height * 0.65))
+        front.addQuadCurve(to: CGPoint(x: rect.minX + rect.width * 0.74, y: rect.minY + rect.height * 0.44),
+                           controlPoint: CGPoint(x: rect.midX + rect.width * 0.02, y: rect.minY + rect.height * 0.63))
+        front.lineWidth = rect.width * 0.07
+        front.lineCapStyle = .round
+        front.stroke()
+    }
+
+    func drawSaturnConsole(in rect: CGRect) {
+        Self.iconFG.setFill()
+        let deck = glyphRect(in: rect, x: 0.08, y: 0.13, width: 0.84, height: 0.52)
+        let front = glyphRect(in: rect, x: 0, y: 0.53, width: 1, height: 0.34)
+        UIBezierPath(roundedRect: deck, cornerRadius: rect.width * 0.18).fill()
+        UIBezierPath(roundedRect: front, cornerRadius: rect.width * 0.09).fill()
+
+        UIColor.black.withAlphaComponent(0.42).setFill()
+        UIBezierPath(ovalIn: glyphRect(in: deck, x: 0.17, y: 0.16, width: 0.66, height: 0.51)).fill()
+        UIBezierPath(rect: glyphRect(in: front, x: 0, y: 0.12, width: 1, height: 0.18)).fill()
+        UIBezierPath(roundedRect: glyphRect(in: front, x: 0.20, y: 0.49, width: 0.25, height: 0.27),
+                     cornerRadius: rect.width * 0.03).fill()
+        UIBezierPath(roundedRect: glyphRect(in: front, x: 0.55, y: 0.49, width: 0.25, height: 0.27),
+                     cornerRadius: rect.width * 0.03).fill()
+    }
 
     func drawDisc(in rect: CGRect, context: CGContext) {
         let diameter = min(rect.width, rect.height)

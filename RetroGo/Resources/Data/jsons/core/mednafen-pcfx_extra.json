@@ -1,0 +1,17 @@
+{
+    "desc": {
+        "en": "Beetle PC-FX is a Libretro port of Mednafen's NEC PC-FX emulator. Before launching a game, import the PC-FX BIOS (pcfx.rom).",
+        "zh": "[Beetle PC-FX] 是 Mednafen NEC PC-FX 模拟器的 Libretro 移植版。启动游戏前，请导入 PC-FX BIOS（pcfx.rom）。"
+    },
+    "licenses": [
+        {
+            "show_name": "GPLv2",
+            "file_name": "gpl-2.0.txt"
+        }
+    ],
+    "src_url": "https://github.com/libretro/beetle-pcfx-libretro",
+    "supports_analog": false,
+    "overlay": "pcfx",
+    "supports_logic_thread": true,
+    "allows_default_turbo_xy_hijack": false
+}
