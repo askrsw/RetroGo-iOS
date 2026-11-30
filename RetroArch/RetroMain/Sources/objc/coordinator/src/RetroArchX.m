@@ -44,6 +44,7 @@
 #import <tasks/task_content.h>
 #include <core/ra_core_options.h>
 #include <gfx/video_driver.h>
+#include <input/input_driver.h>
 #include <utils/retrogo_log.h>
 #include <stdatomic.h>
 
@@ -65,6 +66,8 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
     BOOL d_gameStarting;
     BOOL d_cancelGameStart;
     BOOL d_gameStopping;
+    NSMutableDictionary<NSNumber *, NSMutableArray<NSNumber *> *> *d_mahjongEvents;
+    NSMutableIndexSet *d_mahjongHeld;
     BOOL d_overlayFastForwardEnabled;
     BOOL d_controllerFastForwardEnabled;
     // Odd only while a real game is running. Queued controller events carry this generation.
@@ -91,6 +94,8 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
         d_inputDriverOnlyRunning = NO;
         atomic_init(&d_controllerFastForwardGeneration, 0);
         d_emuPrevFrameActions = [NSMutableDictionary dictionary];
+        d_mahjongEvents = [NSMutableDictionary dictionary];
+        d_mahjongHeld = [NSMutableIndexSet indexSet];
 
         d_emuPrevFrameActions[@"RAInputActionManager.tick"] = ^{
             [[RAInputActionManager shared] tickFrame:YES];
@@ -313,6 +318,10 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
             d_gameStarting = NO;
             if(load_ret) {
                 d_dummyCoreRunning = NO;
+                if ([core.coreId isEqualToString:@"mame"]) {
+                    __weak RetroArchX *weakSelf = self;
+                    d_emuPrevFrameActions[@"Mahjong.keys"] = ^{ [weakSelf advanceMahjongKeys]; };
+                }
                 if(video_driver_is_threaded()) {
                     d_gameLogicRuner = [[RAGameLogicThreadRunner alloc] initWithEmuPrevFrameActions:d_emuPrevFrameActions];
                     [d_gameLogicRuner start];
@@ -481,7 +490,15 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
         }
     }
 
+    if ([coreId isEqualToString:@"mame"]) {
+        [self cancelMahjongKeys];
+        [d_gameLogicRuner suspendGameLoopAndPerformSync:^NSObject *{
+            [self advanceMahjongKeys];
+            return nil;
+        } runOnLogicThread:YES];
+    }
     BOOL ret = [d_gameLogicRuner stop];
+    [d_emuPrevFrameActions removeObjectForKey:@"Mahjong.keys"];
     d_gameLogicRuner = nil;
     d_dummyCoreRunning = NO;
     d_inputDriverOnlyRunning = NO;
@@ -630,6 +647,52 @@ bool get_screenshot_data(uint8_t **png_data, uint64_t *png_data_size);
     }
 
     virtual_joypad_set_button((unsigned)code, down);
+}
+
+- (CGRect)gameViewportInView:(UIView *)view {
+    if (d_gameStarting || d_gameStopping || !d_gameLogicRuner) return CGRectZero;
+    UIView *render = apple_platform.renderView;
+    struct video_viewport vp = {0};
+    if (!render || !video_driver_get_viewport_info(&vp) || !vp.full_width || !vp.full_height) return CGRectZero;
+    CGFloat sx = render.bounds.size.width / vp.full_width;
+    CGFloat sy = render.bounds.size.height / vp.full_height;
+    return [render convertRect:CGRectMake(vp.x * sx, vp.y * sy, vp.width * sx, vp.height * sy) toView:view];
+}
+
+- (void)setMahjongKey:(unsigned)code down:(BOOL)down {
+    if (code >= RETROK_LAST || d_gameStopping || ![self.currentCoreItem.coreId isEqualToString:@"mame"]) return;
+    @synchronized (d_mahjongEvents) {
+        NSNumber *key = @(code);
+        NSMutableArray *events = d_mahjongEvents[key];
+        if (!events) d_mahjongEvents[key] = events = [NSMutableArray array];
+        [events addObject:@(down)];
+    }
+}
+
+- (void)cancelMahjongKeys {
+    @synchronized (d_mahjongEvents) {
+        [d_mahjongEvents removeAllObjects];
+        [d_mahjongHeld enumerateIndexesUsingBlock:^(NSUInteger key, BOOL *stop) {
+            d_mahjongEvents[@(key)] = [NSMutableArray arrayWithObject:@NO];
+        }];
+    }
+}
+
+// MAME samples keyboard state once per frame. Preserve both edges of short taps.
+- (void)advanceMahjongKeys {
+    @synchronized (d_mahjongEvents) {
+        if (!d_mahjongEvents.count) return;
+        for (NSNumber *key in d_mahjongEvents.allKeys) {
+            NSMutableArray *events = d_mahjongEvents[key];
+            BOOL down = [events.firstObject boolValue];
+            [events removeObjectAtIndex:0];
+            if (!events.count) [d_mahjongEvents removeObjectForKey:key];
+            unsigned code = key.unsignedIntValue;
+            input_keyboard_event(down, code, 0, 0, RETRO_DEVICE_POINTER);
+            if (down) [d_mahjongHeld addIndex:code];
+            else [d_mahjongHeld removeIndex:code];
+        }
+    }
 }
 
 - (void)sendJoypadAxis:(enum RetroArchJoypadAxis)axis value:(CGFloat)value {

@@ -39,12 +39,19 @@ typealias GameOverlayFastStateChanged = (Bool) -> Void
 final class GamePageOverlayScene: SKScene, GameOverlaySceneLayouting {
     /// The overlay JSON; `config` adds the combos of the custom layout.
     private let baseConfig: GamePageOverlayConfig
+    var isMahjongPanel: Bool { baseConfig.platformId == "mame-mahjong" }
+    private var mahjongViewport = CGRect.zero
     private var config: GamePageOverlayConfig
     private let supportsAnalog: Bool
     private let theme: GameOverlayTheme
 
     var overlayLayoutResolver: GameOverlayLayoutResolver
     var usePolarLayout = true
+    var hidesPCEExtraButtons = false {
+        didSet {
+            if hidesPCEExtraButtons != oldValue { applyNodeVisibility() }
+        }
+    }
 
     private var dpad: GameOverlayDirectionPad?
     private var stick: GameOverlayThumbStick?
@@ -117,7 +124,13 @@ final class GamePageOverlayScene: SKScene, GameOverlaySceneLayouting {
         NotificationCenter.default.removeObserver(self)
     }
 
-    @objc func cancelMacros() { macroPlayer.cancel() }
+    @objc func cancelMacros() {
+        macroPlayer.cancel()
+        if isMahjongPanel {
+            actionButtons.forEach { $0.cancelActiveInput() }
+            RetroArchX.shared().cancelMahjongKeys()
+        }
+    }
 
     override func didMove(to view: SKView) {
         super.didMove(to: view)
@@ -127,6 +140,7 @@ final class GamePageOverlayScene: SKScene, GameOverlaySceneLayouting {
     override func willMove(from view: SKView) {
         macroPlayer.cancel()
         actionButtons.forEach { $0.cancelActiveInput() }
+        if isMahjongPanel { RetroArchX.shared().cancelMahjongKeys() }
         inputMixer.reset()
         if let emuFrameActionToken {
             RetroArchX.shared().removeEmuPrevFrameAction(forToken: emuFrameActionToken)
@@ -154,6 +168,7 @@ final class GamePageOverlayScene: SKScene, GameOverlaySceneLayouting {
         updateOverlayLayout(for: size)
         // Each orientation has its own custom layout, so what is hidden may change.
         if wasPortrait != (overlayLayoutResolver.mode == .portrait) {
+            if isMahjongPanel { cancelMacros() }
             applyNodeVisibility()
         }
         layoutNodes()
@@ -222,8 +237,10 @@ extension GamePageOverlayScene {
     private func layout(nodes: [GameOverlayElementLayout], shouldUpdatePosition: Bool, basePostion: CGPoint?) {
         for node in nodes {
             let element = node.element
-            let rect = resolveOverlayRect(element)
+            let tileRect = mahjongTileRect(element)
+            let rect = tileRect ?? resolveOverlayRect(element)
             if let actionButton = node as? GameOverlayActionButton {
+                if isMahjongPanel { actionButton.setTileHotspot(tileRect != nil) }
                 let group = overlayLayoutResolver.fanGroup(for: element)
                 actionButton.usesFanStyle = group != nil
             }
@@ -248,12 +265,37 @@ extension GamePageOverlayScene {
         }
     }
 
-    /// Hidden by the built-in JSON or by the custom layout.
+    /// Apply runtime visibility without changing the template or saved layout.
+    override func update(_ currentTime: TimeInterval) {
+        super.update(currentTime)
+        guard isMahjongPanel, overlayLayoutResolver.mode == .landscape,
+              let view, view.isUserInteractionEnabled else { return }
+        let rect = RetroArchX.shared().gameViewport(in: view)
+        let origin = convertPoint(fromView: CGPoint(x: rect.minX, y: rect.maxY))
+        let viewport = CGRect(origin: origin, size: rect.size)
+        if viewport != mahjongViewport {
+            mahjongViewport = viewport
+            layoutNodes()
+        }
+    }
+
+    private func mahjongTileRect(_ element: GamePageOverlayElement) -> CGRect? {
+        guard overlayLayoutResolver.mode == .landscape, !mahjongViewport.isEmpty,
+              case .int(let slot) = element.meta?["tile_index"] else { return nil }
+        // A–M share a pitch. The drawn tile N has a separate slot on the right.
+        let center = slot == 13 ? 1183.0 : 149.0 + 76.6 * Double(slot)
+        let width = mahjongViewport.width
+        return CGRect(x: mahjongViewport.minX + (center - 38) / 1290 * width,
+                      y: mahjongViewport.minY, width: 76 / 1290 * width,
+                      height: mahjongViewport.height * 0.17)
+    }
+
     private func applyNodeVisibility() {
         for button in actionButtons {
             let element = button.element
             let hidden = element.isHidden
                 || overlayLayoutResolver.isHiddenByCustomLayout(element)
+                || (hidesPCEExtraButtons && GamePageOverlayConfig.pceSixButtonOnlyElementIDs.contains(element.id))
             if hidden && !button.isHidden {
                 button.cancelActiveInput()
             }
@@ -362,6 +404,9 @@ extension GamePageOverlayScene {
                 guard let self, let macro = self.overlayLayoutResolver.layoutData?.macros?.first(where: { $0.id == id }) else { return }
                 self.macroPlayer.toggle(macro)
             }
+        }
+        if case .int(let code) = element.meta?["retro_key"] {
+            node.keyboardChangeHandler = { RetroArchX.shared().setMahjongKey(UInt32(code), down: $0) }
         }
         self.actionButtons.append(node)
         return node
