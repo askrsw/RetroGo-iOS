@@ -5,6 +5,17 @@
   Created by haharsw on 2026/2/10.
   
 */
+"mame_control_panel" = "控制面板";
+"mame_panel_arcade" = "标准街机";
+"mame_panel_mahjong" = "麻将";
+"mame_mj_chi" = "吃";
+"mame_mj_pon" = "碰";
+"mame_mj_kan" = "杠";
+"mame_mj_reach" = "听";
+"mame_mj_ron" = "胡";
+"mame_mj_coin" = "投币";
+"mame_mj_bet" = "押分";
+"mame_mj_start" = "开始";
 
 "tab_library"  = "游戏库";
 "tab_discover" = "发现";

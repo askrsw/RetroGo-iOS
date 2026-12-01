@@ -24,6 +24,7 @@
 //
 
 import SpriteKit
+import ObjcHelper
 import RACoordinator
 
 final class GameOverlayActionButton: SKNode, GameOverlayElementLayout {
@@ -52,6 +53,11 @@ final class GameOverlayActionButton: SKNode, GameOverlayElementLayout {
 
     // MARK: - Properties
     var onTap: (() -> Void)?
+    var keyboardChangeHandler: ((Bool) -> Void)?
+    func setTileHotspot(_ enabled: Bool) {
+        shapeNode.alpha = enabled ? 0.16 : 1
+        labelNode?.isHidden = enabled
+    }
 
     /// Fan members use a shared circular presentation while arranged around
     /// the polar layout. The underlying overlay element remains unchanged.
@@ -256,6 +262,7 @@ final class GameOverlayActionButton: SKNode, GameOverlayElementLayout {
     private func emit(_ value: Bool) {
         guard lastEmittedValue != value else { return }
         lastEmittedValue = value
+        keyboardChangeHandler?(value)
         joypadCodes.forEach({ digitalChangeHandler?($0, value) })
     }
 
@@ -367,7 +374,7 @@ extension GameOverlayActionButton {
             titleNode.setColor(theme.primaryColor(alpha: theme.normalContentAlpha))
             contentNode.addChild(titleNode)
             self.comboTitleNode = titleNode
-        } else if let title = element.title {
+        } else if let title = displayTitle {
             let lNode = SKLabelNode(text: title)
             lNode.fontName = "Helvetica"
             lNode.fontColor = theme.primaryColor(alpha: theme.normalContentAlpha)
@@ -439,6 +446,13 @@ extension GameOverlayActionButton {
             shape.fillColor = self.theme.primaryColor(alpha: lo + (hi - lo) * wave)
         }
         shapeNode.run(.repeatForever(breathe), withKey: Self.latchBreatheActionKey)
+    }
+
+    private var displayTitle: String? {
+        if case .string(let key) = element.meta?["title_key"] {
+            return Bundle.localizedString(forKey: key)
+        }
+        return element.title
     }
 
     private func updateShape(_ s: GameOverlayButtonShape) {

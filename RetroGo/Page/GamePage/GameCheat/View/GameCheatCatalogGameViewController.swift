@@ -115,7 +115,7 @@ final class GameCheatCatalogGameViewController: UIViewController {
             tableView.backgroundView = emptyLabel
             return
         }
-        RACheatCatalogManager.shared().fetchCheats(forGameId: game.gameId) { [weak self] cheats, error in
+        RACheatCatalogManager.shared().fetchCheats(forGameId: game.gameId, memoryOnly: session?.core.cheatCatalogMemoryOnly ?? false) { [weak self] cheats, error in
             guard let self else { return }
             if let error {
                 self.showError(error)

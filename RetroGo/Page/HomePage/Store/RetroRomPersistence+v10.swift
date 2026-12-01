@@ -58,12 +58,12 @@ extension RetroRomPersistence {
                     try db.run(L.layoutTable.filter(id == row[id]).update(legacyData <- updated.encodedString()))
                 }
             }
-            try db.run("CREATE TEMP TABLE overlay_layout_id_map (old_id INTEGER PRIMARY KEY, new_id TEXT NOT NULL UNIQUE)")
+            try db.run("CREATE TEMP TABLE IF NOT EXISTS overlay_layout_id_map (old_id INTEGER PRIMARY KEY, new_id TEXT NOT NULL UNIQUE)")
             for row in try db.prepare("SELECT id FROM overlay_layout ORDER BY id") {
                 try db.run("INSERT INTO overlay_layout_id_map VALUES (?, ?)", row[0], UUID().uuidString.lowercased())
             }
             try db.run("""
-                CREATE TABLE overlay_layout_uuid (
+                CREATE TABLE IF NOT EXISTS overlay_layout_uuid (
                     id TEXT PRIMARY KEY NOT NULL,
                     template_id TEXT NOT NULL, idiom TEXT NOT NULL,
                     name TEXT NOT NULL, data TEXT NOT NULL, position INTEGER NOT NULL,
@@ -77,7 +77,7 @@ extension RetroRomPersistence {
                 FROM overlay_layout l JOIN overlay_layout_id_map m ON m.old_id = l.id ORDER BY l.id
                 """)
             try db.run("""
-                CREATE TABLE overlay_layout_platform_choice_uuid (
+                CREATE TABLE IF NOT EXISTS overlay_layout_platform_choice_uuid (
                     template_id TEXT NOT NULL, idiom TEXT NOT NULL, layout_id TEXT NOT NULL,
                     update_at TEXT NOT NULL, PRIMARY KEY(template_id, idiom),
                     FOREIGN KEY(layout_id) REFERENCES overlay_layout_uuid(id) ON DELETE CASCADE
@@ -89,7 +89,7 @@ extension RetroRomPersistence {
                 FROM overlay_layout_platform_choice c JOIN overlay_layout_id_map m ON m.old_id = c.layout_id
                 """)
             try db.run("""
-                CREATE TABLE overlay_layout_game_choice_uuid (
+                CREATE TABLE IF NOT EXISTS overlay_layout_game_choice_uuid (
                     rom_key TEXT NOT NULL, template_id TEXT NOT NULL, idiom TEXT NOT NULL,
                     layout_id TEXT, update_at TEXT NOT NULL, PRIMARY KEY(rom_key, template_id, idiom),
                     FOREIGN KEY(rom_key) REFERENCES romgame(key) ON DELETE CASCADE,
@@ -102,7 +102,7 @@ extension RetroRomPersistence {
                 FROM overlay_layout_game_choice c LEFT JOIN overlay_layout_id_map m ON m.old_id = c.layout_id
                 """)
             try db.run("""
-                CREATE TABLE overlay_layout_driver_choice_uuid (
+                CREATE TABLE IF NOT EXISTS overlay_layout_driver_choice_uuid (
                     driver_id TEXT NOT NULL, template_id TEXT NOT NULL, idiom TEXT NOT NULL,
                     layout_id TEXT, update_at TEXT NOT NULL, PRIMARY KEY(driver_id, template_id, idiom),
                     FOREIGN KEY(layout_id) REFERENCES overlay_layout_uuid(id) ON DELETE CASCADE

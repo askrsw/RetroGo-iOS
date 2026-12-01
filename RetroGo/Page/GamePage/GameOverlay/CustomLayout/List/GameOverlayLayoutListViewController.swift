@@ -47,6 +47,7 @@ final class GameOverlayLayoutListViewController: UITableViewController {
     private var layouts: [GameOverlayLayoutItem] = []
 
     private enum Section {
+        case panel
         case layouts
         case create
         case scope
@@ -60,7 +61,9 @@ final class GameOverlayLayoutListViewController: UITableViewController {
     }
 
     private var sections: [Section] {
-        var sections: [Section] = [.layouts]
+        var sections: [Section] = session.supportsMahjongPanel ? [.panel] : []
+        if session.usesMahjongPanel { return sections }
+        sections.append(.layouts)
         if editHandler != nil { sections.append(.create) }
         if session.game != nil { sections.append(.scope) }
         return sections
@@ -142,6 +145,7 @@ final class GameOverlayLayoutListViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch sections[section] {
+        case .panel: return 2
         case .layouts: return layouts.count + 1
         case .create: return 1
         case .scope: return scopeRows.count
@@ -149,6 +153,7 @@ final class GameOverlayLayoutListViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        if sections[section] == .panel { return Bundle.localizedString(forKey: "mame_control_panel") }
         guard sections[section] == .layouts else { return nil }
         return currentChoiceText
     }
@@ -159,7 +164,7 @@ final class GameOverlayLayoutListViewController: UITableViewController {
             return editHandler == nil ? Bundle.localizedString(forKey: "overlay_layout_manage_hint") : nil
         case .scope:
             return Bundle.localizedString(forKey: session.driverIdentifier == nil ? "overlay_layout_apply_to_platform_footer" : "overlay_layout_driver_footer")
-        case .create:
+        case .panel, .create:
             return nil
         }
     }
@@ -170,6 +175,10 @@ final class GameOverlayLayoutListViewController: UITableViewController {
         content.secondaryTextProperties.color = .secondaryLabel
 
         switch sections[indexPath.section] {
+        case .panel:
+            content.text = Bundle.localizedString(forKey: indexPath.row == 0 ? "mame_panel_arcade" : "mame_panel_mahjong")
+            cell.accessoryType = session.usesMahjongPanel == (indexPath.row == 1) ? .checkmark : .none
+            cell.tintColor = .mainColor
         case .layouts:
             let item = layoutItem(at: indexPath.row)
             content.text = item?.name ?? Bundle.localizedString(forKey: "overlay_layout_builtin")
@@ -226,6 +235,8 @@ final class GameOverlayLayoutListViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: true)
         Vibration.selection.vibrate()
         switch sections[indexPath.section] {
+        case .panel:
+            session.selectMahjongPanel(indexPath.row == 1)
         case .layouts:
             let id = layoutItem(at: indexPath.row)?.id
             // Tapping the already active legacy layout is not a new binding.

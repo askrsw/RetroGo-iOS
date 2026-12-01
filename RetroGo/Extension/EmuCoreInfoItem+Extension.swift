@@ -31,6 +31,14 @@ extension EmuCoreInfoItem {
     /// needs this explicit bridge. Some cores intentionally cover multiple
     /// databases (for example GB/GBC, or NES/FDS), so the result is plural.
     var cheatCatalogPlatformIds: [NSNumber] {
+        switch coreId {
+        case "mednafen-pce", "mednafen-supergrafx":
+            return [25, 26, 27]
+        case "mednafen-pce-fast":
+            return [25, 26]
+        default:
+            break
+        }
         switch systemID {
         case "dos":
             return [1]
@@ -67,27 +75,36 @@ extension EmuCoreInfoItem {
         }
     }
 
+    /// The packaged Beetle PCE exposes system RAM but its retro_cheat_set is a stub.
+    var cheatCatalogMemoryOnly: Bool {
+        coreId == "mednafen-pce"
+    }
+
     var coreIcon: IconRender.PlatformIconKey? {
         switch coreId {
         case "dosbox-pure": return .dos
         case "fceumm": return .nes
         case "gambatte": return .gb
         case "gearboy": return .gbc
+        case "mednafen-pce": return .pce
+        case "mednafen-pce-fast": return .pceCD
+        case "mednafen-pcfx": return .pcFX
         case "mednafen-psx": return .psx
-        case "mednafen-saturn": return .saturn
+        case "mednafen-saturn": return .beetleSaturn
+        case "mednafen-supergrafx": return .superGrafx
         case "melondsds": return .ds
-        case "mesen": return .nes
+        case "mesen": return .mesen
         case "mesen-s": return .snes
         case "mgba": return .gba
         case "mupen64plus-next": return .n64
-        case "nestopia": return .nes
-        case "pcsx-rearmed": return .psx
+        case "nestopia": return .nestopia
+        case "pcsx-rearmed": return .pcsxRearmed
         case "ppsspp": return .psp
-        case "vbam": return .gba
+        case "vbam": return .vbaM
         case "clownmdemu": return .md
         case "flycast": return .dreamcast
         case "gearsystem": return .sms
-        case "yabause": return .saturn
+        case "yabause": return .yabause
         case "mame": return .mame
         default:
             return nil

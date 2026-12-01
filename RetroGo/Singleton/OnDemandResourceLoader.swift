@@ -136,14 +136,14 @@ final class OnDemandResourceLoader: NSObject {
 
     static let gamerdb = ODRResource.base(
         id: "gamerdb", odrTag: "game-db", bundleResource: "gamerdb",
-        installedFileName: "gamerdb.db", approxByteSize: 77_332_480,
-        dbVersion: 5, schemaVersion: 4, isRequired: true,
+        installedFileName: "gamerdb.db", approxByteSize: 77_864_960,
+        dbVersion: 6, schemaVersion: 4, isRequired: true,
         titleKey: "odr_gamerdb_title", descKey: "odr_gamerdb_desc")
 
     static let cheat = ODRResource.base(
         id: "cheat", odrTag: "cheat-db", bundleResource: "cheat",
-        installedFileName: "cheat.sqlite", approxByteSize: 88_608_768,
-        dbVersion: 5, schemaVersion: 5, isRequired: false,
+        installedFileName: "cheat.sqlite", approxByteSize: 88_723_456,
+        dbVersion: 6, schemaVersion: 5, isRequired: false,
         titleKey: "odr_cheat_title", descKey: "odr_cheat_desc")
 
     static let baseResources: [ODRResource] = [gamerdb, cheat]
@@ -152,7 +152,7 @@ final class OnDemandResourceLoader: NSObject {
     /// an App language without a pack simply shows English data.
     static let languagePacks: [ODRResource] = [
         .languagePack(language: "zh-Hans", appLanguages: ["zh-Hans"], nativeName: "简体中文",
-                      approxByteSize: 13_258_752, dbVersion: 1),
+                      approxByteSize: 13_348_864, dbVersion: 3),
     ]
 
     static var resources: [ODRResource] { baseResources + languagePacks }
@@ -822,6 +822,10 @@ extension OnDemandResourceLoader {
         "Sega - Naomi 2",
         "Atomiswave",
         "Sega - SG-1000",
+        "NEC - PC Engine - TurboGrafx 16",
+        "NEC - PC Engine CD - TurboGrafx-CD",
+        "NEC - PC Engine SuperGrafx",
+        "NEC - PC-FX",
     ]
 
     /// DEBUG: merge the .rdb files in the bundle into a finished prebuilt database,

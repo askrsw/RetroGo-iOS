@@ -99,7 +99,7 @@ final class GameCheatTemplateAutoBinder {
         }
 
         _ = try game.ensureCRC32()
-        let candidates = game.crc32LookupCandidates()
+        let candidates = game.crc32LookupCandidates(includeDiscTracks: core.systemID == "pc_engine")
         guard !candidates.isEmpty else {
             // Nothing to match with: keep an existing template, moved to this
             // catalog version (its switches may have just been re-keyed).
@@ -115,7 +115,7 @@ final class GameCheatTemplateAutoBinder {
             return
         }
 
-        let template = try matchTemplate(candidates: candidates, platformIds: platformIds)
+        let template = try matchTemplate(candidates: candidates, core: core, platformIds: platformIds)
         if let existing, existing.status == .bound,
            existing.catalogPlatformId != template?.platformId || existing.catalogGameName != template?.name {
             // The old per-cheat switches belong to another template now.
@@ -132,10 +132,11 @@ final class GameCheatTemplateAutoBinder {
 
     /// CRC32 -> gamerdb -> catalog. Throws when either database query fails, so
     /// a read failure is never mistaken for "no template".
-    private func matchTemplate(candidates: [String], platformIds: [NSNumber]) throws -> RAGameEntry? {
+    private func matchTemplate(candidates: [String], core: EmuCoreInfoItem, platformIds: [NSNumber]) throws -> RAGameEntry? {
+        let exactOnly = core.systemID == "pc_engine"
         for crc32 in candidates {
             var entry: RAGameEntry?
-            try RAGameRDBManager.shared().lookupGame(byCRC32: crc32, game: &entry)
+            try RAGameRDBManager.shared().lookupGame(byCRC32: crc32, platformIds: exactOnly ? platformIds : [], game: &entry)
             guard let entry else {
                 RetroGoLogger.cheat.debug("Auto-bind: CRC32 \(crc32, privacy: .public) not in gamerdb")
                 continue
@@ -150,6 +151,8 @@ final class GameCheatTemplateAutoBinder {
             try RACheatCatalogManager.shared().lookupGame(
                 forPlatformIds: entryPlatformIds,
                 englishName: entry.name,
+                exactOnly: exactOnly,
+                memoryOnly: core.cheatCatalogMemoryOnly,
                 game: &template
             )
             if let template {
@@ -317,8 +320,11 @@ extension RetroRomFileItem {
     /// Auto-binding needs real file CRC32 values. For multi-file games the row's
     /// `crc32` is an internal aggregate used by the library, so try the entry
     /// file first and then the remaining files.
-    func crc32LookupCandidates() -> [String] {
+    func crc32LookupCandidates(includeDiscTracks: Bool = false) -> [String] {
         var values: [String] = []
+        if includeDiscTracks, let entryPath {
+            values.append(contentsOf: RAGameRDBManager.discDataTrackCRC32s(atPath: entryPath))
+        }
         if fileGroupType == .single {
             values.appendIfPresent(crc32)
         } else {

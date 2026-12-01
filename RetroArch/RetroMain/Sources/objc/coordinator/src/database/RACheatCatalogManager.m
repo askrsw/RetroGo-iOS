@@ -45,6 +45,12 @@ static NSString * const kRACheatVerifiedFileKey = @"RACheatCatalogVerifiedFile";
 #define RA_CHEAT_GAME_COLUMNS_LOC RA_CHEAT_GAME_COLUMNS ", l.name, COALESCE(l.source, 0)"
 #define RA_CHEAT_GAME_COLUMNS_PLAIN RA_CHEAT_GAME_COLUMNS ", NULL, 0"
 #define RA_CHEAT_LANG_JOIN "LEFT JOIN lang.game_name l ON l.platform_id = g.platform_id AND l.group_name = g.group_name "
+#define RA_CHEAT_MEMORY_COUNT "(SELECT COUNT(*) FROM cheat c WHERE c.handler = 1 " \
+    "AND c.id BETWEEN g.first_cheat_id AND g.first_cheat_id + g.cheat_count - 1)"
+
+static NSString *p_memoryFilter(BOOL memoryOnly) {
+    return memoryOnly ? @" AND " RA_CHEAT_MEMORY_COUNT @" > 0" : @"";
+}
 
 // Cheat columns, in p_cheatFromStmt order. A game's cheats are the id range
 // first_cheat_id .. first_cheat_id + cheat_count - 1. cheat_ext only has the
@@ -161,6 +167,7 @@ static NSString *p_placeholders(NSUInteger count);
                            offset:(NSInteger)offset
                             limit:(NSInteger)limit
                   knownTotalCount:(NSInteger)knownTotalCount
+                       memoryOnly:(BOOL)memoryOnly
                        completion:(void (^)(NSArray<RAGameEntry *> *games,
                                             NSInteger totalCount,
                                             NSError * _Nullable error))completion {
@@ -176,6 +183,7 @@ static NSString *p_placeholders(NSUInteger count);
         BOOL hasKeyword = trimmed.length > 0;
         BOOL loc = d_hasLanguagePack;
         NSMutableString *where = [NSMutableString stringWithFormat:@"g.platform_id IN (%@)", p_placeholders(ids.count)];
+        [where appendString:p_memoryFilter(memoryOnly)];
         if (hasKeyword) {
             [where appendString:loc
                 ? @" AND (g.game_name LIKE ? OR g.group_name LIKE ? OR l.name LIKE ?)"
@@ -215,10 +223,11 @@ static NSString *p_placeholders(NSUInteger count);
         NSMutableArray<RAGameEntry *> *games = [NSMutableArray array];
         if (!error) {
             NSString *sql = [NSString stringWithFormat:
-                @"SELECT %s FROM game g %@WHERE %@ "
+                @"SELECT %s, %@ FROM game g %@WHERE %@ "
                 @"ORDER BY g.platform_id ASC, g.group_name COLLATE NOCASE ASC, g.game_name COLLATE NOCASE ASC "
                 @"LIMIT ? OFFSET ?;",
-                loc ? RA_CHEAT_GAME_COLUMNS_LOC : RA_CHEAT_GAME_COLUMNS_PLAIN, join, where];
+                loc ? RA_CHEAT_GAME_COLUMNS_LOC : RA_CHEAT_GAME_COLUMNS_PLAIN,
+                memoryOnly ? @RA_CHEAT_MEMORY_COUNT : @"g.cheat_count", join, where];
             sqlite3_stmt *stmt = NULL;
             if (d_db && sqlite3_prepare_v2(d_db, sql.UTF8String, -1, &stmt, NULL) == SQLITE_OK) {
                 int bind = 1;
@@ -247,6 +256,7 @@ static NSString *p_placeholders(NSUInteger count);
 
 - (void)fetchFeaturedGamesForPlatformIds:(NSArray<NSNumber *> *)platformIds
                                gameNames:(NSArray<NSString *> *)gameNames
+                              memoryOnly:(BOOL)memoryOnly
                               completion:(void (^)(NSArray<RAGameEntry *> *games,
                                                    NSError * _Nullable error))completion {
     if (platformIds.count == 0 || gameNames.count == 0) {
@@ -263,9 +273,11 @@ static NSString *p_placeholders(NSUInteger count);
         NSMutableDictionary<NSString *, RAGameEntry *> *byName =
             [NSMutableDictionary dictionaryWithCapacity:names.count];
         NSString *sql = [NSString stringWithFormat:
-            @"SELECT %s FROM game g %@WHERE g.platform_id IN (%@) AND g.game_name IN (%@);",
+            @"SELECT %s, %@ FROM game g %@WHERE g.platform_id IN (%@) AND g.game_name IN (%@)%@;",
             loc ? RA_CHEAT_GAME_COLUMNS_LOC : RA_CHEAT_GAME_COLUMNS_PLAIN,
-            loc ? @RA_CHEAT_LANG_JOIN : @"", p_placeholders(ids.count), p_placeholders(names.count)];
+            memoryOnly ? @RA_CHEAT_MEMORY_COUNT : @"g.cheat_count",
+            loc ? @RA_CHEAT_LANG_JOIN : @"", p_placeholders(ids.count), p_placeholders(names.count),
+            p_memoryFilter(memoryOnly)];
         sqlite3_stmt *stmt = NULL;
         if (d_db && sqlite3_prepare_v2(d_db, sql.UTF8String, -1, &stmt, NULL) == SQLITE_OK) {
             int bind = 1;
@@ -307,6 +319,7 @@ static NSString *p_placeholders(NSUInteger count);
 // MARK: - Cheats
 
 - (void)fetchCheatsForGameId:(NSInteger)gameId
+                  memoryOnly:(BOOL)memoryOnly
                   completion:(void (^)(NSArray<RACheatItem *> *cheats,
                                        NSError * _Nullable error))completion {
     if (gameId <= 0) {
@@ -321,12 +334,13 @@ static NSString *p_placeholders(NSUInteger count);
         const char *sql = d_hasLanguagePack
             ? "SELECT " RA_CHEAT_COLUMNS_HEAD "COALESCE(lc.text, ds.text), COALESCE(lc.source, 0)" RA_CHEAT_COLUMNS_TAIL
               RA_CHEAT_FROM "LEFT JOIN lang.cheat_desc lc ON lc.text_key = ds.text_key "
-              "WHERE g.id = ? ORDER BY ch.cheat_index ASC;"
+              "WHERE g.id = ? AND (? = 0 OR ch.handler = 1) ORDER BY ch.cheat_index ASC;"
             : "SELECT " RA_CHEAT_COLUMNS_HEAD "ds.text, 0" RA_CHEAT_COLUMNS_TAIL
-              RA_CHEAT_FROM "WHERE g.id = ? ORDER BY ch.cheat_index ASC;";
+              RA_CHEAT_FROM "WHERE g.id = ? AND (? = 0 OR ch.handler = 1) ORDER BY ch.cheat_index ASC;";
         sqlite3_stmt *stmt = NULL;
         if (d_db && sqlite3_prepare_v2(d_db, sql, -1, &stmt, NULL) == SQLITE_OK) {
             sqlite3_bind_int64(stmt, 1, (sqlite3_int64)gameId);
+            sqlite3_bind_int(stmt, 2, memoryOnly);
             int rc;
             while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
                 [cheats addObject:[self p_cheatFromStmt:stmt]];
@@ -394,6 +408,8 @@ static NSString *p_placeholders(NSUInteger count);
 
 - (BOOL)lookupGameForPlatformIds:(NSArray<NSNumber *> *)platformIds
                      englishName:(NSString *)englishName
+                       exactOnly:(BOOL)exactOnly
+                      memoryOnly:(BOOL)memoryOnly
                             game:(RAGameEntry * _Nullable * _Nonnull)game
                            error:(NSError **)error {
     *game = nil;
@@ -425,9 +441,9 @@ static NSString *p_placeholders(NSUInteger count);
             @"SELECT " RA_CHEAT_GAME_COLUMNS_PLAIN " "
             @"FROM game g "
             @"WHERE g.platform_id IN (%@) "
-            @"  AND g.game_name = ? COLLATE NOCASE "
+            @"  AND g.game_name = ? COLLATE NOCASE%@ "
             @"ORDER BY g.platform_id ASC, g.game_name COLLATE NOCASE ASC "
-            @"LIMIT 2;", placeholders];
+            @"LIMIT 2;", placeholders, p_memoryFilter(memoryOnly)];
 
         sqlite3_stmt *stmt = NULL;
         NSMutableArray<RAGameEntry *> *matches = [NSMutableArray arrayWithCapacity:2];
@@ -455,6 +471,9 @@ static NSString *p_placeholders(NSUInteger count);
             result = matches.firstObject;
             return;
         }
+        if (exactOnly) {
+            return;
+        }
 
         NSString *groupName = p_groupNameFromGameName(name);
         if (groupName.length == 0) {
@@ -465,9 +484,9 @@ static NSString *p_placeholders(NSUInteger count);
             @"SELECT " RA_CHEAT_GAME_COLUMNS_PLAIN " "
             @"FROM game g "
             @"WHERE g.platform_id IN (%@) "
-            @"  AND g.group_name = ? COLLATE NOCASE "
+            @"  AND g.group_name = ? COLLATE NOCASE%@ "
             @"ORDER BY g.platform_id ASC, g.game_name COLLATE NOCASE ASC "
-            @"LIMIT 20;", placeholders];
+            @"LIMIT 20;", placeholders, p_memoryFilter(memoryOnly)];
 
         [matches removeAllObjects];
         stmt = NULL;
@@ -804,7 +823,7 @@ static NSString *p_placeholders(NSUInteger count);
     NSString *groupName = p_colText(stmt, 3);
     game.name = gameName ?: (groupName ?: @"");
     game.groupName = groupName;
-    game.cheatCount = (NSInteger)sqlite3_column_int64(stmt, 4);
+    game.cheatCount = (NSInteger)sqlite3_column_int64(stmt, sqlite3_column_count(stmt) > 7 ? 7 : 4);
     game.localizedName = p_colText(stmt, 5);
     if (game.localizedName) {
         game.localizationLanguage = d_languagePackLanguage;

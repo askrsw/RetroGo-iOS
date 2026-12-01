@@ -314,7 +314,9 @@ extension GameConfigSession {
             entry.setListSelectedValue = { [weak self] v in
                 guard let self = self, let index = v as? Int else { return }
                 setOverlayTouchPlayer(value: index)
-                RetroArchX.shared().setVirtualDevicePort(Int32(index))
+                if RetroArchX.shared().setVirtualDevicePort(Int32(index)) {
+                    GamePageViewController.instance?.updateOverlayControllerMode(forTouchPlayer: index)
+                }
             }
             entries.append(entry)
         }

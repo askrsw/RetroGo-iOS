@@ -291,7 +291,7 @@ final class GameCheatSession {
                 completion()
                 return
             }
-            RACheatCatalogManager.shared().fetchCheats(forGameId: gameId) { [weak self] cheats, error in
+            RACheatCatalogManager.shared().fetchCheats(forGameId: gameId, memoryOnly: self.core.cheatCatalogMemoryOnly) { [weak self] cheats, error in
                 guard let self else { return }
                 if let error {
                     // Keep what is loaded (and applied) rather than dropping the

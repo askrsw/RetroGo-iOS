@@ -67,7 +67,12 @@ final class GamePageOverlayView: SKView {
     /// Re-reads which custom layout applies and shows it in place.
     func reloadCustomLayout() {
         guard !hasEndedGame else { return }
-        overlayScene?.applyLayoutData(layoutSession.resolvedLayout().item?.data)
+        if overlayScene?.isMahjongPanel != layoutSession.usesMahjongPanel {
+            applyCoreMode(coreInfoItem)
+            setNeedsLayout()
+        } else if !layoutSession.usesMahjongPanel {
+            overlayScene?.applyLayoutData(layoutSession.resolvedLayout().item?.data)
+        }
         GamePageViewController.instance?.configSession.refreshInputBindingProfile(apply: true)
     }
 
@@ -102,7 +107,7 @@ final class GamePageOverlayView: SKView {
     /// Replaces the game controls with an editor of `layoutData`; nil when this core has no overlay.
     @discardableResult
     func beginEditing(layoutData: GameOverlayLayoutData) -> GameOverlayLayoutEditorScene? {
-        guard overlayScene != nil else { return nil }
+        guard overlayScene != nil, !layoutSession.usesMahjongPanel else { return nil }
         let config = GamePageOverlayConfig.loadOverlayConfig(coreInfoItem.overlayName)
         let editor = GameOverlayLayoutEditorScene(size: bounds.size, config: config,
                                                   supportsAnalog: overlaySupportsAnalog, layoutData: layoutData)
@@ -150,8 +155,9 @@ extension GamePageOverlayView {
             isHidden = false
             isPaused = false
 
-            let overlayConfig = GamePageOverlayConfig.loadOverlayConfig(coreInfoItem.overlayName)
-            let layoutData = layoutSession.resolvedLayout().item?.data
+            let mahjong = layoutSession.usesMahjongPanel
+            let overlayConfig = GamePageOverlayConfig.loadOverlayConfig(mahjong ? "mame-mahjong" : coreInfoItem.overlayName)
+            let layoutData = mahjong ? nil : layoutSession.resolvedLayout().item?.data
             let scene = GamePageOverlayScene(size: .zero, config: overlayConfig, supportsAnalog: overlaySupportsAnalog,
                                              layoutData: layoutData)
             overlayScene = scene

@@ -5,6 +5,17 @@
   Created by haharsw on 2026/2/10.
   
 */
+"mame_control_panel" = "Control Panel";
+"mame_panel_arcade" = "Standard Arcade";
+"mame_panel_mahjong" = "Mahjong";
+"mame_mj_chi" = "Chi";
+"mame_mj_pon" = "Pon";
+"mame_mj_kan" = "Kan";
+"mame_mj_reach" = "Riichi";
+"mame_mj_ron" = "Ron";
+"mame_mj_coin" = "Coin";
+"mame_mj_bet" = "Bet";
+"mame_mj_start" = "Start";
 
 "tab_library"  = "Library";
 "tab_discover" = "Discover";

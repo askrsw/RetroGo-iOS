@@ -185,6 +185,7 @@ final class GamePageViewController: RAGameViewController {
         myOverlayView.isUserInteractionEnabled = false
         AppStoreProFeatureGate.resetFastForwardNotice()
         configSession.configRetroArch()
+        updateOverlayControllerMode(forTouchPlayer: configSession.getOverlayTouchPlayer())
         GameHapticEngine.shared.start(level: configSession.getOverlayHapticLevel())
 
         // Keep the render owner alive until loading (and any cancelled-load
@@ -628,6 +629,12 @@ extension GamePageViewController {
     private func gameRumbleEnabledChanged() {
         guard Self.instance == self else { return }
         RetroArchX.shared().setPhoneRumbleEnabled(configSession.getGameRumbleEnabled())
+    }
+
+    func updateOverlayControllerMode(forTouchPlayer player: Int) {
+        myOverlayView.overlayScene?.hidesPCEExtraButtons = GamePageOverlayConfig.usesTwoButtonPCEController(
+            coreId: core.coreId, launchOptions: configSession.config.coreOptions ?? [:], touchPlayer: player
+        )
     }
 
     @objc

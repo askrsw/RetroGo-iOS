@@ -33,6 +33,10 @@ extension RAPlatformItem {
         switch rdbName {
         case "DOS":                                              return .dos
         case "MAME":                                             return .mame
+        case "NEC - PC Engine - TurboGrafx 16":                   return .pce
+        case "NEC - PC Engine CD - TurboGrafx-CD":                return .pceCD
+        case "NEC - PC Engine SuperGrafx":                        return .superGrafx
+        case "NEC - PC-FX":                                      return .pcFX
         case "Nintendo - Family Computer Disk System":           return .fds
         case "Nintendo - Game Boy":                              return .gb
         case "Nintendo - Game Boy Advance":                      return .gba

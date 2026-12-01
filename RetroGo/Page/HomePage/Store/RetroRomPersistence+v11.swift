@@ -55,3 +55,21 @@ extension RetroRomPersistence {
         try migrationV10ToV11(db: db)
     }
 }
+
+extension RetroRomPersistence {
+    static func migrationV11ToV12(db: Connection) throws {
+        try db.transaction {
+            try db.run("""
+                CREATE TABLE IF NOT EXISTS mame_mahjong_panel (
+                    rom_key TEXT PRIMARY KEY REFERENCES romgame(key) ON DELETE CASCADE
+                ) WITHOUT ROWID
+                """)
+            try db.run("PRAGMA user_version = 12")
+        }
+    }
+
+    static func databaseV12(db: Connection) throws {
+        try databaseV11(db: db)
+        try migrationV11ToV12(db: db)
+    }
+}

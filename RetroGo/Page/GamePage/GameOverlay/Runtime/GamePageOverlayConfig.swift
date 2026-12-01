@@ -331,6 +331,21 @@ extension GamePageOverlayElement {
 
 
 extension GamePageOverlayConfig {
+    /// PCE cores latch the configured controller type when content loads.
+    static func usesTwoButtonPCEController(coreId: String, launchOptions: [String: String], touchPlayer: Int) -> Bool {
+        let prefix: String
+        switch coreId {
+        case "mednafen-pce": prefix = "pce"
+        case "mednafen-pce-fast": prefix = "pce_fast"
+        case "mednafen-supergrafx": prefix = "sgx"
+        default: return false
+        }
+        let key = "\(prefix)_default_joypad_type_p\(touchPlayer + 1)"
+        return launchOptions[key] != "6 Buttons"
+    }
+
+    static let pceSixButtonOnlyElementIDs: Set<String> = ["iii", "iv", "v", "vi"]
+
     enum OverlayName: String {
         case `default` = "default"
         case n64 = "n64"
@@ -343,9 +358,12 @@ extension GamePageOverlayConfig {
         case dreamcast = "dreamcast"
         case ps = "ps"
         case psp = "psp"
+        case pce = "pce"
+        case pcfx = "pcfx"
         case genesis = "genesis"
         case sms = "sms"
         case mame = "mame"
+        case mameMahjong = "mame-mahjong"
     }
 
     /// The overlay JSON a core's `overlayName` loads; unknown or missing names use `default`.

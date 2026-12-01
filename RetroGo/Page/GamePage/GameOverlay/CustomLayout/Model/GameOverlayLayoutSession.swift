@@ -87,6 +87,33 @@ final class GameOverlayLayoutSession {
         self.init(templateId: GamePageOverlayConfig.resolvedOverlayName(core.overlayName), game: game, coreId: core.coreId)
     }
 
+    var supportsMahjongPanel: Bool { coreId == MameImportScreener.mameCoreId && game != nil }
+
+    var usesMahjongPanel: Bool {
+        guard supportsMahjongPanel, let game else { return false }
+        do {
+            return try RetroRomPersistence.sqlite.pluck(Self.mahjongPanelTable.filter(Self.romKey == game.key)) != nil
+        } catch {
+            RetroGoLogger.game.error("Failed to read mahjong panel choice: \(String(describing: error))")
+            return false
+        }
+    }
+
+    func selectMahjongPanel(_ enabled: Bool) {
+        guard supportsMahjongPanel, let game else { return }
+        do {
+            let db = RetroRomPersistence.sqlite
+            if enabled {
+                try db.run(Self.mahjongPanelTable.insert(or: .ignore, Self.romKey <- game.key))
+            } else {
+                try db.run(Self.mahjongPanelTable.filter(Self.romKey == game.key).delete())
+            }
+            postChange()
+        } catch {
+            RetroGoLogger.game.error("Failed to save mahjong panel choice: \(String(describing: error))")
+        }
+    }
+
     /// Only recognized MAME games participate. Never guess from the archive name.
     var driverIdentifier: String? {
         guard coreId == MameImportScreener.mameCoreId, let game,
@@ -111,6 +138,8 @@ extension GameOverlayLayoutSession {
         case "n64": return "N64"
         case "ps": return "PlayStation"
         case "psp": return "PSP"
+        case "pce": return "PC Engine"
+        case "pcfx": return "PC-FX"
         case "saturn": return "Saturn"
         case "dreamcast": return "Dreamcast"
         case "genesis": return "Mega Drive"
@@ -546,6 +575,7 @@ extension GameOverlayLayoutSession {
 // MARK: - Schema
 
 extension GameOverlayLayoutSession {
+    static let mahjongPanelTable   = SQLite.Table("mame_mahjong_panel")
     static let layoutTable         = SQLite.Table("overlay_layout")
     static let platformChoiceTable = SQLite.Table("overlay_layout_platform_choice")
     static let gameChoiceTable     = SQLite.Table("overlay_layout_game_choice")

@@ -140,6 +140,8 @@ RetroGo/Resources/Data/rdb/
 /CoreBuild/**/.DS_Store
 /.claude/
 /.codex/
+/.workbuddy/
 
 AGENTS.md
 CLAUDE.md
+GEMINI.md

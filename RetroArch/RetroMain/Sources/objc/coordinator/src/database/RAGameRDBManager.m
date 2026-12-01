@@ -31,7 +31,13 @@
 
 #include <libretrodb.h>
 #include <rmsgpack_dom.h>
+#include <encodings/crc32.h>
+#include <libretro.h>
+#include <retro_miscellaneous.h>
+#include <streams/chd_stream.h>
+#include <streams/interface_stream.h>
 #include <utils/retrogo_log.h>
+#include "../../../../modules/tasks/src/task_database_cue.h"
 
 // ---------------------------------------------------------------------------
 // MARK: - Internal constants
@@ -737,6 +743,62 @@ static NSString *p_locNorm(NSString *s);
 
 // MARK: Exact CRC lookup
 
+// Redump indexes the data track CRC, independent of the disc container.
++ (NSArray<NSString *> *)discDataTrackCRC32sAtPath:(NSString *)path {
+    NSString *ext = path.pathExtension.lowercaseString;
+    const char *discPath = path.fileSystemRepresentation;
+    NSMutableOrderedSet<NSString *> *checksums = [NSMutableOrderedSet orderedSet];
+    if ([ext isEqualToString:@"cue"]) {
+        for (int first = 1; first >= 0; --first) {
+            char trackPath[PATH_MAX_LENGTH] = {0};
+            uint64_t offset = 0;
+            size_t remaining = 0;
+            if (cue_find_track(discPath, first, &offset, &remaining, trackPath, sizeof(trackPath)) < 0 ||
+                remaining == 0 || offset > INT64_MAX) {
+                continue;
+            }
+            intfstream_t *stream = intfstream_open_file(trackPath, RETRO_VFS_FILE_ACCESS_READ,
+                                                        RETRO_VFS_FILE_ACCESS_HINT_NONE);
+            if (!stream) continue;
+            uint32_t crc = 0;
+            if (intfstream_seek(stream, (int64_t)offset, SEEK_SET) >= 0) {
+                uint8_t buffer[16384];
+                while (remaining > 0) {
+                    int64_t bytes = intfstream_read(stream, buffer, MIN(remaining, sizeof(buffer)));
+                    if (bytes <= 0) break;
+                    crc = encoding_crc32(crc, buffer, (size_t)bytes);
+                    remaining -= (size_t)bytes;
+                }
+                if (remaining == 0) {
+                    [checksums addObject:[NSString stringWithFormat:@"%08x", crc]];
+                }
+            }
+            intfstream_close(stream);
+            free(stream);
+        }
+    } else if ([ext isEqualToString:@"chd"]) {
+        const int32_t tracks[] = { CHDSTREAM_TRACK_FIRST_DATA, CHDSTREAM_TRACK_PRIMARY };
+        for (size_t i = 0; i < sizeof(tracks) / sizeof(tracks[0]); ++i) {
+            chdstream_t *stream = chdstream_open(discPath, tracks[i]);
+            if (!stream) continue;
+            ssize_t size = chdstream_get_size(stream);
+            uint32_t crc = 0;
+            // Skip virtual zero-fill while retaining any pregap stored in the CHD.
+            chdstream_seek(stream, -size, SEEK_END);
+            uint8_t buffer[16384];
+            ssize_t bytes;
+            while ((bytes = chdstream_read(stream, buffer, sizeof(buffer))) > 0) {
+                crc = encoding_crc32(crc, buffer, (size_t)bytes);
+            }
+            if (bytes == 0 && size > 0) {
+                [checksums addObject:[NSString stringWithFormat:@"%08x", crc]];
+            }
+            chdstream_close(stream);
+        }
+    }
+    return checksums.array;
+}
+
 - (nullable RAGameEntry *)findGameByCRC32:(NSString *)crc32 {
     RAGameEntry *entry = nil;
     [self lookupGameByCRC32:crc32 game:&entry error:NULL];
@@ -744,6 +806,13 @@ static NSString *p_locNorm(NSString *s);
 }
 
 - (BOOL)lookupGameByCRC32:(NSString *)crc32
+                     game:(RAGameEntry * _Nullable * _Nonnull)game
+                    error:(NSError **)error {
+    return [self lookupGameByCRC32:crc32 platformIds:@[] game:game error:error];
+}
+
+- (BOOL)lookupGameByCRC32:(NSString *)crc32
+              platformIds:(NSArray<NSNumber *> *)platformIds
                      game:(RAGameEntry * _Nullable * _Nonnull)game
                     error:(NSError **)error {
     *game = nil;
@@ -766,8 +835,7 @@ static NSString *p_locNorm(NSString *s);
             "       franchise, description, serial, max_users, "
             "       rom_name, crc32, md5, sha1, file_size, group_name "
             "FROM game "
-            "WHERE crc32 = ? "
-            "LIMIT 1;";
+            "WHERE crc32 = ? ";
         const char *sqlLoc =
             "SELECT g.id, g.platform_id, g.name, g.developer, g.publisher, "
             "       g.release_year, g.release_month, g.genre, g.region, "
@@ -777,16 +845,26 @@ static NSString *p_locNorm(NSString *s);
             "FROM game g "
             "LEFT JOIN lang.game_name l ON l.platform_id = g.platform_id "
             "                          AND l.group_name = g.group_name "
-            "WHERE g.crc32 = ? "
-            "LIMIT 1;";
+            "WHERE g.crc32 = ? ";
         sqlite3_stmt *stmt = NULL;
-        const char *sql = d_hasLocalization ? sqlLoc : sqlPlain;
-        if (sqlite3_prepare_v2(d_db, sql, -1, &stmt, NULL) != SQLITE_OK) {
+        NSMutableString *sql = [NSMutableString stringWithUTF8String:d_hasLocalization ? sqlLoc : sqlPlain];
+        if (platformIds.count > 0) {
+            [sql appendString:d_hasLocalization ? @"AND g.platform_id IN (" : @"AND platform_id IN ("];
+            for (NSUInteger i = 0; i < platformIds.count; ++i) {
+                [sql appendString:i == 0 ? @"?" : @",?"];
+            }
+            [sql appendString:@") "];
+        }
+        [sql appendString:@"LIMIT 1;"];
+        if (sqlite3_prepare_v2(d_db, sql.UTF8String, -1, &stmt, NULL) != SQLITE_OK) {
             RETROGO_LOGE(DATABASE, "CRC32 lookup prepare failed: %{public}s", sqlite3_errmsg(d_db));
             failure = [self p_errorWithCode:RARDBErrorCodeQueryFailed reason:@"CRC32 lookup prepare failed"];
             return;
         }
         sqlite3_bind_text(stmt, 1, crc32.UTF8String, -1, SQLITE_TRANSIENT);
+        for (NSUInteger i = 0; i < platformIds.count; ++i) {
+            sqlite3_bind_int64(stmt, (int)i + 2, platformIds[i].longLongValue);
+        }
         int rc = sqlite3_step(stmt);
         if (rc == SQLITE_ROW) {
             entry = [self p_gameEntryFromStmt:stmt];
@@ -1199,6 +1277,10 @@ static NSString *p_locNorm(NSString *s);
         @"Sega - Naomi 2":                                  @22,
         @"Atomiswave":                                      @23,
         @"Sega - SG-1000":                                  @24,
+        @"NEC - PC Engine - TurboGrafx 16":                 @25,
+        @"NEC - PC Engine CD - TurboGrafx-CD":               @26,
+        @"NEC - PC Engine SuperGrafx":                       @27,
+        @"NEC - PC-FX":                                     @28,
     };
 
     // Import each .rdb (reusing exactly the same import core as the live path)

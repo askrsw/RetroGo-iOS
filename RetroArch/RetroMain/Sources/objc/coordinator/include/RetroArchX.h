@@ -81,6 +81,9 @@ typedef void (^RetroArchXEmuFrameCallback)(void);
 - (BOOL)canRunOnThisDevice;
 
 - (void)sendJoypadCode:(enum RetroArchJoypadCode)code down:(BOOL)down;
+- (void)setMahjongKey:(unsigned)code down:(BOOL)down NS_SWIFT_NAME(setMahjongKey(_:down:));
+- (void)cancelMahjongKeys;
+- (CGRect)gameViewportInView:(UIView *)view NS_SWIFT_NAME(gameViewport(in:));
 - (void)sendJoypadAxis:(enum RetroArchJoypadAxis)axis value:(CGFloat)value;
 - (void)setFastForwardEnabled:(BOOL)enabled multiplier:(double)multiplier;
 

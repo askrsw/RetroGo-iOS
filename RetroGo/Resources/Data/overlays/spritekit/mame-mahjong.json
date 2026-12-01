@@ -1,0 +1,351 @@
+{
+    "platform_id": "mame-mahjong",
+    "version": 1,
+    "portrait_ref_size": { "width": 430, "height": 795 },
+    "landscape_ref_size": { "width": 814, "height": 366 },
+    "portrait_polar_anchor": { "right": 35, "bottom": -30 },
+    "landscape_polar_anchor": { "right": 35, "bottom": -160 },
+    "elements": [
+        {
+            "id": "tile-a",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -196, "bottom": 218 },
+                "plain_landscape_layout": { "center_x": -210, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 97,
+                "title": "A",
+                "tile_index": 0
+            }
+        },
+        {
+            "id": "tile-b",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -139, "bottom": 218 },
+                "plain_landscape_layout": { "center_x": -180, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 98,
+                "title": "B",
+                "tile_index": 1
+            }
+        },
+        {
+            "id": "tile-c",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -82, "bottom": 218 },
+                "plain_landscape_layout": { "center_x": -150, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 99,
+                "title": "C",
+                "tile_index": 2
+            }
+        },
+        {
+            "id": "tile-d",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -25, "bottom": 218 },
+                "plain_landscape_layout": { "center_x": -120, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 100,
+                "title": "D",
+                "tile_index": 3
+            }
+        },
+        {
+            "id": "tile-e",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": 32, "bottom": 218 },
+                "plain_landscape_layout": { "center_x": -90, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 101,
+                "title": "E",
+                "tile_index": 4
+            }
+        },
+        {
+            "id": "tile-f",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": 89, "bottom": 218 },
+                "plain_landscape_layout": { "center_x": -60, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 102,
+                "title": "F",
+                "tile_index": 5
+            }
+        },
+        {
+            "id": "tile-g",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": 146, "bottom": 218 },
+                "plain_landscape_layout": { "center_x": -30, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 103,
+                "title": "G",
+                "tile_index": 6
+            }
+        },
+        {
+            "id": "tile-h",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -196, "bottom": 156 },
+                "plain_landscape_layout": { "center_x": 0, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 104,
+                "title": "H",
+                "tile_index": 7
+            }
+        },
+        {
+            "id": "tile-i",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -139, "bottom": 156 },
+                "plain_landscape_layout": { "center_x": 30, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 105,
+                "title": "I",
+                "tile_index": 8
+            }
+        },
+        {
+            "id": "tile-j",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -82, "bottom": 156 },
+                "plain_landscape_layout": { "center_x": 60, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 106,
+                "title": "J",
+                "tile_index": 9
+            }
+        },
+        {
+            "id": "tile-k",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": -25, "bottom": 156 },
+                "plain_landscape_layout": { "center_x": 90, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 107,
+                "title": "K",
+                "tile_index": 10
+            }
+        },
+        {
+            "id": "tile-l",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": 32, "bottom": 156 },
+                "plain_landscape_layout": { "center_x": 120, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 108,
+                "title": "L",
+                "tile_index": 11
+            }
+        },
+        {
+            "id": "tile-m",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": 89, "bottom": 156 },
+                "plain_landscape_layout": { "center_x": 150, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 109,
+                "title": "M",
+                "tile_index": 12
+            }
+        },
+        {
+            "id": "tile-n",
+            "type": "button",
+            "geometry": {
+                "shape": "rounded",
+                "size": { "width": 49, "height": 47 },
+                "plain_portrait_layout": { "center_x": 146, "bottom": 156 },
+                "plain_landscape_layout": { "center_x": 180, "bottom": 4 }
+            },
+            "meta": {
+                "retro_key": 110,
+                "title": "N",
+                "tile_index": 13
+            }
+        },
+        {
+            "id": "chi",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 49, "height": 49 },
+                "plain_portrait_layout": { "center_x": -182, "bottom": 330 },
+                "plain_landscape_layout": { "right": 77, "bottom": 139 }
+            },
+            "meta": {
+                "retro_key": 32,
+                "title_key": "mame_mj_chi"
+            }
+        },
+        {
+            "id": "pon",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 49, "height": 49 },
+                "plain_portrait_layout": { "center_x": -103, "bottom": 330 },
+                "plain_landscape_layout": { "right": 18, "bottom": 128 }
+            },
+            "meta": {
+                "retro_key": 308,
+                "title_key": "mame_mj_pon"
+            }
+        },
+        {
+            "id": "kan",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 49, "height": 49 },
+                "plain_portrait_layout": { "center_x": -24, "bottom": 330 },
+                "plain_landscape_layout": { "right": 50, "bottom": 67 }
+            },
+            "meta": {
+                "retro_key": 306,
+                "title_key": "mame_mj_kan"
+            }
+        },
+        {
+            "id": "reach",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 49, "height": 49 },
+                "plain_portrait_layout": { "center_x": 55, "bottom": 330 },
+                "plain_landscape_layout": { "right": 78, "bottom": 203 }
+            },
+            "meta": {
+                "retro_key": 304,
+                "title_key": "mame_mj_reach"
+            }
+        },
+        {
+            "id": "ron",
+            "type": "button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 49, "height": 49 },
+                "plain_portrait_layout": { "center_x": 134, "bottom": 330 },
+                "plain_landscape_layout": { "right": 19, "bottom": 207 }
+            },
+            "meta": {
+                "retro_key": 122,
+                "title_key": "mame_mj_ron"
+            }
+        },
+        {
+            "id": "coin",
+            "type": "button",
+            "geometry": {
+                "shape": "capsule",
+                "size": { "width": 69, "height": 36 },
+                "plain_portrait_layout": { "center_x": -174, "bottom": 409 },
+                "plain_landscape_layout": { "left": 18, "bottom": 217 }
+            },
+            "meta": {
+                "retro_key": 53,
+                "title_key": "mame_mj_coin"
+            }
+        },
+        {
+            "id": "bet",
+            "type": "button",
+            "geometry": {
+                "shape": "capsule",
+                "size": { "width": 69, "height": 36 },
+                "plain_portrait_layout": { "center_x": -88, "bottom": 409 },
+                "plain_landscape_layout": { "left": 18, "bottom": 161 }
+            },
+            "meta": {
+                "retro_key": 51,
+                "title_key": "mame_mj_bet"
+            }
+        },
+        {
+            "id": "start",
+            "type": "button",
+            "geometry": {
+                "shape": "capsule",
+                "size": { "width": 69, "height": 36 },
+                "plain_portrait_layout": { "center_x": 83, "bottom": 409 },
+                "plain_landscape_layout": { "left": 18, "bottom": 105 }
+            },
+            "meta": {
+                "retro_key": 49,
+                "title_key": "mame_mj_start"
+            }
+        },
+        {
+            "id": "fast",
+            "type": "fast-button",
+            "geometry": {
+                "shape": "circle",
+                "size": { "width": 20, "height": 20 },
+                "plain_portrait_layout": { "right": 65, "bottom": 75 },
+                "plain_landscape_layout": { "left": 22, "bottom": 27 }
+            }
+        },
+        {
+            "id": "overlay-collapse",
+            "type": "overlay-collapse",
+            "geometry": {
+                "size": { "width": 20, "height": 20 },
+                "plain_portrait_layout": { "right": 25, "bottom": 75 },
+                "plain_landscape_layout": { "left": 65, "bottom": 27 }
+            }
+        }
+    ]
+}

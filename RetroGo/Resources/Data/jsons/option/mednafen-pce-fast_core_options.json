@@ -1,0 +1,1774 @@
+{
+  "coreId": "mednafen-pce-fast",
+  "format": "libretro-core-options-v2",
+  "groups": [
+    {
+      "description": {
+        "en": "Configure the palette, cropping, and frameskip.",
+        "zh-Hans": "设置调色板、画面裁切和跳帧。"
+      },
+      "id": "video",
+      "options": [
+        {
+          "categoryId": "video",
+          "defaultValue": "RGB",
+          "description": {
+            "en": "Composite approximates the original console's composite video signal and can reveal more detail in some games.",
+            "zh-Hans": "复合视频模式模拟原主机的输出，在部分游戏中能呈现更多画面细节。"
+          },
+          "key": "pce_fast_palette",
+          "restartRequired": false,
+          "title": {
+            "en": "Color Palette",
+            "zh-Hans": "调色板"
+          },
+          "type": "select",
+          "valueLabels": {
+            "Composite": {
+              "en": "Composite",
+              "zh-Hans": "复合视频"
+            },
+            "RGB": {
+              "en": "RGB",
+              "zh-Hans": "RGB"
+            }
+          },
+          "values": [
+            "RGB",
+            "Composite"
+          ]
+        },
+        {
+          "categoryId": "video",
+          "defaultValue": "disabled",
+          "description": {
+            "en": "Skip video frames to reduce audio dropouts when performance is limited. Auto skips frames when an audio underrun is likely. Manual uses the audio buffer threshold.",
+            "zh-Hans": "性能不足时跳过部分画面帧，以减轻音频卡顿。自动模式在音频缓冲即将耗尽时跳帧，手动模式则按音频缓冲阈值判断。"
+          },
+          "key": "pce_fast_frameskip",
+          "restartRequired": true,
+          "title": {
+            "en": "Frameskip",
+            "zh-Hans": "跳帧"
+          },
+          "type": "select",
+          "valueLabels": {
+            "auto": {
+              "en": "Auto",
+              "zh-Hans": "自动"
+            },
+            "disabled": {
+              "en": "Off",
+              "zh-Hans": "关闭"
+            },
+            "manual": {
+              "en": "Manual",
+              "zh-Hans": "手动"
+            }
+          },
+          "values": [
+            "disabled",
+            "auto",
+            "manual"
+          ]
+        },
+        {
+          "categoryId": "video",
+          "defaultValue": "33",
+          "description": {
+            "en": "In Manual mode, skip frames when audio buffer occupancy falls below this percentage. Higher values can reduce audio dropouts but cause more frames to be skipped.",
+            "zh-Hans": "手动模式下，当音频缓冲占用低于这个百分比时跳帧。提高阈值可减少音频卡顿，但可能跳过更多画面帧。"
+          },
+          "key": "pce_fast_frameskip_threshold",
+          "restartRequired": false,
+          "title": {
+            "en": "Frameskip Threshold (%)",
+            "zh-Hans": "跳帧阈值（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "15": {
+              "zh-Hans": "15"
+            },
+            "18": {
+              "zh-Hans": "18"
+            },
+            "21": {
+              "zh-Hans": "21"
+            },
+            "24": {
+              "zh-Hans": "24"
+            },
+            "27": {
+              "zh-Hans": "27"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "33": {
+              "en": "33 (Default)",
+              "zh-Hans": "33（默认）"
+            },
+            "36": {
+              "zh-Hans": "36"
+            },
+            "39": {
+              "zh-Hans": "39"
+            },
+            "42": {
+              "zh-Hans": "42"
+            },
+            "45": {
+              "zh-Hans": "45"
+            },
+            "48": {
+              "zh-Hans": "48"
+            },
+            "51": {
+              "zh-Hans": "51"
+            },
+            "54": {
+              "zh-Hans": "54"
+            },
+            "57": {
+              "zh-Hans": "57"
+            },
+            "60": {
+              "zh-Hans": "60"
+            }
+          },
+          "values": [
+            "15",
+            "18",
+            "21",
+            "24",
+            "27",
+            "30",
+            "33",
+            "36",
+            "39",
+            "42",
+            "45",
+            "48",
+            "51",
+            "54",
+            "57",
+            "60"
+          ],
+          "visibleWhen": [
+            {
+              "pce_fast_frameskip": [
+                "manual"
+              ]
+            }
+          ]
+        },
+        {
+          "categoryId": "video",
+          "defaultValue": "352",
+          "description": {
+            "en": "Set the visible width in 352-pixel mode. Lower values crop more from the right edge.",
+            "zh-Hans": "设置 352 像素模式下的显示宽度。数值越小，画面右侧裁去得越多。"
+          },
+          "key": "pce_fast_hoverscan",
+          "restartRequired": false,
+          "title": {
+            "en": "Horizontal Display Width",
+            "zh-Hans": "水平显示宽度"
+          },
+          "type": "select",
+          "valueLabels": {
+            "300": {
+              "zh-Hans": "300"
+            },
+            "302": {
+              "zh-Hans": "302"
+            },
+            "304": {
+              "zh-Hans": "304"
+            },
+            "306": {
+              "zh-Hans": "306"
+            },
+            "308": {
+              "zh-Hans": "308"
+            },
+            "310": {
+              "zh-Hans": "310"
+            },
+            "312": {
+              "zh-Hans": "312"
+            },
+            "314": {
+              "zh-Hans": "314"
+            },
+            "316": {
+              "zh-Hans": "316"
+            },
+            "318": {
+              "zh-Hans": "318"
+            },
+            "320": {
+              "zh-Hans": "320"
+            },
+            "322": {
+              "zh-Hans": "322"
+            },
+            "324": {
+              "zh-Hans": "324"
+            },
+            "326": {
+              "zh-Hans": "326"
+            },
+            "328": {
+              "zh-Hans": "328"
+            },
+            "330": {
+              "zh-Hans": "330"
+            },
+            "332": {
+              "zh-Hans": "332"
+            },
+            "334": {
+              "zh-Hans": "334"
+            },
+            "336": {
+              "zh-Hans": "336"
+            },
+            "338": {
+              "zh-Hans": "338"
+            },
+            "340": {
+              "zh-Hans": "340"
+            },
+            "342": {
+              "zh-Hans": "342"
+            },
+            "344": {
+              "zh-Hans": "344"
+            },
+            "346": {
+              "zh-Hans": "346"
+            },
+            "348": {
+              "zh-Hans": "348"
+            },
+            "350": {
+              "zh-Hans": "350"
+            },
+            "352": {
+              "en": "352 (Default)",
+              "zh-Hans": "352（默认）"
+            }
+          },
+          "values": [
+            "300",
+            "302",
+            "304",
+            "306",
+            "308",
+            "310",
+            "312",
+            "314",
+            "316",
+            "318",
+            "320",
+            "322",
+            "324",
+            "326",
+            "328",
+            "330",
+            "332",
+            "334",
+            "336",
+            "338",
+            "340",
+            "342",
+            "344",
+            "346",
+            "348",
+            "350",
+            "352"
+          ]
+        },
+        {
+          "categoryId": "video",
+          "defaultValue": "3",
+          "description": {
+            "en": "Set the first scanline to draw. Higher values crop more from the top.",
+            "zh-Hans": "设置从哪一行开始绘制。数值越大，画面顶部裁去得越多。"
+          },
+          "key": "pce_fast_initial_scanline",
+          "restartRequired": false,
+          "title": {
+            "en": "First Scanline",
+            "zh-Hans": "起始扫描线"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "1": {
+              "zh-Hans": "1"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "11": {
+              "zh-Hans": "11"
+            },
+            "12": {
+              "zh-Hans": "12"
+            },
+            "13": {
+              "zh-Hans": "13"
+            },
+            "14": {
+              "zh-Hans": "14"
+            },
+            "15": {
+              "zh-Hans": "15"
+            },
+            "16": {
+              "zh-Hans": "16"
+            },
+            "17": {
+              "zh-Hans": "17"
+            },
+            "18": {
+              "zh-Hans": "18"
+            },
+            "19": {
+              "zh-Hans": "19"
+            },
+            "2": {
+              "zh-Hans": "2"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "21": {
+              "zh-Hans": "21"
+            },
+            "22": {
+              "zh-Hans": "22"
+            },
+            "23": {
+              "zh-Hans": "23"
+            },
+            "24": {
+              "zh-Hans": "24"
+            },
+            "25": {
+              "zh-Hans": "25"
+            },
+            "26": {
+              "zh-Hans": "26"
+            },
+            "27": {
+              "zh-Hans": "27"
+            },
+            "28": {
+              "zh-Hans": "28"
+            },
+            "29": {
+              "zh-Hans": "29"
+            },
+            "3": {
+              "en": "3 (Default)",
+              "zh-Hans": "3（默认）"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "31": {
+              "zh-Hans": "31"
+            },
+            "32": {
+              "zh-Hans": "32"
+            },
+            "33": {
+              "zh-Hans": "33"
+            },
+            "34": {
+              "zh-Hans": "34"
+            },
+            "35": {
+              "zh-Hans": "35"
+            },
+            "36": {
+              "zh-Hans": "36"
+            },
+            "37": {
+              "zh-Hans": "37"
+            },
+            "38": {
+              "zh-Hans": "38"
+            },
+            "39": {
+              "zh-Hans": "39"
+            },
+            "4": {
+              "zh-Hans": "4"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "5": {
+              "zh-Hans": "5"
+            },
+            "6": {
+              "zh-Hans": "6"
+            },
+            "7": {
+              "zh-Hans": "7"
+            },
+            "8": {
+              "zh-Hans": "8"
+            },
+            "9": {
+              "zh-Hans": "9"
+            }
+          },
+          "values": [
+            "0",
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "17",
+            "18",
+            "19",
+            "20",
+            "21",
+            "22",
+            "23",
+            "24",
+            "25",
+            "26",
+            "27",
+            "28",
+            "29",
+            "30",
+            "31",
+            "32",
+            "33",
+            "34",
+            "35",
+            "36",
+            "37",
+            "38",
+            "39",
+            "40"
+          ]
+        },
+        {
+          "categoryId": "video",
+          "defaultValue": "242",
+          "description": {
+            "en": "Set the last scanline to draw. Lower values crop more from the bottom.",
+            "zh-Hans": "设置最后绘制哪一行。数值越小，画面底部裁去得越多。"
+          },
+          "key": "pce_fast_last_scanline",
+          "restartRequired": false,
+          "title": {
+            "en": "Last Scanline",
+            "zh-Hans": "结束扫描线"
+          },
+          "type": "select",
+          "valueLabels": {
+            "208": {
+              "zh-Hans": "208"
+            },
+            "209": {
+              "zh-Hans": "209"
+            },
+            "210": {
+              "zh-Hans": "210"
+            },
+            "211": {
+              "zh-Hans": "211"
+            },
+            "212": {
+              "zh-Hans": "212"
+            },
+            "213": {
+              "zh-Hans": "213"
+            },
+            "214": {
+              "zh-Hans": "214"
+            },
+            "215": {
+              "zh-Hans": "215"
+            },
+            "216": {
+              "zh-Hans": "216"
+            },
+            "217": {
+              "zh-Hans": "217"
+            },
+            "218": {
+              "zh-Hans": "218"
+            },
+            "219": {
+              "zh-Hans": "219"
+            },
+            "220": {
+              "zh-Hans": "220"
+            },
+            "221": {
+              "zh-Hans": "221"
+            },
+            "222": {
+              "zh-Hans": "222"
+            },
+            "223": {
+              "zh-Hans": "223"
+            },
+            "224": {
+              "zh-Hans": "224"
+            },
+            "225": {
+              "zh-Hans": "225"
+            },
+            "226": {
+              "zh-Hans": "226"
+            },
+            "227": {
+              "zh-Hans": "227"
+            },
+            "228": {
+              "zh-Hans": "228"
+            },
+            "229": {
+              "zh-Hans": "229"
+            },
+            "230": {
+              "zh-Hans": "230"
+            },
+            "231": {
+              "zh-Hans": "231"
+            },
+            "232": {
+              "zh-Hans": "232"
+            },
+            "233": {
+              "zh-Hans": "233"
+            },
+            "234": {
+              "zh-Hans": "234"
+            },
+            "235": {
+              "zh-Hans": "235"
+            },
+            "236": {
+              "zh-Hans": "236"
+            },
+            "237": {
+              "zh-Hans": "237"
+            },
+            "238": {
+              "zh-Hans": "238"
+            },
+            "239": {
+              "zh-Hans": "239"
+            },
+            "240": {
+              "zh-Hans": "240"
+            },
+            "241": {
+              "zh-Hans": "241"
+            },
+            "242": {
+              "en": "242 (Default)",
+              "zh-Hans": "242（默认）"
+            }
+          },
+          "values": [
+            "208",
+            "209",
+            "210",
+            "211",
+            "212",
+            "213",
+            "214",
+            "215",
+            "216",
+            "217",
+            "218",
+            "219",
+            "220",
+            "221",
+            "222",
+            "223",
+            "224",
+            "225",
+            "226",
+            "227",
+            "228",
+            "229",
+            "230",
+            "231",
+            "232",
+            "233",
+            "234",
+            "235",
+            "236",
+            "237",
+            "238",
+            "239",
+            "240",
+            "241",
+            "242"
+          ]
+        }
+      ],
+      "title": {
+        "en": "Video",
+        "zh-Hans": "视频"
+      }
+    },
+    {
+      "description": {
+        "en": "Configure controller types and the soft reset shortcut.",
+        "zh-Hans": "设置手柄类型和软重置快捷键。"
+      },
+      "id": "input",
+      "options": [
+        {
+          "categoryId": "input",
+          "defaultValue": "disabled",
+          "description": {
+            "en": "Temporarily suppress Run and Select when pressed together to avoid resetting the game.",
+            "zh-Hans": "同时按下 Run 和 Select 时，暂时屏蔽这两个按键，以免重置游戏。"
+          },
+          "key": "pce_fast_disable_softreset",
+          "restartRequired": false,
+          "title": {
+            "en": "Disable Soft Reset (Run + Select)",
+            "zh-Hans": "禁用软重置（Run + Select）"
+          },
+          "type": "bool",
+          "valueLabels": {
+            "disabled": {
+              "en": "Off",
+              "zh-Hans": "关闭"
+            },
+            "enabled": {
+              "en": "On",
+              "zh-Hans": "开启"
+            }
+          },
+          "values": [
+            "disabled",
+            "enabled"
+          ]
+        },
+        {
+          "categoryId": "input",
+          "defaultValue": "2 Buttons",
+          "description": {
+            "en": "Choose the controller the game sees for player 1 at startup. Use the six-button controller for games that support it.",
+            "zh-Hans": "选择游戏启动时为玩家 1 模拟的手柄类型。支持六键手柄的游戏才需要选择六键。"
+          },
+          "key": "pce_fast_default_joypad_type_p1",
+          "restartRequired": true,
+          "title": {
+            "en": "Player 1 Controller Type",
+            "zh-Hans": "玩家 1 手柄类型"
+          },
+          "type": "select",
+          "valueLabels": {
+            "2 Buttons": {
+              "en": "2 Buttons",
+              "zh-Hans": "2 键"
+            },
+            "6 Buttons": {
+              "en": "6 Buttons",
+              "zh-Hans": "6 键"
+            }
+          },
+          "values": [
+            "2 Buttons",
+            "6 Buttons"
+          ]
+        },
+        {
+          "categoryId": "input",
+          "defaultValue": "2 Buttons",
+          "description": {
+            "en": "Choose the controller the game sees for player 2 at startup. Use the six-button controller for games that support it.",
+            "zh-Hans": "选择游戏启动时为玩家 2 模拟的手柄类型。支持六键手柄的游戏才需要选择六键。"
+          },
+          "key": "pce_fast_default_joypad_type_p2",
+          "restartRequired": true,
+          "title": {
+            "en": "Player 2 Controller Type",
+            "zh-Hans": "玩家 2 手柄类型"
+          },
+          "type": "select",
+          "valueLabels": {
+            "2 Buttons": {
+              "en": "2 Buttons",
+              "zh-Hans": "2 键"
+            },
+            "6 Buttons": {
+              "en": "6 Buttons",
+              "zh-Hans": "6 键"
+            }
+          },
+          "values": [
+            "2 Buttons",
+            "6 Buttons"
+          ]
+        },
+        {
+          "categoryId": "input",
+          "defaultValue": "2 Buttons",
+          "description": {
+            "en": "Choose the controller the game sees for player 3 at startup. Use the six-button controller for games that support it.",
+            "zh-Hans": "选择游戏启动时为玩家 3 模拟的手柄类型。支持六键手柄的游戏才需要选择六键。"
+          },
+          "key": "pce_fast_default_joypad_type_p3",
+          "restartRequired": true,
+          "title": {
+            "en": "Player 3 Controller Type",
+            "zh-Hans": "玩家 3 手柄类型"
+          },
+          "type": "select",
+          "valueLabels": {
+            "2 Buttons": {
+              "en": "2 Buttons",
+              "zh-Hans": "2 键"
+            },
+            "6 Buttons": {
+              "en": "6 Buttons",
+              "zh-Hans": "6 键"
+            }
+          },
+          "values": [
+            "2 Buttons",
+            "6 Buttons"
+          ]
+        },
+        {
+          "categoryId": "input",
+          "defaultValue": "2 Buttons",
+          "description": {
+            "en": "Choose the controller the game sees for player 4 at startup. Use the six-button controller for games that support it.",
+            "zh-Hans": "选择游戏启动时为玩家 4 模拟的手柄类型。支持六键手柄的游戏才需要选择六键。"
+          },
+          "key": "pce_fast_default_joypad_type_p4",
+          "restartRequired": true,
+          "title": {
+            "en": "Player 4 Controller Type",
+            "zh-Hans": "玩家 4 手柄类型"
+          },
+          "type": "select",
+          "valueLabels": {
+            "2 Buttons": {
+              "en": "2 Buttons",
+              "zh-Hans": "2 键"
+            },
+            "6 Buttons": {
+              "en": "6 Buttons",
+              "zh-Hans": "6 键"
+            }
+          },
+          "values": [
+            "2 Buttons",
+            "6 Buttons"
+          ]
+        },
+        {
+          "categoryId": "input",
+          "defaultValue": "2 Buttons",
+          "description": {
+            "en": "Choose the controller the game sees for player 5 at startup. Use the six-button controller for games that support it.",
+            "zh-Hans": "选择游戏启动时为玩家 5 模拟的手柄类型。支持六键手柄的游戏才需要选择六键。"
+          },
+          "key": "pce_fast_default_joypad_type_p5",
+          "restartRequired": true,
+          "title": {
+            "en": "Player 5 Controller Type",
+            "zh-Hans": "玩家 5 手柄类型"
+          },
+          "type": "select",
+          "valueLabels": {
+            "2 Buttons": {
+              "en": "2 Buttons",
+              "zh-Hans": "2 键"
+            },
+            "6 Buttons": {
+              "en": "6 Buttons",
+              "zh-Hans": "6 键"
+            }
+          },
+          "values": [
+            "2 Buttons",
+            "6 Buttons"
+          ]
+        }
+      ],
+      "title": {
+        "en": "Input",
+        "zh-Hans": "输入"
+      }
+    },
+    {
+      "description": {
+        "en": "Adjust CPU speed and sprite limits. These settings can affect game compatibility.",
+        "zh-Hans": "调整模拟 CPU 的运行速度与精灵限制。这些选项可能影响游戏兼容性。"
+      },
+      "id": "hacks",
+      "options": [
+        {
+          "categoryId": "hacks",
+          "defaultValue": "disabled",
+          "description": {
+            "en": "Remove the hardware limit of 16 sprites per scanline. Some games may show visual glitches.",
+            "zh-Hans": "解除每条扫描线最多显示 16 个精灵的硬件限制。部分游戏可能出现画面异常。"
+          },
+          "key": "pce_fast_nospritelimit",
+          "restartRequired": false,
+          "title": {
+            "en": "Remove Sprite Limit",
+            "zh-Hans": "解除精灵数量限制"
+          },
+          "type": "bool",
+          "valueLabels": {
+            "disabled": {
+              "en": "Off",
+              "zh-Hans": "关闭"
+            },
+            "enabled": {
+              "en": "On",
+              "zh-Hans": "开启"
+            }
+          },
+          "values": [
+            "disabled",
+            "enabled"
+          ]
+        },
+        {
+          "categoryId": "hacks",
+          "defaultValue": "1",
+          "description": {
+            "en": "Higher values can reduce slowdown in some games and may cause glitches or crashes.",
+            "zh-Hans": "提高倍率可减轻部分游戏的掉速，但也可能导致画面异常或游戏崩溃。"
+          },
+          "key": "pce_fast_ocmultiplier",
+          "restartRequired": true,
+          "title": {
+            "en": "CPU Overclock Multiplier",
+            "zh-Hans": "CPU 超频倍率"
+          },
+          "type": "select",
+          "valueLabels": {
+            "1": {
+              "zh-Hans": "1"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "2": {
+              "zh-Hans": "2"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "3": {
+              "zh-Hans": "3"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "4": {
+              "zh-Hans": "4"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "5": {
+              "zh-Hans": "5"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "6": {
+              "zh-Hans": "6"
+            },
+            "7": {
+              "zh-Hans": "7"
+            },
+            "8": {
+              "zh-Hans": "8"
+            },
+            "9": {
+              "zh-Hans": "9"
+            }
+          },
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50"
+          ]
+        }
+      ],
+      "title": {
+        "en": "Emulation Tweaks",
+        "zh-Hans": "模拟调整"
+      }
+    },
+    {
+      "description": {
+        "en": "Adjust each of the six PSG sound channels independently.",
+        "zh-Hans": "分别调节 PSG 的六个声道。"
+      },
+      "id": "channel_volume",
+      "options": [
+        {
+          "categoryId": "channel_volume",
+          "defaultValue": "100",
+          "description": {
+            "en": "Set the volume of PSG channel 0.",
+            "zh-Hans": "调整 PSG 声道 0 的音量。"
+          },
+          "key": "pce_fast_sound_channel_0_volume",
+          "restartRequired": false,
+          "title": {
+            "en": "PSG Channel 0 Volume (%)",
+            "zh-Hans": "PSG 声道 0 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ]
+        },
+        {
+          "categoryId": "channel_volume",
+          "defaultValue": "100",
+          "description": {
+            "en": "Set the volume of PSG channel 1.",
+            "zh-Hans": "调整 PSG 声道 1 的音量。"
+          },
+          "key": "pce_fast_sound_channel_1_volume",
+          "restartRequired": false,
+          "title": {
+            "en": "PSG Channel 1 Volume (%)",
+            "zh-Hans": "PSG 声道 1 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ]
+        },
+        {
+          "categoryId": "channel_volume",
+          "defaultValue": "100",
+          "description": {
+            "en": "Set the volume of PSG channel 2.",
+            "zh-Hans": "调整 PSG 声道 2 的音量。"
+          },
+          "key": "pce_fast_sound_channel_2_volume",
+          "restartRequired": false,
+          "title": {
+            "en": "PSG Channel 2 Volume (%)",
+            "zh-Hans": "PSG 声道 2 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ]
+        },
+        {
+          "categoryId": "channel_volume",
+          "defaultValue": "100",
+          "description": {
+            "en": "Set the volume of PSG channel 3.",
+            "zh-Hans": "调整 PSG 声道 3 的音量。"
+          },
+          "key": "pce_fast_sound_channel_3_volume",
+          "restartRequired": false,
+          "title": {
+            "en": "PSG Channel 3 Volume (%)",
+            "zh-Hans": "PSG 声道 3 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ]
+        },
+        {
+          "categoryId": "channel_volume",
+          "defaultValue": "100",
+          "description": {
+            "en": "Set the volume of PSG channel 4.",
+            "zh-Hans": "调整 PSG 声道 4 的音量。"
+          },
+          "key": "pce_fast_sound_channel_4_volume",
+          "restartRequired": false,
+          "title": {
+            "en": "PSG Channel 4 Volume (%)",
+            "zh-Hans": "PSG 声道 4 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ]
+        },
+        {
+          "categoryId": "channel_volume",
+          "defaultValue": "100",
+          "description": {
+            "en": "Set the volume of PSG channel 5.",
+            "zh-Hans": "调整 PSG 声道 5 的音量。"
+          },
+          "key": "pce_fast_sound_channel_5_volume",
+          "restartRequired": false,
+          "title": {
+            "en": "PSG Channel 5 Volume (%)",
+            "zh-Hans": "PSG 声道 5 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100"
+          ]
+        }
+      ],
+      "title": {
+        "en": "PSG Channel Volume",
+        "zh-Hans": "PSG 声道音量"
+      }
+    },
+    {
+      "description": {
+        "en": "Choose a System Card and configure disc loading and CD audio.",
+        "zh-Hans": "选择 System Card，并设置光盘读取和音量。"
+      },
+      "id": "cd",
+      "options": [
+        {
+          "categoryId": "cd",
+          "defaultValue": "disabled",
+          "description": {
+            "en": "Load the entire disc image into memory at startup. This can reduce in-game loading time but increases startup time and memory use.",
+            "zh-Hans": "启动时将整张光盘镜像载入内存。这样可能减轻游戏中的读取等待，但会延长启动时间并增加内存占用。"
+          },
+          "key": "pce_fast_cdimagecache",
+          "restartRequired": true,
+          "title": {
+            "en": "CD Image Cache",
+            "zh-Hans": "光盘镜像缓存"
+          },
+          "type": "bool",
+          "valueLabels": {
+            "disabled": {
+              "en": "Off",
+              "zh-Hans": "关闭"
+            },
+            "enabled": {
+              "en": "On",
+              "zh-Hans": "开启"
+            }
+          },
+          "values": [
+            "disabled",
+            "enabled"
+          ]
+        },
+        {
+          "categoryId": "cd",
+          "defaultValue": "System Card 3",
+          "description": {
+            "en": "Choose the System Card to use for CD games. System Card 3 works for most games. Import the matching file in the Firmware section of Core Info.",
+            "zh-Hans": "选择光盘游戏使用的 System Card。大多数游戏可用 System Card 3。请在核心信息的「固件」中导入对应文件。"
+          },
+          "key": "pce_fast_cdbios",
+          "restartRequired": true,
+          "title": {
+            "en": "CD BIOS",
+            "zh-Hans": "光盘 BIOS"
+          },
+          "type": "select",
+          "valueLabels": {
+            "System Card 1": {
+              "en": "System Card 1",
+              "zh-Hans": "System Card 1"
+            },
+            "System Card 2": {
+              "en": "System Card 2",
+              "zh-Hans": "System Card 2"
+            },
+            "System Card 3": {
+              "en": "System Card 3",
+              "zh-Hans": "System Card 3"
+            }
+          },
+          "values": [
+            "System Card 1",
+            "System Card 2",
+            "System Card 3"
+          ]
+        },
+        {
+          "categoryId": "cd",
+          "defaultValue": "1",
+          "description": {
+            "en": "Higher speeds shorten loading times and may cause compatibility issues in some games.",
+            "zh-Hans": "提高速度可以缩短读取时间，但少数游戏可能出现兼容性问题。"
+          },
+          "key": "pce_fast_cdspeed",
+          "restartRequired": false,
+          "title": {
+            "en": "CD Read Speed",
+            "zh-Hans": "光盘读取速度"
+          },
+          "type": "select",
+          "valueLabels": {
+            "1": {
+              "en": "1×",
+              "zh-Hans": "1 倍"
+            },
+            "2": {
+              "en": "2×",
+              "zh-Hans": "2 倍"
+            },
+            "4": {
+              "en": "4×",
+              "zh-Hans": "4 倍"
+            },
+            "8": {
+              "en": "8×",
+              "zh-Hans": "8 倍"
+            }
+          },
+          "values": [
+            "1",
+            "2",
+            "4",
+            "8"
+          ]
+        },
+        {
+          "categoryId": "cd",
+          "defaultValue": "100",
+          "description": {
+            "en": "Adjust ADPCM volume in CD games. High settings can cause clipping and distortion.",
+            "zh-Hans": "调整光盘游戏的 ADPCM 音量。数值过高可能造成削波和失真。"
+          },
+          "key": "pce_fast_adpcmvolume",
+          "restartRequired": false,
+          "title": {
+            "en": "ADPCM Volume (%)",
+            "zh-Hans": "ADPCM 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "110": {
+              "zh-Hans": "110"
+            },
+            "120": {
+              "zh-Hans": "120"
+            },
+            "130": {
+              "zh-Hans": "130"
+            },
+            "140": {
+              "zh-Hans": "140"
+            },
+            "150": {
+              "zh-Hans": "150"
+            },
+            "160": {
+              "zh-Hans": "160"
+            },
+            "170": {
+              "zh-Hans": "170"
+            },
+            "180": {
+              "zh-Hans": "180"
+            },
+            "190": {
+              "zh-Hans": "190"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "200": {
+              "zh-Hans": "200"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100",
+            "110",
+            "120",
+            "130",
+            "140",
+            "150",
+            "160",
+            "170",
+            "180",
+            "190",
+            "200"
+          ]
+        },
+        {
+          "categoryId": "cd",
+          "defaultValue": "100",
+          "description": {
+            "en": "Adjust CD audio track volume. High settings can cause clipping and distortion.",
+            "zh-Hans": "调整 CD 音轨的音量。数值过高可能造成削波和失真。"
+          },
+          "key": "pce_fast_cddavolume",
+          "restartRequired": false,
+          "title": {
+            "en": "CD Audio Track Volume (%)",
+            "zh-Hans": "CD 音轨音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "110": {
+              "zh-Hans": "110"
+            },
+            "120": {
+              "zh-Hans": "120"
+            },
+            "130": {
+              "zh-Hans": "130"
+            },
+            "140": {
+              "zh-Hans": "140"
+            },
+            "150": {
+              "zh-Hans": "150"
+            },
+            "160": {
+              "zh-Hans": "160"
+            },
+            "170": {
+              "zh-Hans": "170"
+            },
+            "180": {
+              "zh-Hans": "180"
+            },
+            "190": {
+              "zh-Hans": "190"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "200": {
+              "zh-Hans": "200"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100",
+            "110",
+            "120",
+            "130",
+            "140",
+            "150",
+            "160",
+            "170",
+            "180",
+            "190",
+            "200"
+          ]
+        },
+        {
+          "categoryId": "cd",
+          "defaultValue": "100",
+          "description": {
+            "en": "Adjust PSG volume in CD games. High settings can cause clipping and distortion.",
+            "zh-Hans": "调整光盘游戏中 PSG 芯片的音量。数值过高可能造成削波和失真。"
+          },
+          "key": "pce_fast_cdpsgvolume",
+          "restartRequired": false,
+          "title": {
+            "en": "CD Game PSG Volume (%)",
+            "zh-Hans": "CD 游戏 PSG 音量（%）"
+          },
+          "type": "select",
+          "valueLabels": {
+            "0": {
+              "zh-Hans": "0"
+            },
+            "10": {
+              "zh-Hans": "10"
+            },
+            "100": {
+              "zh-Hans": "100"
+            },
+            "110": {
+              "zh-Hans": "110"
+            },
+            "120": {
+              "zh-Hans": "120"
+            },
+            "130": {
+              "zh-Hans": "130"
+            },
+            "140": {
+              "zh-Hans": "140"
+            },
+            "150": {
+              "zh-Hans": "150"
+            },
+            "160": {
+              "zh-Hans": "160"
+            },
+            "170": {
+              "zh-Hans": "170"
+            },
+            "180": {
+              "zh-Hans": "180"
+            },
+            "190": {
+              "zh-Hans": "190"
+            },
+            "20": {
+              "zh-Hans": "20"
+            },
+            "200": {
+              "zh-Hans": "200"
+            },
+            "30": {
+              "zh-Hans": "30"
+            },
+            "40": {
+              "zh-Hans": "40"
+            },
+            "50": {
+              "zh-Hans": "50"
+            },
+            "60": {
+              "zh-Hans": "60"
+            },
+            "70": {
+              "zh-Hans": "70"
+            },
+            "80": {
+              "zh-Hans": "80"
+            },
+            "90": {
+              "zh-Hans": "90"
+            }
+          },
+          "values": [
+            "0",
+            "10",
+            "20",
+            "30",
+            "40",
+            "50",
+            "60",
+            "70",
+            "80",
+            "90",
+            "100",
+            "110",
+            "120",
+            "130",
+            "140",
+            "150",
+            "160",
+            "170",
+            "180",
+            "190",
+            "200"
+          ]
+        }
+      ],
+      "title": {
+        "en": "PC Engine CD",
+        "zh-Hans": "PC Engine CD"
+      }
+    }
+  ],
+  "schemaVersion": 1,
+  "source": {
+    "coreName": "Beetle PCE Fast",
+    "coreVersion": "v1.31.0.0",
+    "generator": "RetroGo runtime export (core_option_manager)",
+    "languages": [
+      "zh-Hans"
+    ]
+  },
+  "version": 1
+}
