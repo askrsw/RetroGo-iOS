@@ -1,0 +1,92 @@
+{
+  "id": "custom_overlay_layout",
+  "order": 10,
+  "visualKey": "custom_overlay_layout",
+  "featured": true,
+  "category": "controls",
+  "iconSymbol": "rectangle.3.group.fill",
+  "accentHex": "#30B0C7",
+  "eyebrow": {
+    "zh": "触控布局 · 可视化编辑",
+    "en": "TOUCH LAYOUT EDITOR"
+  },
+  "shortTitle": {
+    "zh": "自定义屏幕按键",
+    "en": "Custom Touch Layouts"
+  },
+  "title": {
+    "zh": "按你的手型，定制横竖屏专属触控面板",
+    "en": "Shape your own touch controls for portrait or landscape"
+  },
+  "subtitle": {
+    "zh": "自由拖拽对齐、缩放按键大小，隐藏多余键位并添加连发键",
+    "en": "Drag with snap guides, resize controls, hide extras, and add Turbo"
+  },
+  "detailHeadline": {
+    "zh": "贴合你的握持习惯，横竖屏都能随手微调",
+    "en": "Tailor every button to your hands in portrait or landscape"
+  },
+  "detailSummary": {
+    "zh": "内置可视化屏幕按键编辑器，支持自由移动按键位置、调节大小、隐藏不常用的辅助键，以及添加连发键、组合键与宏按键。可按平台与设备方向保存多套布局，进入游戏自动套用。",
+    "en": "Use the visual layout editor to reposition buttons, adjust sizes, hide extra controls, and add Turbo, Combo, or Macro buttons. Save layouts per system and orientation so your setup loads automatically."
+  },
+  "examples": [
+    {
+      "image": {
+        "en": "feature_overlay_layout_nes_default"
+      },
+      "caption": {
+        "zh": "FC 默认布局：标准十字键与四按键排布",
+        "en": "NES default layout: classic D-pad and four face buttons"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_overlay_layout_nes_custom"
+      },
+      "caption": {
+        "zh": "FC 自定义：切换摇杆、隐藏多余连发键，并新增 AB 连发组合键",
+        "en": "NES custom: switch to stick, hide extra turbos, and add an AB Turbo combo"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_overlay_layout_ps_custom"
+      },
+      "caption": {
+        "zh": "PS1 自定义：隐藏 L2/R2、顶部居中功能键，新增 L1 R1 与 □ × 组合键",
+        "en": "PS1 custom: hide L2/R2, move Select/Start up top, and add L1 R1 & □ × combos"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "运行任意游戏，点击顶部工具栏中的「屏幕按键布局」（或点击设置进入「屏幕按键 → 屏幕按键布局」）",
+      "点击「新建布局」进入编辑模式（仅支持在运行游戏时创建和编辑布局）",
+      "选中任意按键后，可直接拖动调整位置，或在编辑面板中缩放大小、点击眼睛图标隐藏/显示多余按键",
+      "保存后立即生效，可选择应用到同一核心的所有游戏，或仅为当前游戏指定此布局"
+    ],
+    "en": [
+      "Launch any game and tap Control Layouts in the top toolbar (or open Settings → Touch Controls → Control Layouts)",
+      "Tap New Layout to enter the visual layout editor (creating and editing layouts is available while a game is running)",
+      "Select any control to drag it into place, resize it in the editor panel, or tap the eye icon to hide or show extra buttons",
+      "Save to apply immediately—use the layout for all games on the same core, or assign it to this game only"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "一套布局包含竖屏与横屏两种模式，各自参数互不影响，旋转屏幕后需分别编辑。",
+      "部分平台提供 4 键或 6 键扇形动作键布局，支持整体移动、缩放，并可点击编辑按钮调整扇形参数；如需单独控制其中某个按键，先将其移出扇形布局即可，也可将自定义组合键或宏按键放入扇形空位。",
+      "单独为某款游戏指定的布局不会受到核心/平台级全局设定的覆盖。"
+    ],
+    "en": [
+      "Each layout stores Portrait and Landscape modes independently—rotate your device to customize both orientations separately.",
+      "Supported systems include a 4- or 6-button fan layout that moves, scales, and adjusts arc parameters as a group. Move a button out of the fan to edit it individually, or drop custom Combo and Macro buttons into open fan slots.",
+      "A layout assigned to a specific game stays independent and will not be overwritten by the platform-wide setting."
+    ]
+  },
+  "note": {
+    "zh": "每个平台默认可创建 1 套自定义屏幕按键布局，升级 RetroGo Pro 后不限数量。",
+    "en": "You can create 1 custom touch layout per platform by default; RetroGo Pro removes this limit."
+  }
+}

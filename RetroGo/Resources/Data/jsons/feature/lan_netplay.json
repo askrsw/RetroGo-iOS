@@ -1,0 +1,86 @@
+{
+  "id": "lan_netplay",
+  "order": 110,
+  "visualKey": "lan_netplay",
+  "featured": false,
+  "category": "visuals",
+  "iconSymbol": "network",
+  "accentHex": "#10B981",
+  "eyebrow": {
+    "zh": "多人同乐 · 局域网联机",
+    "en": "MULTIPLAYER · LAN NETPLAY"
+  },
+  "shortTitle": {
+    "zh": "局域网联机",
+    "en": "LAN Netplay"
+  },
+  "title": {
+    "zh": "连上同一 Wi-Fi，和身边的朋友双打联机",
+    "en": "Play co-op and versus over local Wi-Fi with friends nearby"
+  },
+  "subtitle": {
+    "zh": "一键开启局域网房间，同网设备扫描即见、点选加入游戏或观战，无需手动填 IP",
+    "en": "Host a local room, scan LAN to spot nearby hosts, and tap to play or spectate—no IP typing needed"
+  },
+  "detailHeadline": {
+    "zh": "开房自动广播，同一局域网扫描即连",
+    "en": "Host a room, scan the LAN, and jump straight into 2P"
+  },
+  "detailSummary": {
+    "zh": "在同一局域网 Wi-Fi 下，你可以随时开启游戏内局域网联机：房主点击「开始房间」后，附近运行相同游戏的 RetroGo 设备只需点击「扫描局域网」即可发现房间，点选即可作为玩家加入双打对战或进入观战，支持 iPhone 与 iPad 跨设备互联。",
+    "en": "Play classic co-op and versus games together over the same local Wi-Fi. One device taps Host while nearby RetroGo devices running the same game tap Scan LAN to discover the room and join as a player or spectator—working seamlessly across iPhone and iPad."
+  },
+  "exampleHeight": 320,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_lan_netplay_room_zh",
+        "en": "feature_lan_netplay_room_en"
+      },
+      "caption": {
+        "zh": "联机大厅与局域网发现：自定义玩家昵称、一键开始房间或扫描局域网，自动列出附近房间与所用核心",
+        "en": "Netplay lobby & LAN discovery: set your nickname, host a room, or scan the LAN to see nearby hosts and cores"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_lan_netplay_connected_zh",
+        "en": "feature_lan_netplay_connected_en"
+      },
+      "caption": {
+        "zh": "联机中玩家列表：实时查看房主标识、在线玩家与当前网络延迟（ms），随时点击退出房间",
+        "en": "Live player roster: view the host, connected players, and real-time ping (ms), or tap Leave Room anytime"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "确保所有设备连入同一局域网 Wi-Fi 并允许本地网络访问，且运行相同版本的 RetroGo 与相同的游戏 ROM",
+      "点击游戏顶部工具栏的「联机」按钮（或从 More 菜单进入），可先点击顶部「昵称」卡片自定义你的显示名称",
+      "房主点击「开始房间」开启联机；其他设备点击「扫描局域网」，在「发现的房间」中点选房主房间",
+      "在弹出的角色选项中选择「加入游戏」或「观战」即可连入；联机中可随时打开面板查看玩家与延迟，或点击「退出房间」结束"
+    ],
+    "en": [
+      "Connect all devices to the same Wi-Fi with Local Network access allowed, running the same RetroGo version and the same game ROM",
+      "Tap Netplay in the top game toolbar (or in the More menu), and optionally edit your display name in the Nickname card",
+      "Tap Host on one device, then tap Scan LAN on the other device and select the room under Discovered Hosts",
+      "Choose Join as Player or Spectate to connect—check connected players and ping anytime, or tap Leave Room to disconnect"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "支持观战与满员自动观战：加入房间时可选择「加入游戏」或「观战」，角色在进房后整局固定（如需切换，退出房间后重新加入即可）；若房间玩家位已满，会自动以观战身份加入。",
+      "版本与 ROM 需一致：为保证帧同步，系统会在加入前校验 RetroGo 版本与游戏 ROM 一致性，双方版本或 ROM 不同时会提示更新或核对文件。",
+      "联机同步保护：联机会话期间为防止双方不同步，金手指与快进会自动暂停/禁用（退出联机后金手指恢复原有开关状态），且仅房主可读取即时存档。"
+    ],
+    "en": [
+      "Play or spectate: pick Join as Player or Spectate when connecting—your role stays fixed for the session (leave and rejoin to switch), and if all player slots are taken you automatically join as a spectator.",
+      "Matching version & ROM required: RetroGo checks that both devices run the same app version and game ROM before joining so gameplay stays in sync.",
+      "Automatic sync safeguards: during netplay, cheats and fast-forward are temporarily disabled (cheats restore their previous state afterward), and only the host can load save states."
+    ]
+  },
+  "note": {
+    "zh": "支持 iPhone 与 iPad 之间跨设备直连。首次扫描时请在系统弹窗中允许 RetroGo 访问「本地网络」。",
+    "en": "Works seamlessly across iPhone and iPad. Allow Local Network access when prompted by iOS so nearby rooms can be discovered."
+  }
+}

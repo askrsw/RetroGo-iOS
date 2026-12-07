@@ -1,0 +1,101 @@
+{
+  "id": "retro_shaders",
+  "order": 30,
+  "visualKey": "retro_shaders",
+  "featured": true,
+  "category": "visuals",
+  "iconSymbol": "sparkles.tv.fill",
+  "accentHex": "#EC4899",
+  "eyebrow": {
+    "zh": "复古画面 · 着色器",
+    "en": "VISUALS · SHADERS"
+  },
+  "shortTitle": {
+    "zh": "复古着色器",
+    "en": "Retro Shaders"
+  },
+  "title": {
+    "zh": "找回记忆里的 CRT 显像管与掌机点阵质感",
+    "en": "Bring back classic CRT scanlines and handheld LCD grids"
+  },
+  "subtitle": {
+    "zh": "内置 CRT、掌机点阵、像素平滑与锐化着色器，支持实时预览、参数微调与导入自定义着色器包",
+    "en": "Built-in CRT, LCD grid, smoothing, and sharpening shaders with live preview, parameter tuning, and custom folder import"
+  },
+  "detailHeadline": {
+    "zh": "每一代主机，都能还原它当年的屏幕味道",
+    "en": "Authentic screen character for every console generation"
+  },
+  "detailSummary": {
+    "zh": "经典像素美术原本是为 CRT 显像管或掌机点阵屏设计的，直接放大在现代高清屏上往往过于锐利。RetroGo 内置多类精选 Slang 着色器，可在游戏内实时预览与微调参数，支持按全局、核心或单游戏层级独立配置，也支持从「文件」导入自己的 Slang 着色器文件夹。",
+    "en": "Classic pixel art was designed for CRT tubes and handheld LCD grids, and can look overly harsh when scaled raw on modern high-DPI screens. RetroGo bundles curated Slang shaders with live in-game preview and parameter tuning, supports Global, Core, and Game-level configuration, and lets you import your own Slang shader folders from Files."
+  },
+  "examples": [
+    {
+      "image": {
+        "en": "feature_shader_raw"
+      },
+      "caption": {
+        "zh": "关闭着色器：原始像素直接放大，线条最锐利、像素边界分明",
+        "en": "Shader Off: raw pixels scaled cleanly with crisp, unfiltered edges"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_shader_crt"
+      },
+      "caption": {
+        "zh": "CRT-Geom：还原老式显像管电视的曲面玻璃、扫描线与荧光质感",
+        "en": "CRT-Geom: classic curved tube geometry, scanlines, and phosphor glow"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_shader_lcd"
+      },
+      "caption": {
+        "zh": "LCD Grid v2：呈现复古掌机屏幕特有的 RGB 子像素点阵网格",
+        "en": "LCD Grid v2: distinct RGB subpixel matrix inspired by handheld displays"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_shader_xbrz"
+      },
+      "caption": {
+        "zh": "xBRZ Freescale：智能平滑像素锯齿边缘，呈现圆润的手绘矢量观感",
+        "en": "xBRZ Freescale: smooths jagged pixel edges into clean, hand-drawn curves"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "在游戏内点击顶部工具栏的「设置」，进入「视频」→「Shader」（也可在游戏外的全局、核心或单游戏设置中提前配置）",
+      "在「精选 Shader」中挑选 CRT、掌机点阵、边缘平滑或锐化预设，游戏内切换时可实时看到画面变化",
+      "点击预设右侧的调节按钮可微调扫描线、曲率、亮度等参数，随时可「重置参数」",
+      "点击右上角「保存」应用到当前层级；如需更多风格，可点击底部「导入 Shader 文件夹…」导入自己的 .slangp 着色器包"
+    ],
+    "en": [
+      "During gameplay, open Settings from the top toolbar and go to Video → Shader (or pre-configure it in Global, Core, or Game settings)",
+      "Pick a preset under Featured Shaders—CRT, Handheld LCD, Edge Smoothing, or Sharpening—and preview changes live over your game",
+      "Tap the adjust button next to a preset to fine-tune scanlines, curvature, brightness, and more, or reset parameters anytime",
+      "Tap Save to apply to the current scope; for even more looks, tap Import Shader Folder… to bring in custom .slangp packs"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "支持级联继承：可为掌机核心默认开启 LCD 点阵、家用机核心开启 CRT，个别游戏再单独覆盖或设为「关闭」",
+      "导入外部着色器时，请选择包含完整依赖文件的文件夹（如 shaders_slang），缺失依赖的预设会被自动跳过并记录在 import-report.json",
+      "着色器编译结果会自动缓存在本机，首次切换稍等片刻后，后续再次加载几乎瞬开"
+    ],
+    "en": [
+      "Cascading overrides: set an LCD grid at the handheld core level and CRT for home consoles, then override or turn it Off for specific games",
+      "When importing custom shaders, pick a folder containing all referenced dependencies—incompatible presets are skipped automatically and logged to import-report.json",
+      "Compiled shaders are cached locally on device, so switching back to a preset later loads almost instantly"
+    ]
+  },
+  "note": {
+    "zh": "着色器实时预览与渲染需要 Metal 或 Vulkan 视频驱动，切换视频驱动后重新进入游戏生效。",
+    "en": "Live shader preview and rendering require the Metal or Vulkan video driver; video driver changes take effect after reopening the game."
+  }
+}

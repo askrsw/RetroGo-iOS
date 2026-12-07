@@ -1,0 +1,94 @@
+{
+  "id": "timed_macro",
+  "order": 70,
+  "visualKey": "timed_macro",
+  "featured": true,
+  "category": "controls",
+  "iconSymbol": "bolt.circle.fill",
+  "accentHex": "#8B5CF6",
+  "eyebrow": {
+    "zh": "格斗搓招 · 时序宏",
+    "en": "TIMED MACRO · COMBOS"
+  },
+  "shortTitle": {
+    "zh": "时序宏按键",
+    "en": "Timed Macros"
+  },
+  "title": {
+    "zh": "触屏总搓不出必杀？把连招录成一键触发",
+    "en": "Nail tricky fighting-game specials with a single tap"
+  },
+  "subtitle": {
+    "zh": "按帧间隔依次回放方向与按键序列，触屏和手柄都能稳发必杀技",
+    "en": "Replay frame-accurate directional and button sequences on touch or controller"
+  },
+  "detailHeadline": {
+    "zh": "一键触发按帧序执行的连续操作",
+    "en": "Frame-accurate input sequences from a single button"
+  },
+  "detailSummary": {
+    "zh": "区别于同时按下的普通组合键，时序宏可以按精确的帧数依次回放多个方向与按键步骤，并支持在步骤之间插入等待帧数。无论是格斗游戏的搓招必杀，还是复杂的连段输入，都能一键稳定触发。",
+    "en": "Unlike simultaneous combo buttons, Timed Macros replay each directional and button step with exact frame holds and wait gaps. Bind quarter-circle specials, dragon punches, or multi-hit combos to a single button."
+  },
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_macro_editor_zh",
+        "en": "feature_macro_editor_en"
+      },
+      "caption": {
+        "zh": "按键宏编辑器：按帧精确编排每一步按住时长与步骤间等待帧数",
+        "en": "Macro editor: configure frame-accurate hold durations and wait gaps step by step"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_macro_overlay_title_zh",
+        "en": "feature_macro_overlay_title_en"
+      },
+      "caption": {
+        "zh": "显示名称模式：在屏幕按键上直接展示宏名称与左右朝向箭头，一眼辨识",
+        "en": "Name mode: display macro names and facing arrows directly on buttons for instant recall"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_macro_overlay_icon"
+      },
+      "caption": {
+        "zh": "显示图标模式：用精选图标与镜像箭头代替文字，面板更紧凑利落",
+        "en": "Icon mode: use compact symbols and mirrored arrows for a clean touch panel"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "运行游戏并打开「屏幕按键布局」，新建或编辑一套自定义布局进入编辑模式",
+      "在编辑面板的「扩展按键」中点击「+ 新建」，选择「按键宏」",
+      "设置名称与图标，依次添加按键步骤（每步可同时按住多个按键）并调节按住帧数与步骤间隔",
+      "保存宏并完成布局编辑后，游戏中轻点该按键即可按帧序自动回放整套操作"
+    ],
+    "en": [
+      "Launch a game, open Control Layouts, and create or edit a custom layout",
+      "Under Extra Buttons in the editor panel, tap + New and choose Button Macro",
+      "Name your macro, pick an icon, and add input steps with hold frames and wait gaps (up to 600 frames total)",
+      "Save the macro and finish editing the layout—tap the button in-game to replay the sequence"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "一键左右镜像：格斗游戏角色换边后出招方向相反，打开已保存的宏点击底部「创建左右镜像副本」，即可自动翻转左右方向生成对称宏。",
+      "图标与名称自由切换：在宏编辑页可开关「显示图标」——开启时在布局上显示图标，关闭后直接在按键上显示宏名称。",
+      "跨布局复用与手柄联动：支持从同平台其他布局复制已有宏；宏按键也可以在「手柄按键重映射」中绑定到物理手柄按键或摇杆方向。"
+    ],
+    "en": [
+      "One-tap mirror copy: open any saved macro and tap Create Left–Right Mirror Copy to flip horizontal directions automatically when your character switches sides.",
+      "Icon or name display: toggle Show Icon in the macro editor to switch between compact icons and readable text labels on the overlay.",
+      "Reuse and bind to controllers: copy macros from other layouts on the same platform, or bind macro buttons to physical controller buttons and stick directions in Controller Mapping."
+    ]
+  },
+  "note": {
+    "zh": "按键宏随所属的自定义屏幕按键布局保存；每个平台默认可创建 1 套自定义布局并在其中使用按键宏，升级 RetroGo Pro 后不限布局数量。",
+    "en": "Macros belong to their custom touch layout. You can create 1 custom layout per platform with macros by default; RetroGo Pro removes the layout limit."
+  }
+}

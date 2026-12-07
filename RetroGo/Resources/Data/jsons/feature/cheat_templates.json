@@ -1,0 +1,106 @@
+{
+  "id": "cheat_templates",
+  "order": 20,
+  "visualKey": "cheat_templates",
+  "featured": true,
+  "category": "arcade_cheats",
+  "iconSymbol": "star.circle.fill",
+  "accentHex": "#F59E0B",
+  "eyebrow": {
+    "zh": "金手指 · 自动匹配",
+    "en": "CHEAT TEMPLATES · AUTO MATCH"
+  },
+  "shortTitle": {
+    "zh": "金手指模板",
+    "en": "Cheat Templates"
+  },
+  "title": {
+    "zh": "不用满网找代码，开局直接勾选金手指",
+    "en": "Skip hunting for codes—toggle matched cheats right away"
+  },
+  "subtitle": {
+    "zh": "内置海量金手指模板库，按 ROM 校验自动匹配并支持中文浏览搜索",
+    "en": "Built-in cheat library auto-matches your ROM by checksum with instant search"
+  },
+  "detailHeadline": {
+    "zh": "自动识别游戏版本，点选即可开启常用秘籍",
+    "en": "Auto-matched to your ROM version, ready to toggle"
+  },
+  "detailSummary": {
+    "zh": "RetroGo 内置按平台整理的金手指模板库，启动游戏时会自动根据 ROM 的 CRC32 校验值匹配对应模板；MAME 街机核心还原生支持 Pugsy 金手指引擎。你也可以随时按中英文名搜索模板，或自行创建数值、秘籍与内存级金手指。",
+    "en": "RetroGo includes a curated cheat template library that auto-matches your game via CRC32 checksum, plus native Pugsy cheat support for MAME arcade games. Search templates anytime in English or Chinese, or create your own value, code, or memory cheats."
+  },
+  "exampleHeight": 380,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_cheat_temps_autobind_zh",
+        "en": "feature_cheat_temps_autobind_en"
+      },
+      "caption": {
+        "zh": "系统模板自动匹配：根据 ROM 的 CRC32 自动绑定对应金手指，点选开关即可生效",
+        "en": "Auto-matched system templates: bound automatically via ROM CRC32 and ready to toggle"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_cheat_temps_mame_zh",
+        "en": "feature_cheat_temps_mame_en"
+      },
+      "caption": {
+        "zh": "MAME 原生街机金手指：支持开关、档位选择与一次性「执行」动作",
+        "en": "Native MAME arcade cheats: supports toggles, option pickers, and one-shot actions"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_cheat_temps_search_zh",
+        "en": "feature_cheat_temps_search_en"
+      },
+      "caption": {
+        "zh": "模板库与中英文搜索：支持查看自动匹配结果，或按游戏名搜索切换其他版本模板",
+        "en": "Template catalog & search: inspect CRC32 matches or search in English and Chinese for other versions"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_cheat_temps_custom_zh",
+        "en": "feature_cheat_temps_custom_en"
+      },
+      "caption": {
+        "zh": "自建金手指：支持数值、秘籍码与内存写入模式，并提供重复次数与增量等高级选项",
+        "en": "Custom cheats: supports value, code, and memory modes with advanced repeat and increment options"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "启动游戏后，点击顶部工具栏中的「金手指」图标打开金手指面板",
+      "系统已通过 CRC32 自动匹配好模板时，直接勾选对应开关即可生效",
+      "如需更换版本模板，点击右上角搜索按钮进入「金手指模板」，按中英文游戏名搜索并绑定",
+      "如需自建条目，点击右上角「+」按钮，选择数值、秘籍或内存模式填写并保存"
+    ],
+    "en": [
+      "Launch a game and tap the Cheats button in the top toolbar",
+      "If a system template was auto-matched via CRC32, toggle the entries you want right away",
+      "To pick another template version, tap the search icon to browse or search Cheat Templates by name",
+      "To add your own entry, tap + in the top right and configure a Value, Code, or Memory cheat"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "MAME 街机游戏使用原生 Pugsy 金手指引擎，除常规开关外，还支持武器/关卡选择与一次性触发动作。",
+      "在「设置」中可配置启动游戏时是否自动恢复上次开启的金手指，若开启某条金手指导致异常，可关闭该选项安全进入游戏。",
+      "网络联机期间为防止双方不同步，金手指会自动暂时禁用，联机结束后恢复原有开关状态。"
+    ],
+    "en": [
+      "MAME arcade games run the native Pugsy cheat engine, supporting multi-value pickers and one-shot trigger actions in addition to toggles.",
+      "You can control whether previously enabled cheats auto-restore on launch in Settings—helpful if a specific code causes instability.",
+      "Cheats are temporarily disabled during Netplay sessions to prevent desyncs and automatically restored once the session ends."
+    ]
+  },
+  "note": {
+    "zh": "浏览、搜索、创建与编辑金手指始终免费；开启金手指（含系统模板、MAME 金手指及一次性执行条目）需要升级 RetroGo Pro。",
+    "en": "Browsing, searching, creating, and editing cheats are always free. Enabling cheats (including system templates, MAME cheats, and one-shot actions) requires RetroGo Pro."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_binding_ps_custom.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

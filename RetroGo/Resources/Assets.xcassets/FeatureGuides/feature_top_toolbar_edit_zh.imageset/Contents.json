@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_top_toolbar_edit_zh.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

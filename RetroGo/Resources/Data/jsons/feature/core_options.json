@@ -1,0 +1,98 @@
+{
+  "id": "core_options",
+  "order": 130,
+  "visualKey": "core_options",
+  "featured": false,
+  "category": "visuals",
+  "iconSymbol": "slider.horizontal.3",
+  "accentHex": "#8B5CF6",
+  "eyebrow": {
+    "zh": "核心调优 · 本地化选项",
+    "en": "CORE TUNING · LOCALIZED OPTIONS"
+  },
+  "shortTitle": {
+    "zh": "核心高级选项",
+    "en": "Core Options"
+  },
+  "title": {
+    "zh": "看懂每一项核心专业参数，按核心与单游戏精细调优",
+    "en": "Fine-tune every core option with clear descriptions per core or game"
+  },
+  "subtitle": {
+    "zh": "所有内置核心的底层选项均配齐中英文分组与说明，支持核心级与单游戏独立覆盖",
+    "en": "Localized, grouped options with clear explanations across all bundled cores, per core or per game"
+  },
+  "detailHeadline": {
+    "zh": "告别晦涩英文参数，画质、性能与兼容轻松调到最佳",
+    "en": "Clear, readable core settings for visuals, speed, and compatibility"
+  },
+  "detailSummary": {
+    "zh": "分辨率倍增、渲染后端、MSAA 抗锯齿、调色板、SGB 边框与硬件外设等核心底层选项往往晦涩难懂。RetroGo 为所有内置核心精简并本地化了分组式核心选项，每一项都附带「?」详细说明，支持按核心统一配置，或仅为单款游戏单独覆盖。",
+    "en": "Upscaled resolution, rendering backends, MSAA, palettes, SGB borders, and hardware toggles can feel cryptic in raw emulators. RetroGo curates and localizes grouped Core Options for all bundled cores—each with a tap-to-read ? explanation—supporting both core-wide defaults and isolated per-game overrides."
+  },
+  "exampleHeight": 380,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_core_option_ppsspp_zh",
+        "en": "feature_core_option_ppsspp_en"
+      },
+      "caption": {
+        "zh": "PSP（PPSSPP）视频选项：自由调节渲染后端、4x 高清渲染分辨率、MSAA 抗锯齿、软件渲染与跳帧补帧",
+        "en": "PSP (PPSSPP) video options: tune rendering backend, 4x upscaled resolution, MSAA antialiasing, software rendering, and frameskip"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_core_option_mgba_zh",
+        "en": "feature_core_option_mgba_en"
+      },
+      "caption": {
+        "zh": "GB / GBA（mGBA）系统与视频：可折叠分组清晰区分「已自定义」与「跟随核心设置」，支持调色板、SGB 边框与色彩校正",
+        "en": "GB / GBA (mGBA) system & video: collapsible sections clearly mark Custom vs. From core settings for models, BIOS, palettes, and color correction"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_core_option_nds_zh",
+        "en": "feature_core_option_nds_en"
+      },
+      "caption": {
+        "zh": "NDS（melonDS DS）系统选项：原生化整理主机模式（DS/DSi）、卡槽 2 震动卡带、BIOS 与虚拟 SD 卡等深度硬件参数",
+        "en": "NDS (melonDS DS) system options: cleanly organized console mode (DS/DSi), Slot 2 rumble pak, BIOS, and virtual SD card controls"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "在「功能」页进入任意核心点击「核心设置」（影响该核心下全部游戏），或在游戏库长按游戏 / 游戏内顶部工具栏进入「游戏设置」（仅影响当前游戏）",
+      "点击「核心选项」进入分组列表，点击任意分组标题可折叠或展开，点击选项旁的「?」可查看详细作用说明",
+      "按需调整分辨率、渲染方式、调色板或硬件模拟选项，单游戏修改会标注为「已自定义」，不会影响其他游戏",
+      "如需还原，可左滑单行恢复该项，或点击右上角「跟随核心设置」/「恢复默认值」一键重置整页"
+    ],
+    "en": [
+      "Open Core Settings from any core in Features (applies to all games on that core), or open Game Settings from a game's menu or the in-game toolbar (applies to that game only)",
+      "Tap Core Options to browse collapsible sections, and tap the ? icon next to any option to read what it does",
+      "Adjust resolution, rendering, palette, or hardware options—per-game edits are labeled Custom and stay isolated from other games",
+      "To revert, swipe left on a single row or tap Use Core Settings / Restore Defaults in the top right to reset the whole page"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "单游戏画质提升与渲染排查：遇到个别 3D 游戏（例如 PSP 某些作品）出现贴图错位、掉帧或画面异常时，可仅为该游戏微调渲染分辨率、切换渲染后端或开启软件渲染，不影响同核心其他游戏的高清配置。",
+      "左滑单项撤销很方便：反复尝试不同参数时，不需要整页重置，在任意已自定义的行上向左轻滑即可单独恢复为「跟随核心设置」或「默认值」。",
+      "改错参数导致启动崩溃的急救法：如果为某款游戏修改核心选项后无法启动、且在游戏库长按进入「游戏设置」时看不到「核心选项」，请先长按该游戏点击「指定核心」为其指定对应的核心（如 PPSSPP），再长按进入「游戏设置 → 核心选项」，点击右上角「跟随核心设置」即可一键还原恢复正常游玩。",
+      "留意重启生效提示：部分硬件机型、BIOS 或底层渲染选项需要退出游戏并重新打开后才会生效；日常无需刻意改动，默认参数已针对绝大多数游戏调校妥当。"
+    ],
+    "en": [
+      "Per-game upgrades & glitch fixes: if a specific 3D title (such as certain PSP games) shows sprite or rendering glitches, tweak rendering resolution, backend, or software rendering for that game alone without affecting your high-res defaults for other games.",
+      "Swipe to reset one option: while experimenting, swipe left on any customized row to revert just that option back to core settings or default.",
+      "Recover from a crash on launch: if a customized option causes a game to crash immediately and Core Options isn't visible from Library → Game Settings, long-press the game and tap Assign Core first (e.g., PPSSPP). Then open Game Settings → Core Options and tap Use Core Settings in the top right to restore it.",
+      "Some options require relaunch: changes to console models, BIOS, or low-level rendering backends take effect after closing and reopening the game. Defaults work well out of the box—adjust with care."
+    ]
+  },
+  "note": {
+    "zh": "核心选项直接作用于模拟器底层，不恰当的组合可能导致画面异常或运行出错，随时可通过左滑单项或右上角按钮一键还原。",
+    "en": "Because Core Options directly control emulation internals, unusual combinations may cause glitches—revert anytime by swiping a row or using the top-right reset button."
+  }
+}

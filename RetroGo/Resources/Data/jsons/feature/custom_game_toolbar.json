@@ -1,0 +1,95 @@
+{
+  "id": "custom_game_toolbar",
+  "order": 100,
+  "visualKey": "custom_game_toolbar",
+  "featured": false,
+  "category": "controls",
+  "iconSymbol": "menubar.rectangle",
+  "accentHex": "#06B6D4",
+  "eyebrow": {
+    "zh": "游戏内操作 · 自定义工具栏",
+    "en": "IN-GAME · CUSTOM TOOLBAR"
+  },
+  "shortTitle": {
+    "zh": "自定义顶部工具栏",
+    "en": "Custom Game Toolbar"
+  },
+  "title": {
+    "zh": "把最常用的快捷操作，钉在游戏顶部工具栏",
+    "en": "Pin your favorite quick actions to the in-game toolbar"
+  },
+  "subtitle": {
+    "zh": "自由拖拽排序存档、截图、金手指、联机等快捷按钮，还能一键隐藏工具栏",
+    "en": "Drag to pin and reorder Save, Screenshot, Cheats, Netplay, and more—or hide the bar anytime"
+  },
+  "detailHeadline": {
+    "zh": "高频操作触手可及，其余收进菜单或一键隐藏",
+    "en": "Keep frequent actions one tap away, fold the rest, or hide the bar"
+  },
+  "detailSummary": {
+    "zh": "游戏内顶部工具栏支持完全自定义：你可以自由决定哪些快捷按钮常驻在顶部（iPhone 最多 5 个，iPad 上会直接显示所有工具栏按钮）、哪些收进 More 菜单，按顺手程度拖拽排序，也可以一键隐藏整条工具栏换取更纯粹的画面视野。",
+    "en": "Customize the in-game top toolbar to match how you play: drag to choose which quick actions stay pinned at the top (up to 5 on iPhone; iPad displays all toolbar buttons directly) and which fold into the More menu, or hide the entire bar for an unobstructed screen."
+  },
+  "exampleHeight": 340,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_top_toolbar_edit_zh",
+        "en": "feature_top_toolbar_edit_en"
+      },
+      "caption": {
+        "zh": "顶部菜单布局：拖动右侧排序句柄，在「常驻菜单栏（最多 5 个）」与「收起到 More 菜单」之间自由排布",
+        "en": "Top Menu Layout: drag handles to reorder actions or move them between Pinned to Bar (max 5) and In More Menu"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_top_toolbar_compare"
+      },
+      "caption": {
+        "zh": "常驻显示 vs 隐藏菜单：既可把 5 个高频功能直接外露在顶部，也能一键收起只留淡化的关闭与展开按钮",
+        "en": "Pinned bar vs. hidden menu: keep 5 frequent actions on top, or collapse the bar down to muted close and expand buttons"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_top_toolbar_more_zh",
+        "en": "feature_top_toolbar_more_en"
+      },
+      "caption": {
+        "zh": "More 菜单：统一收纳其余快捷操作，并提供「编辑菜单」「屏幕按键布局」与「隐藏菜单」入口",
+        "en": "More menu: holds overflow actions alongside quick entries for Edit Menu, Control Layouts, and Hide Menu"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "运行任意游戏，点击顶部工具栏最右侧的「…」按钮展开 More 菜单，选择「编辑菜单」",
+      "在「顶部菜单布局」中，按住任意操作右侧的排序句柄上下拖动，调整先后顺序或在「常驻菜单栏（最多 5 个）」与「收起到 More 菜单」两个分组间移动",
+      "所有改动即时生效，关闭编辑页即可回到游戏；如需恢复默认顺序，点击右上角还原按钮并确认即可",
+      "想要更清爽的画面视野时，可在 More 菜单底部点击「隐藏菜单」收起常驻栏，随时点击右上角展开箭头调用功能或选择「显示菜单」恢复"
+    ],
+    "en": [
+      "Launch any game, tap the … button at the far right of the top toolbar to open the More menu, and choose Edit Menu",
+      "In Top Menu Layout, drag any row's reorder handle to change its order or move it between Pinned to Bar (max 5) and In More Menu",
+      "Changes apply immediately—close the sheet to return to your game, or tap the top-right reset button to restore the default order",
+      "For an unobstructed screen, tap Hide Menu at the bottom of the More menu; tap the top-right chevron anytime to access actions or choose Show Menu"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "iPad 全量展示：在 iPad 上得益于更宽的屏幕空间，顶部工具栏会按你的自定义顺序直接显示所有工具栏按钮，无需收起进 More 菜单。",
+      "展开菜单自动暂停：打开 More 菜单或进入「顶部菜单布局」编辑时，游戏会自动暂停，关闭后立即恢复，调整时不用担心误操作。",
+      "全局生效且持久保留：自定义顺序与「隐藏菜单」状态对所有核心与游戏全局生效；重新排序后也不会影响已有的隐藏状态。"
+    ],
+    "en": [
+      "Full bar on iPad: with its wider screen, iPad displays all toolbar buttons directly in your custom order without tucking them away.",
+      "Auto-pause while editing: opening the More menu or Top Menu Layout automatically pauses emulation and resumes seamlessly when closed.",
+      "Global preferences: your button order and hidden-bar state apply globally across all cores and games, and reordering preserves your hidden state."
+    ]
+  },
+  "note": {
+    "zh": "iPhone 上最多可常驻 5 个快捷按钮，其余自动收纳进 More 菜单；iPad 上会直接显示所有工具栏按钮。",
+    "en": "iPhone pins up to 5 actions with the rest folded into the More menu, while iPad displays all toolbar buttons directly."
+  }
+}

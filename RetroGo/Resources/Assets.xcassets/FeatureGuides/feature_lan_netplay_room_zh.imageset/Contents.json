@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_lan_netplay_room_zh.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

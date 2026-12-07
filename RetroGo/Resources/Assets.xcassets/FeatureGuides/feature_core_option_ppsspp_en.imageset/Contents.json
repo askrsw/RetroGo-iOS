@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_core_option_ppsspp_en.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

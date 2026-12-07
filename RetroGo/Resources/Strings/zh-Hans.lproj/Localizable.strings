@@ -18,7 +18,7 @@
 "mame_mj_start" = "开始";
 
 "tab_library"  = "游戏库";
-"tab_discover" = "发现";
+"tab_features" = "功能";
 "tab_settings" = "设置";
 
 "cancel" = "取消";
@@ -314,7 +314,15 @@
 
 // MARK: - ConfigPage
 
-"configpage_global_setting" = "全局设置";
+"configpage_global_setting" = "全局游戏设置";
+"configpage_global_setting_footer" = "此处的设置将作为所有核心和游戏的默认值，可在单个核心或游戏设置中单独覆盖。";
+"configpage_reset_defaults" = "恢复默认";
+"configpage_reset_global_title" = "恢复全局默认设置？";
+"configpage_reset_global_message" = "将本页所有全局游戏设置还原为系统默认值？";
+"configpage_reset_core_title" = "恢复核心默认设置？";
+"configpage_reset_core_message" = "清除此核心在本页的所有自定义覆盖，改为跟随全局设置？核心选项、屏幕按键布局和手柄映射不受影响。";
+"configpage_reset_game_title" = "恢复游戏默认设置？";
+"configpage_reset_game_message" = "清除此游戏在本页的所有自定义覆盖，改为跟随核心和全局设置？核心选项、屏幕按键布局和手柄映射不受影响。";
 "configpage_core_setting" = "核心设置";
 "configpage_rom_setting" = "游戏设置";
 "configpage_title_section_core_footer" = "仅影响核心 %@，优先于全局设置。";
@@ -469,7 +477,19 @@
 
 // MARK: - Game Discover Page
 
-"discover_main_title" = "发现";
+"features_main_title" = "功能";
+"features_loading" = "正在准备…";
+"features_section_builtin_cores" = "内置核心";
+"features_section_highlights" = "玩法与技巧";
+"features_all_count_format" = "全部 %d";
+"features_all_title" = "全部玩法与技巧";
+"features_detail_how_to_enable" = "如何开启";
+"features_detail_examples" = "实际效果";
+"features_detail_tips" = "使用技巧";
+"features_detail_note" = "注意";
+"features_core_count_format" = "%d 个核心";
+"features_core_count_one" = "1 个核心";
+"features_section_database" = "游戏资料库";
 "settings_main_title" = "设置";
 "discover_building_database" = "数据库构建中";
 "discover_search_placeholder" = "搜索 %d 个游戏…";
@@ -761,6 +781,9 @@
 "mame_import_bios_merged" = "%1$@ 是 MAME BIOS 或设备文件，已与 MAME BIOS 文件夹中的版本合并，补入 %2$d 个文件。";
 "mame_import_bios_incomplete" = "注意：%1$@ 仍缺少 %2$d 个必需文件（%3$@），依赖它的游戏将无法启动。请导入与 MAME 0.289 匹配的完整版本，RetroGo 会自动合并。";
 "coreinfo_mame_bios_incomplete" = "不完整";
+"coreinfo_database_footer" = "仅供浏览平台收录并用于自动匹配封面与金手指模板。因版权原因，RetroGo 不提供任何商业游戏的下载。";
+"coreinfo_core_settings_subtitle" = "画面、音频、着色器与操控";
+"coreinfo_core_options_subtitle" = "分辨率、硬件与核心专属参数";
 "coreinfo_mame_bios_missing_count" = "缺少 %d 个文件";
 "coreinfo_mame_bios_missing_message" = "%1$@ 缺少 %2$d 个必需文件，依赖它的游戏将无法启动：\n\n%3$@\n\n请导入与 MAME 0.289 匹配的完整版本，RetroGo 会自动合并。";
 "mame_import_replace_message" = "游戏库中已有 %@，但导入的文件是同一街机 set 更完整的版本。要替换现有文件吗？原文件会保留在修复备份中，即时存档和设置保持不变。";
@@ -925,6 +948,8 @@
 "overlay_macro_hold_frames" = "按住 %d 帧";
 "overlay_macro_gap_frames" = "间隔 · %d 帧";
 "overlay_macro_remove_button" = "删除宏";
+"overlay_macro_show_icon" = "显示图标";
+"overlay_macro_show_icon_help" = "开启后，在屏幕布局上将直接显示图标代替宏名称；关闭后，按键上将显示宏名称。";
 "overlay_macro_continue" = "继续";
 "overlay_macro_invalid" = "请填写名称并添加至少一个按键步骤。避免相反方向同时按下，总时长不能超过 600 帧。";
 "overlay_macro_gap_title" = "帧间隔";
