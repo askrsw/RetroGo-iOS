@@ -30,6 +30,16 @@ final class AppConfig {
     static let shared = AppConfig()
     private init() { }
 
+    /// Debug only: run with the `-EnableDebugTools` launch argument to show
+    /// internal export, screenshot, and debug menu entries.
+    static let isDebugToolsEnabled: Bool = {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-EnableDebugTools")
+        #else
+        return false
+        #endif
+    }()
+
     /// Private app data; exposed through a Documents symlink in Debug builds only.
     var dataFolder: String { FileManager.default.applicationSupportFolder + "/data/" }
 
@@ -62,6 +72,15 @@ final class AppConfig {
 
     private(set) lazy var snapshotFolder = { () -> String in
         let folder = FileManager.default.documentFolder + "/snapshots/"
+        if FileManager.default.createDirectoryIfNotExists(atPath: folder) {
+            return folder
+        } else {
+            fatalError()
+        }
+    }()
+
+    private(set) lazy var featureScreenshotFolder = { () -> String in
+        let folder = FileManager.default.documentFolder + "/feature_screenshots/"
         if FileManager.default.createDirectoryIfNotExists(atPath: folder) {
             return folder
         } else {
