@@ -33,16 +33,20 @@ final class GameCoreOptionValueListViewController: UITableViewController {
     private let option: GameCoreOptionCatalog.Option
     private let session: GameCoreOptionSession
     private let core: EmuCoreInfoItem?
-    private let resetTitle: String
+    private let resetTitleKey: String
     private let onChange: () -> Void
     /// Value waiting for the file the user is picking; cleared when they cancel.
     private var pendingFileValue: String?
 
-    init(option: GameCoreOptionCatalog.Option, session: GameCoreOptionSession, core: EmuCoreInfoItem?, resetTitle: String, onChange: @escaping () -> Void) {
+    private var resetTitle: String {
+        Bundle.localizedString(forKey: resetTitleKey)
+    }
+
+    init(option: GameCoreOptionCatalog.Option, session: GameCoreOptionSession, core: EmuCoreInfoItem?, resetTitleKey: String, onChange: @escaping () -> Void) {
         self.option = option
         self.session = session
         self.core = core
-        self.resetTitle = resetTitle
+        self.resetTitleKey = resetTitleKey
         self.onChange = onChange
         super.init(style: .insetGrouped)
     }
@@ -51,18 +55,32 @@ final class GameCoreOptionValueListViewController: UITableViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
         view.backgroundColor = .systemBackground
         navigationItem.title = GameCoreOptionCatalog.text(option.title, fallback: option.key)
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: resetTitle, style: .plain, target: self, action: #selector(resetValue))
+        let resetItem = UIBarButtonItem(image: UIImage(systemName: "arrow.clockwise"), style: .plain, target: self, action: #selector(resetValue))
+        resetItem.accessibilityLabel = resetTitle
+        resetItem.isEnabled = session.isOverridden(option)
+        navigationItem.rightBarButtonItem = resetItem
 
         tableView.tintColor = .mainColor
         tableView.register(GameCoreOptionValueRowCell.self, forCellReuseIdentifier: "value")
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 48
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    @objc private func languageChanged() {
+        navigationItem.title = GameCoreOptionCatalog.text(option.title, fallback: option.key)
+        navigationItem.rightBarButtonItem?.accessibilityLabel = resetTitle
+        tableView.reloadData()
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -144,7 +162,9 @@ extension GameCoreOptionValueListViewController {
 
     @objc
     private func resetValue() {
+        Vibration.selection.vibrate()
         session.reset([option])
+        navigationItem.rightBarButtonItem?.isEnabled = session.isOverridden(option)
         onChange()
         tableView.reloadData()
     }

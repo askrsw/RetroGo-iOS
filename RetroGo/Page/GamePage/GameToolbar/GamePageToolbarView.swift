@@ -483,7 +483,9 @@ extension GamePageToolbarView {
         }
 
     #if DEBUG
-        sections.append(UIMenu(title: "", options: .displayInline, children: [pauseResumeMenuAction()]))
+        if AppConfig.isDebugToolsEnabled {
+            sections.append(UIMenu(title: "", options: .displayInline, children: [pauseResumeMenuAction()]))
+        }
     #endif
 
         let editAction = UIAction(

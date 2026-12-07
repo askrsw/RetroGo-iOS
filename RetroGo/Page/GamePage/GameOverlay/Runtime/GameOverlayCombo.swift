@@ -85,15 +85,21 @@ struct GameOverlayComboTitle: Equatable {
             let (index, part) = entry
             let spacing = compactSpacing(before: index) / 0.55
             switch part {
-            case .text(let text): return total + spacing + Double(text.count)
+            case .text(let text):
+                let visualUnits = text.reduce(0.0) { sum, ch in
+                    let isWide = ch.unicodeScalars.contains { !$0.isASCII }
+                    return sum + (isWide ? 1.8 : 1.0)
+                }
+                return total + spacing + visualUnits
             case .symbol(let name, _, _): return total + spacing + (name == Self.startSymbol ? 1.1 : 1.6)
             }
         }
     }
 
-    /// Compact spacing in font-size units; letters touch, menu symbols breathe,
-    /// and turbo is separated more clearly from the input labels.
-    static let menuGap = 0.18
+    /// Compact spacing in font-size units; input parts keep a crisp breathing gap,
+    /// menu symbols breathe slightly wider, and turbo is separated clearly from inputs.
+    static let partGap = 0.16
+    static let menuGap = 0.22
     static let turboGap = 0.4
 
     func compactSpacing(before index: Int) -> Double {
@@ -108,7 +114,7 @@ struct GameOverlayComboTitle: Equatable {
             guard case .symbol(let name, _, _) = part else { return false }
             return name == Self.startSymbol || name == Self.selectSymbol
         }
-        return hasMenuSymbol ? Self.menuGap : 0
+        return hasMenuSymbol ? Self.menuGap : Self.partGap
     }
 
     /// The title for labels and buttons; the symbols take the text color.
@@ -365,9 +371,14 @@ extension GamePageOverlayConfig {
         }
         for macro in layoutData?.macros ?? [] where !macro.id.isEmpty && macro.isValid && !result.contains(where: { $0.id == macro.id }) {
             let title = macro.buttonTitle
-            let meta: [String: JSONValue] = ["title": .string(macro.name), "macro_id": .string(macro.id), "title_parts": title.jsonValue,
-                                           "title_font_scale": .double(1.4)]
-            result.append(GamePageOverlayElement(id: macro.id, type: .macro, geometry: .combo(width: macro.direction == nil ? 50 : 68), meta: meta))
+            var meta: [String: JSONValue] = ["title": .string(macro.name), "macro_id": .string(macro.id), "title_parts": title.jsonValue]
+            if macro.showsIcon {
+                meta["title_font_scale"] = .double(1.4)
+            }
+            let geometry: GamePageOverlayGeometry = macro.showsIcon
+                ? .combo(width: macro.direction == nil ? 50 : 68)
+                : .combo(title: title)
+            result.append(GamePageOverlayElement(id: macro.id, type: .macro, geometry: geometry, meta: meta))
         }
         return GamePageOverlayConfig(
             platformId: platformId,
@@ -393,8 +404,22 @@ extension GamePageOverlayConfig {
 }
 
 extension GameOverlayMacro {
-    var buttonTitle: GameOverlayComboTitle {
+    /// Icon (plus optional facing arrow) used in the icon picker button and macro list rows.
+    var iconTitle: GameOverlayComboTitle {
         var parts: [GameOverlayComboTitle.Part] = [.symbol(resolvedSymbol, text: name, mirrored: direction == .left)]
+        if let direction {
+            let marker = GameOverlayComboTitle.Part.symbol(direction.symbol, text: direction.marker)
+            if direction == .left { parts.insert(marker, at: 0) } else { parts.append(marker) }
+        }
+        return GameOverlayComboTitle(parts: parts)
+    }
+
+    /// Title rendered on the on-screen button: either the icon or the macro name.
+    var buttonTitle: GameOverlayComboTitle {
+        if showsIcon { return iconTitle }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return iconTitle }
+        var parts: [GameOverlayComboTitle.Part] = [.text(trimmed)]
         if let direction {
             let marker = GameOverlayComboTitle.Part.symbol(direction.symbol, text: direction.marker)
             if direction == .left { parts.insert(marker, at: 0) } else { parts.append(marker) }

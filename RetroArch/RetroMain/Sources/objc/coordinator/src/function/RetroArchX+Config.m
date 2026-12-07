@@ -569,6 +569,7 @@ static void applyGameAudioVolume(NSInteger volume) {
     ra_phone_rumble_set_enabled(enabled);
 }
 
+#if DEBUG
 #pragma mark - Debug core option export
 
 static NSString *ra_debug_str(const char *s) {
@@ -627,5 +628,6 @@ static NSString *ra_debug_str(const char *s) {
 
     return @{ @"language": language, @"categories": categories, @"options": options };
 }
+#endif
 
 @end

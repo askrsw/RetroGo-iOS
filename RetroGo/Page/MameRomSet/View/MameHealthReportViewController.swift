@@ -73,13 +73,14 @@ final class MameHealthReportViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        let title = Bundle.localizedString(forKey: "mame_health_title")
-        navigationItem.title = title
-        navigationItem.titleView = Self.makeIconTitleView(title, icon: IconRender.shared.settingsIcon(
-            symbol: "stethoscope", background: .systemGreen, size: CGSize(width: 28, height: 28)))
+        updateNavigationTitle()
         navigationItem.largeTitleDisplayMode = .never
 
         _ = tableView
@@ -89,7 +90,23 @@ final class MameHealthReportViewController: UIViewController {
 
         loadingView.startAnimating()
         tableView.backgroundView = loadingView
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
         reload()
+    }
+
+    private func updateNavigationTitle() {
+        let title = Bundle.localizedString(forKey: "mame_health_title")
+        navigationItem.title = title
+        navigationItem.titleView = Self.makeIconTitleView(title, icon: IconRender.shared.settingsIcon(
+            symbol: "stethoscope", background: .systemGreen, size: CGSize(width: 28, height: 28)))
+    }
+
+    @objc private func languageChanged() {
+        updateNavigationTitle()
+        if report != nil && sections.isEmpty {
+            tableView.backgroundView = makeEmptyView()
+        }
+        tableView.reloadData()
     }
 
     private func configUI() -> UITableView {
@@ -410,14 +427,19 @@ final class MameHealthDetailViewController: UITableViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        navigationItem.title = game.name
+        navigationItem.title = currentName
         navigationItem.largeTitleDisplayMode = .never
         tableView.register(RGSectionHeaderView.self, forHeaderFooterViewReuseIdentifier: RGSectionHeaderView.className)
         tableView.register(RGSectionFooterView.self, forHeaderFooterViewReuseIdentifier: RGSectionFooterView.className)
         sections = makeSections()
         nameOptions = makeNameOptions()
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
 
         let key = game.key
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -447,6 +469,13 @@ final class MameHealthDetailViewController: UITableViewController {
 
     private var repairSection: Int? {
         repairPlan == nil ? nil : sectionOffset + sections.count
+    }
+
+    @objc private func languageChanged() {
+        navigationItem.title = currentName
+        sections = makeSections()
+        nameOptions = makeNameOptions()
+        tableView.reloadData()
     }
 
     private func makeNameOptions() -> [(label: String, name: String)] {

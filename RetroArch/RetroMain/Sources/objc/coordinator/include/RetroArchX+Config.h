@@ -81,8 +81,10 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)clearCoreOptionConfiguration;
 // Applies a value to the running core from its next frame; also kept for re-registration.
 - (BOOL)updateRunningCoreOption:(NSString *)value forKey:(NSString *)key;
+#if DEBUG
 // Snapshot of the core options registered by the running core, for offline JSON export.
 - (nullable NSDictionary<NSString *, id> *)debugCurrentCoreOptionsSnapshot;
+#endif
 - (void)setFastForwardMultiplier:(double)multiplier;
 - (void)setMuteOnFastForward:(BOOL)value;
 - (void)updateGameAudioVolume:(NSInteger)volume;

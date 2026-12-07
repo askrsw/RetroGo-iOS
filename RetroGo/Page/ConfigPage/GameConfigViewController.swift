@@ -36,12 +36,13 @@ final class GameConfigViewController: UIViewController {
     let showCloseButton: Bool
     let applyInputBinding: Bool
     let session: GameConfigSession
-    let configData: [(section: GameConfigSection, entries: [GameConfigEntry])]
+    private(set) var configData: [(section: GameConfigSection, entries: [GameConfigEntry])]
 
     private var gamePauseLease: GamePauseCoordinator.Lease?
     private var startedDummyCoreForConfig = false
     private var installedTopologyHandler = false
     private var openedWhileGameRunning = false
+    private var resetBarButton: UIBarButtonItem?
 
     init(session: GameConfigSession, applyInputBinding: Bool, showCloseButton: Bool) {
         self.showCloseButton = showCloseButton
@@ -60,6 +61,7 @@ final class GameConfigViewController: UIViewController {
     }
 
     deinit {
+        NotificationCenter.default.removeObserver(self)
         let ra = RetroArchX.shared()
 
         if installedTopologyHandler {
@@ -93,9 +95,11 @@ final class GameConfigViewController: UIViewController {
             navigationItem.leftBarButtonItem?.tintColor = .label
         }
 
-    #if DEBUG
-        installCoreOptionExportButtonIfNeeded()
-    #endif
+        installRightBarButtons()
+        session.onConfigurableValueChanged = { [weak self] in
+            self?.updateResetButtonState()
+        }
+        updateResetButtonState()
 
         prepareInputRuntimeIfNeeded()
         applyInputBindingIfNeeded()
@@ -104,6 +108,15 @@ final class GameConfigViewController: UIViewController {
         _ = tableView
         _ = dataSource
         applySnapshot(animated: false)
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    @objc private func languageChanged() {
+        navigationItem.title = getMainTitle()
+        navigationItem.titleView = makeTitleView()
+        resetBarButton?.accessibilityLabel = Bundle.localizedString(forKey: "configpage_reset_defaults")
+        configData = session.makeConfigData()
+        applySnapshot(animated: false, reloadData: true)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -123,6 +136,7 @@ final class GameConfigViewController: UIViewController {
         super.viewWillAppear(animated)
         // The layout row shows the chosen layout's name, which the layout list may have changed.
         configData.flatMap(\.entries).filter { $0.opensOverlayLayouts || $0.opensShaders }.forEach { $0.refresh.toggle() }
+        updateResetButtonState()
     }
 }
 
@@ -195,7 +209,7 @@ extension GameConfigViewController {
     func makeTitleView() -> UIView? {
         let icon: UIImage?
         switch session.scope {
-        case .global: icon = UIImage(systemName: "globe")
+        case .global: icon = IconRender.shared.settingsIcon(symbol: "globe", background: .mainColor, size: CGSize(width: 22, height: 22))
         // A filled "adjust settings" badge (like the cheat title icon), distinct
         // from the app-wide Settings gear so per-game settings read differently.
         case .game: icon = IconRender.shared.settingsIcon(symbol: "slider.horizontal.3", background: .mainColor, size: CGSize(width: 22, height: 22))
@@ -211,6 +225,9 @@ extension GameConfigViewController {
     }
 
     func prepareInputRuntimeIfNeeded() {
+        // Global settings has no controller-port section and doesn't need the dummy core.
+        guard session.scope != .global else { return }
+
         let ra = RetroArchX.shared()
 
         // Outside a game: start the dummy; during a game: don't
@@ -243,19 +260,128 @@ extension GameConfigViewController {
             }
         }
     }
+    private func installRightBarButtons() {
+        let reset = UIBarButtonItem(
+            image: UIImage(systemName: "arrow.clockwise"),
+            style: .plain,
+            target: self,
+            action: #selector(resetConfigAction)
+        )
+        reset.accessibilityLabel = Bundle.localizedString(forKey: "configpage_reset_defaults")
+        resetBarButton = reset
+
+        var items: [UIBarButtonItem] = [reset]
+        #if DEBUG
+        if AppConfig.isDebugToolsEnabled, let export = makeCoreOptionExportButtonIfNeeded() {
+            items.append(export)
+        }
+        #endif
+        navigationItem.rightBarButtonItems = items
+    }
+
+    private func updateResetButtonState() {
+        resetBarButton?.isEnabled = session.hasOwnConfigurableOverrides()
+    }
+
+    @objc
+    private func resetConfigAction() {
+        Vibration.selection.vibrate()
+
+        let titleKey: String
+        let messageKey: String
+        let confirmKey: String
+        switch session.scope {
+        case .global:
+            titleKey = "configpage_reset_global_title"
+            messageKey = "configpage_reset_global_message"
+            confirmKey = "configpage_reset_defaults"
+        case .core:
+            titleKey = "configpage_reset_core_title"
+            messageKey = "configpage_reset_core_message"
+            confirmKey = "configpage_reset_defaults"
+        case .game:
+            titleKey = "configpage_reset_game_title"
+            messageKey = "configpage_reset_game_message"
+            confirmKey = "configpage_reset_defaults"
+        }
+
+        let alert = UIAlertController(
+            title: Bundle.localizedString(forKey: titleKey),
+            message: Bundle.localizedString(forKey: messageKey),
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "cancel"), style: .cancel))
+        alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: confirmKey), style: .destructive) { [weak self] _ in
+            Vibration.selection.vibrate()
+            self?.performResetConfig()
+        })
+        present(alert, animated: true)
+    }
+
+    private func performResetConfig() {
+        guard session.resetOwnConfigurableValues() else { return }
+
+        var snapshot = dataSource.snapshot()
+        snapshot.reconfigureItems(snapshot.itemIdentifiers)
+        dataSource.apply(snapshot, animatingDifferences: false)
+        updateResetButtonState()
+
+        applyLiveSettingsAfterResetIfNeeded()
+    }
+
+    private func applyLiveSettingsAfterResetIfNeeded() {
+        let ra = RetroArchX.shared()
+        guard ra.currentCoreItem != nil, !ra.dummyCoreRunning else { return }
+
+        let active = GamePageViewController.instance?.configSession ?? session
+        if active !== session {
+            active.reloadConfig()
+        }
+
+        ra.setFastForwardMultiplier(
+            AppStoreProFeatureGate.effectiveFastForwardMultiplierForRuntime(
+                active.getFastForwardMultiplier(),
+                shouldNotify: false
+            )
+        )
+        ra.setMuteOnFastForward(active.getMuteOnFastForward())
+        active.applyTurboSpeedToEngine()
+
+        let touchPlayer = active.getOverlayTouchPlayer()
+        if ra.setVirtualDevicePort(Int32(touchPlayer)) {
+            GamePageViewController.instance?.updateOverlayControllerMode(forTouchPlayer: touchPlayer)
+        }
+
+        NotificationCenter.default.post(name: .stretchVideoToFillChanged, object: nil)
+        NotificationCenter.default.post(name: .gameAudioVolumeChanged, object: nil)
+        NotificationCenter.default.post(name: .overlayTurboTapLatchChanged, object: nil)
+        NotificationCenter.default.post(name: .overlayTurboSpeedChanged, object: nil)
+        NotificationCenter.default.post(name: .overlayHapticLevelChanged, object: nil)
+        NotificationCenter.default.post(name: .gameRumbleEnabledChanged, object: nil)
+
+        if GameShaderRuntime.shared.contains(session),
+           let runningSettings = GameShaderRuntime.shared.settings,
+           GameShaderRuntime.shared.supportsSlang {
+            try? GameShaderRuntime.shared.apply(GameShaderStore.resolved(runningSettings))
+        }
+    }
 }
 
 extension GameConfigViewController {
     typealias DataSource = UITableViewDiffableDataSource<GameConfigSection, GameConfigEntry>
     typealias Snapshot   = NSDiffableDataSourceSnapshot<GameConfigSection, GameConfigEntry>
 
-    private func applySnapshot(animated: Bool) {
+    private func applySnapshot(animated: Bool, reloadData: Bool = false) {
         var snapshot = Snapshot()
         snapshot.appendSections(configData.map({ $0.section }))
         for item in configData {
             snapshot.appendItems(item.entries, toSection: item.section)
         }
-        dataSource.apply(snapshot, animatingDifferences: animated)
+        if reloadData {
+            dataSource.applySnapshotUsingReloadData(snapshot)
+        } else {
+            dataSource.apply(snapshot, animatingDifferences: animated)
+        }
     }
 
     private func configUI() -> UITableView {
@@ -421,10 +547,11 @@ extension GameConfigViewController: UITableViewDelegate {
 extension GameConfigViewController {
     private static let debugCoreOptionExportDirectory = "CoreOptionExport"
 
-    fileprivate func installCoreOptionExportButtonIfNeeded() {
-        guard openedWhileGameRunning, debugExportCoreId() != nil else { return }
-        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), style: .plain, target: self, action: #selector(debugExportCoreOptions))
-        navigationItem.rightBarButtonItem?.tintColor = .label
+    fileprivate func makeCoreOptionExportButtonIfNeeded() -> UIBarButtonItem? {
+        guard openedWhileGameRunning, debugExportCoreId() != nil else { return nil }
+        let button = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), style: .plain, target: self, action: #selector(debugExportCoreOptions))
+        button.tintColor = .label
+        return button
     }
 
     private func debugExportCoreId() -> String? {

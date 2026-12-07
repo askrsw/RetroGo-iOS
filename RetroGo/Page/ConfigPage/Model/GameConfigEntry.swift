@@ -60,6 +60,13 @@ final class GameConfigEntry: NSObject {
     let type: GameConfigEntryType
     let ui: GameConfigEntryUIType
     let title: String
+    var titleKey: String?
+    var currentTitle: String {
+        if let titleKey {
+            return Bundle.localizedString(forKey: titleKey)
+        }
+        return title
+    }
 
     init(type: GameConfigEntryType, ui: GameConfigEntryUIType, title: String) {
         self.type  = type
@@ -234,6 +241,7 @@ extension GameConfigSession {
         do {
             let title = Bundle.localizedString(forKey: "configpage_turbo_speed")
             let entry = GameConfigEntry(type: .int, ui: .list, title: title)
+            entry.titleKey = "configpage_turbo_speed"
             entry.getListArray = { [weak self] in
                 guard let self = self else { return ([], nil) }
                 let list: [(title: String, value: AnyHashable)] = TurboSpeed.allCases.map {
@@ -259,6 +267,7 @@ extension GameConfigSession {
         do {
             let title = Bundle.localizedString(forKey: "configpage_overlay_haptic")
             let entry = GameConfigEntry(type: .int, ui: .list, title: title)
+            entry.titleKey = "configpage_overlay_haptic"
             entry.getListArray = { [weak self] in
                 guard let self = self else { return ([], nil) }
                 let list: [(title: String, value: AnyHashable)] = GameHapticLevel.allCases.map {
@@ -297,6 +306,7 @@ extension GameConfigSession {
         do {
             let title = Bundle.localizedString(forKey: "configpage_overlay_touch_player")
             let entry = GameConfigEntry(type: .int, ui: .list, title: title)
+            entry.titleKey = "configpage_overlay_touch_player"
             entry.getListArray = { [weak self] in
                 guard let self = self else { return ([], nil) }
                 var list: [(String, Int)] = []
@@ -329,6 +339,7 @@ extension GameConfigSession {
         do {
             let title = Bundle.localizedString(forKey: "configpage_video_driver")
             let entry = GameConfigEntry(type: .string, ui: .list, title: title)
+            entry.titleKey = "configpage_video_driver"
             entry.getListArray = { [weak self] in
                 guard let self = self else { return (list: [], selected: nil) }
                 return getAvailableVideoDrivers()
@@ -409,6 +420,7 @@ extension GameConfigSession {
             let devices = core.gamePortDevices
             let title = Bundle.localizedString(forKey: "configpage_port_device")
             let entry = GameConfigEntry(type: .string, ui: .list, title: title)
+            entry.titleKey = "configpage_port_device"
             entry.getListArray = { [weak self] in
                 guard let self else { return ([], nil) }
                 let list: [(title: String, value: AnyHashable)] = devices.map { (Self.portDeviceTitle($0), $0.name) }
@@ -445,6 +457,7 @@ extension GameConfigSession {
 
     func makeAudioConfigEntries() -> [GameConfigEntry] {
         let driver = GameConfigEntry(type: .string, ui: .list, title: Bundle.localizedString(forKey: "configpage_audio_driver"))
+        driver.titleKey = "configpage_audio_driver"
         driver.getListArray = { [weak self] in self?.getAvailableAudioDrivers() ?? (list: [], selected: nil) }
         driver.getListSelectedTitle = { [weak self] in self?.getAudioDriverTitle() }
         driver.setListSelectedValue = { [weak self] value in
@@ -477,6 +490,7 @@ extension GameConfigSession {
 
         let title = Bundle.localizedString(forKey: "configpage_disc_current")
         let entry = GameConfigEntry(type: .int, ui: .list, title: title)
+        entry.titleKey = "configpage_disc_current"
 
         entry.getListArray = {
             let x = RetroArchX.shared()
@@ -556,7 +570,6 @@ extension GameConfigSession {
                 guard let core = self?.core else { return "" }
                 return core.coreName
             }
-            coreEntry.detailButtonTapHandler = showCoreDetail
             entries.append(coreEntry)
         }
         return entries

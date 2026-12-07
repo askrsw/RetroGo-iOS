@@ -58,6 +58,10 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     private var isReadOnly: Bool { session?.core?.coreId.lowercased() == "mupen64plus-next" }
     private var selectedLayout: GameOverlayLayoutItem? { selectedLayoutId.flatMap { layouts.layout(id: $0) } }
     private var bindings: GameLayoutInputBindingStore {
@@ -70,7 +74,17 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
         navigationItem.title = Bundle.localizedString(forKey: "configpage_button_mapping")
         let reset = UIBarButtonItem(image: UIImage(systemName: "arrow.clockwise"), style: .plain,
                                    target: self, action: #selector(resetBindings))
+        #if DEBUG
+        if AppConfig.isDebugToolsEnabled {
+            let capture = UIBarButtonItem(image: UIImage(systemName: "camera.viewfinder"), style: .plain,
+                                          target: self, action: #selector(debugCaptureBindingScreenshot))
+            navigationItem.rightBarButtonItems = [reset, capture]
+        } else {
+            navigationItem.rightBarButtonItem = reset
+        }
+        #else
         navigationItem.rightBarButtonItem = reset
+        #endif
         resetBarButton = reset
 
         tableView.separatorStyle = .none
@@ -93,6 +107,12 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
         case .custom(let id): selectedLayoutId = id
         }
         showSelectedLayout()
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    @objc private func languageChanged() {
+        navigationItem.title = Bundle.localizedString(forKey: "configpage_button_mapping")
+        tableView.reloadData()
     }
 
     override func numberOfSections(in tableView: UITableView) -> Int { 3 }
@@ -350,3 +370,78 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
         resetBarButton?.isEnabled = !isReadOnly && manager.hasNonDefaultBindings(forPort: Int32(playerIndex), useLock: true)
     }
 }
+
+#if DEBUG
+private extension GameControllerInputBindingConfigurator {
+    @objc func debugCaptureBindingScreenshot() {
+        Vibration.selection.vibrate()
+        let captureFrame = debugVisibleBindingFrame(padding: 16)
+        let templateId = layouts.templateId
+        let layoutKind = selectedLayout == nil ? "default" : "custom"
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HHmmss"
+        let stamp = formatter.string(from: Date())
+        let name = "binding_\(templateId)_\(layoutKind)_\(stamp)"
+
+        if let url = FeatureScreenshotCapture.shared.saveScreenshot(
+            of: skView,
+            frame: captureFrame,
+            name: name,
+            opaque: true
+        ) {
+            AppToastManager.shared.toast("Saved: \(url.lastPathComponent)", context: .ui, level: .success)
+        } else {
+            AppToastManager.shared.toast("Failed to capture binding screenshot", context: .ui, level: .error)
+        }
+    }
+
+    func debugVisibleBindingFrame(padding: CGFloat = 16) -> CGRect {
+        guard let scene = skView.scene else { return skView.bounds }
+
+        var unionSceneRect = CGRect.null
+
+        func collectVisibleRects(under container: SKNode) {
+            for node in container.children {
+                guard !node.isHidden, node.alpha > 0.01 else { continue }
+
+                let localFrame = node.frame
+                if !localFrame.isNull, localFrame.width > 0, localFrame.height > 0 {
+                    let corners = [
+                        CGPoint(x: localFrame.minX, y: localFrame.minY),
+                        CGPoint(x: localFrame.maxX, y: localFrame.minY),
+                        CGPoint(x: localFrame.minX, y: localFrame.maxY),
+                        CGPoint(x: localFrame.maxX, y: localFrame.maxY)
+                    ].map { scene.convert($0, from: container) }
+
+                    let minX = corners.map(\.x).min() ?? 0
+                    let maxX = corners.map(\.x).max() ?? 0
+                    let minY = corners.map(\.y).min() ?? 0
+                    let maxY = corners.map(\.y).max() ?? 0
+                    let sceneRect = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+                    if sceneRect.width > 0, sceneRect.height > 0 {
+                        unionSceneRect = unionSceneRect.isNull ? sceneRect : unionSceneRect.union(sceneRect)
+                    }
+                }
+
+                if !node.children.isEmpty {
+                    collectVisibleRects(under: node)
+                }
+            }
+        }
+
+        collectVisibleRects(under: scene)
+        guard !unionSceneRect.isNull else { return skView.bounds }
+
+        let topLeft = skView.convert(CGPoint(x: unionSceneRect.minX, y: unionSceneRect.maxY), from: scene)
+        let bottomRight = skView.convert(CGPoint(x: unionSceneRect.maxX, y: unionSceneRect.minY), from: scene)
+        let viewRect = CGRect(
+            x: min(topLeft.x, bottomRight.x),
+            y: min(topLeft.y, bottomRight.y),
+            width: abs(bottomRight.x - topLeft.x),
+            height: abs(bottomRight.y - topLeft.y)
+        )
+        let padded = viewRect.insetBy(dx: -padding, dy: -padding).intersection(skView.bounds)
+        return padded.isNull || padded.isEmpty ? skView.bounds : padded
+    }
+}
+#endif

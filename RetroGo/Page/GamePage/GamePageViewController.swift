@@ -289,6 +289,13 @@ final class GamePageViewController: RAGameViewController {
               !RANetplayCoordinator.shared.isNetplayEnabled, !overlayLayoutEditController.isEditing else { return }
         let list = GameOverlayLayoutListViewController(session: myOverlayView.layoutSession)
         let card = GameOverlayLayoutListCardController(listController: list)
+        #if DEBUG
+        if AppConfig.isDebugToolsEnabled {
+            card.debugCaptureOverlayHandler = { [weak self] in
+                self?.captureOverlayLayoutScreenshotForFeatureGuide()
+            }
+        }
+        #endif
         list.editHandler = { [weak self, weak card] request in
             guard let card else { return }
             // Keeps the game paused from the list closing until the editor takes over.
@@ -733,3 +740,29 @@ extension RetroArchX {
         }
     }
 }
+
+#if DEBUG
+extension GamePageViewController {
+    func captureOverlayLayoutScreenshotForFeatureGuide() {
+        let captureFrame = myOverlayView.debugControlsCaptureFrame(padding: 16)
+        let session = myOverlayView.layoutSession
+        let templateId = session.templateId
+        let layoutKind = session.resolvedLayout().item == nil ? "default" : "custom"
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HHmmss"
+        let stamp = formatter.string(from: Date())
+        let name = "overlay_\(templateId)_\(layoutKind)_\(stamp)"
+
+        if let url = FeatureScreenshotCapture.shared.saveScreenshot(
+            of: myOverlayView,
+            frame: captureFrame,
+            name: name,
+            opaque: true
+        ) {
+            AppToastManager.shared.toast("Saved: \(url.lastPathComponent)", context: .ui, level: .success)
+        } else {
+            AppToastManager.shared.toast("Failed to capture overlay screenshot", context: .ui, level: .error)
+        }
+    }
+}
+#endif

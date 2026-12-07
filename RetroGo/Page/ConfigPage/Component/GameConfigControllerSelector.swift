@@ -63,6 +63,7 @@ final class GameConfigControllerSelector: UIViewController {
         for name in [Notification.Name.GCControllerDidConnect, .GCControllerDidDisconnect, UIApplication.didBecomeActiveNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(inputDevicesChanged), name: name, object: nil)
         }
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -71,6 +72,12 @@ final class GameConfigControllerSelector: UIViewController {
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
+
+    @objc private func languageChanged() {
+        navigationItem.title = String(format: Bundle.localizedString(forKey: "configpage_player"), playerIndex + 1)
+        emptyTipView = makeEmptyTipView()
+        applySnapshot(reloadData: true)
+    }
 
     @objc private func inputDevicesChanged() {
         // Let the MFi driver finish updating device slots before reading the list.
@@ -145,7 +152,7 @@ private extension GameConfigControllerSelector {
         }
     }
 
-    func applySnapshot() {
+    func applySnapshot(reloadData: Bool = false) {
         let result = entry.getListArray?()
         guard !GCController.controllers().isEmpty, let result, !result.list.isEmpty else {
             selectedControllerValue = nil
@@ -171,10 +178,14 @@ private extension GameConfigControllerSelector {
         snapshot.appendItems(result.list.map { .controller(title: $0.title, value: $0.value) }, toSection: "controllers")
         snapshot.appendItems([.layout(id: nil, name: Bundle.localizedString(forKey: "overlay_layout_builtin"))]
             + layouts.layouts().map { .layout(id: $0.id, name: $0.name) }, toSection: "layouts")
-        // Reconfigure reused rows as the selected identities are separate from item identity.
-        let existing = Set(dataSource.snapshot().itemIdentifiers)
-        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { existing.contains($0) })
-        dataSource.apply(snapshot, animatingDifferences: false)
+        if reloadData {
+            dataSource.applySnapshotUsingReloadData(snapshot)
+        } else {
+            // Reconfigure reused rows as the selected identities are separate from item identity.
+            let existing = Set(dataSource.snapshot().itemIdentifiers)
+            snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { existing.contains($0) })
+            dataSource.apply(snapshot, animatingDifferences: false)
+        }
     }
 
     func editMapping(layoutId: String?) {

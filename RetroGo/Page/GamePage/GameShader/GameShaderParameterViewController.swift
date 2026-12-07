@@ -38,6 +38,10 @@ final class GameShaderParameterViewController: UIViewController, UITableViewData
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = session.title
@@ -58,6 +62,13 @@ final class GameShaderParameterViewController: UIViewController, UITableViewData
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 92
         tableView.tintColor = .mainColor
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    @objc private func languageChanged() {
+        title = session.title
+        navigationItem.rightBarButtonItem?.title = shaderText("done")
+        tableView.reloadData()
     }
 
     override func viewWillAppear(_ animated: Bool) {

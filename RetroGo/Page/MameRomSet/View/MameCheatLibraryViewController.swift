@@ -63,17 +63,31 @@ final class MameCheatLibraryViewController: UIViewController {
         }
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
+        updateNavigationTitle()
+        navigationItem.largeTitleDisplayMode = .never
+        _ = tableView
+        NotificationCenter.default.addObserver(self, selector: #selector(libraryDidChange), name: .mameCheatLibraryDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+        reload()
+    }
+
+    private func updateNavigationTitle() {
         let title = Bundle.localizedString(forKey: "mame_cheat_library_title")
         navigationItem.title = title
         navigationItem.titleView = Self.makeIconTitleView(title, icon: IconRender.shared.settingsIcon(
             symbol: "star.circle", background: .cheatIconColor, size: CGSize(width: 28, height: 28)))
-        navigationItem.largeTitleDisplayMode = .never
-        _ = tableView
-        NotificationCenter.default.addObserver(self, selector: #selector(libraryDidChange), name: .mameCheatLibraryDidChange, object: nil)
-        reload()
+    }
+
+    @objc private func languageChanged() {
+        updateNavigationTitle()
+        tableView.reloadData()
     }
 
     @objc private func libraryDidChange() {
@@ -311,23 +325,8 @@ extension MameCheatLibraryViewController {
 
     /// Step-by-step guide with screenshots: download the collection in Safari, import the zip.
     static func showGuide(from viewController: UIViewController) {
-        guard let url = guideURL else { return }
-        let config = XMLRenderConfig()
-        config.mainColor = .mainColor
-        let title = Bundle.localizedString(forKey: "mame_cheat_guide_title")
-        let icon = IconRender.shared.settingsIcon(symbol: "questionmark.circle.fill", background: .cheatIconColor, size: CGSize(width: 22, height: 22))
-        weak var weakGuide: UIViewController?
-        let guide = XMLTextViewController(xmlUrl: url, title: title, icon: icon, config: config, commandHandlers: [
-            importCommand: {
-                guard let guide = weakGuide else { return }
-                Vibration.selection.vibrate()
-                MameCheatImporter.pickAndImport(from: guide)
-            }
-        ], imageInteractionHandler: { [weak viewController] tap in
-            guard let presenter = viewController?.navigationController ?? viewController else { return }
-            presenter.present(MameGuideImageViewController(image: tap.image), animated: true)
-        }, usesDynamicType: true)
-        weakGuide = guide
+        guard guideURL != nil else { return }
+        let guide = MameCheatGuideViewController()
         if let navigationController = viewController.navigationController {
             navigationController.pushViewController(guide, animated: true)
         } else {
@@ -337,6 +336,70 @@ extension MameCheatLibraryViewController {
             })
             viewController.present(navigation, animated: true)
         }
+    }
+}
+
+/// Hosts `XMLTextViewController` for the MAME cheat guide so changing the App
+/// language reloads the localized XML document and navigation title in place.
+private final class MameCheatGuideViewController: UIViewController {
+    private var contentController: XMLTextViewController?
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        navigationItem.largeTitleDisplayMode = .never
+        updateNavigationTitle()
+        reloadGuide()
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    private func updateNavigationTitle() {
+        let title = Bundle.localizedString(forKey: "mame_cheat_guide_title")
+        let icon = IconRender.shared.settingsIcon(symbol: "questionmark.circle.fill", background: .cheatIconColor, size: CGSize(width: 22, height: 22))
+        navigationItem.title = title
+        navigationItem.titleView = Self.makeIconTitleView(title, icon: icon)
+    }
+
+    @objc private func languageChanged() {
+        updateNavigationTitle()
+        reloadGuide()
+    }
+
+    private func reloadGuide() {
+        guard let url = MameCheatLibraryViewController.guideURL else { return }
+
+        if let existing = contentController {
+            existing.willMove(toParent: nil)
+            existing.view.removeFromSuperview()
+            existing.removeFromParent()
+            contentController = nil
+        }
+
+        let config = XMLRenderConfig()
+        config.mainColor = .mainColor
+        let title = Bundle.localizedString(forKey: "mame_cheat_guide_title")
+        let icon = IconRender.shared.settingsIcon(symbol: "questionmark.circle.fill", background: .cheatIconColor, size: CGSize(width: 22, height: 22))
+        let child = XMLTextViewController(xmlUrl: url, title: title, icon: icon, config: config, commandHandlers: [
+            MameCheatLibraryViewController.importCommand: { [weak self] in
+                guard let self else { return }
+                Vibration.selection.vibrate()
+                MameCheatImporter.pickAndImport(from: self)
+            }
+        ], imageInteractionHandler: { [weak self] tap in
+            guard let self else { return }
+            let presenter = self.navigationController ?? self
+            presenter.present(MameGuideImageViewController(image: tap.image), animated: true)
+        }, usesDynamicType: true)
+
+        addChild(child)
+        view.addSubview(child.view)
+        child.view.snp.makeConstraints { $0.edges.equalToSuperview() }
+        child.didMove(toParent: self)
+        contentController = child
     }
 }
 

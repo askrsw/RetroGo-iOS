@@ -37,6 +37,9 @@ final class GameOverlayLayoutListCardController: UIViewController {
     private var pauseLease: GamePauseCoordinator.Lease?
     private var contentSizeObservation: NSKeyValueObservation?
     private var isClosing = false
+    #if DEBUG
+    var debugCaptureOverlayHandler: (() -> Void)?
+    #endif
 
     init(listController: GameOverlayLayoutListViewController) {
         self.listController = listController
@@ -81,6 +84,17 @@ final class GameOverlayLayoutListCardController: UIViewController {
             Vibration.selection.vibrate()
             self?.close()
         })
+        #if DEBUG
+        if AppConfig.isDebugToolsEnabled, let debugCaptureOverlayHandler {
+            listController.navigationItem.leftBarButtonItem = UIBarButtonItem(
+                image: UIImage(systemName: "camera.viewfinder"),
+                primaryAction: UIAction { _ in
+                    Vibration.selection.vibrate()
+                    debugCaptureOverlayHandler()
+                }
+            )
+        }
+        #endif
         addChild(navigation)
         card.addSubview(navigation.view)
         navigation.view.snp.makeConstraints { make in make.edges.equalToSuperview() }
