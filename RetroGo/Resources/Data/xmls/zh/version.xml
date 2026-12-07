@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
+    <p-section id="version-1.17.0" bottompadding="10" toppadding="5">
+        <p-title level="3" underline="false">版本 1.17.0</p-title>
+        <p-paragraph fontsize="13">
+            发布于 <i>2026 年 12 月 8 日</i>。
+        </p-paragraph>
+        <p-list id="v1.17.0" style="number">
+            <p-item>推出全新<b>「功能」标签页</b>：顶部新增<b>「玩法与技巧」</b>精选动效卡片与全部分类目录，内置 14 项核心功能的中英文操作指南与实景效果图（涵盖自定义屏幕按键、金手指模板、复古着色器、多级文件夹与树状视图、MAME 自动整合、手柄映射、时序宏、局域网联机等），帮助你快速上手 RetroGo 的进阶能力。</p-item>
+            <p-item>新增<b>「全局游戏设置」</b>页面：可在「设置 → 全局游戏设置」中统一设定适用于所有核心与游戏的默认视频驱动、Shader、音量、快进倍数与触控选项，与「核心设置」「游戏设置」组成完整的三级级联配置体系，并支持随时一键重置当前层级的自定义覆盖。</p-item>
+            <p-item><b>按键宏支持在屏幕按键上显示名称</b>：在按键宏编辑页中可自由开关「显示图标」，关闭后直接在屏幕按键上展示宏名称，方便直观辨识各类连招与快捷操作。</p-item>
+            <p-item>优化「核心选项」、核心详情、MAME 游戏库检查及按键布局等页面的导航栏图标与界面细节，整体视觉更统一。</p-item>
+        </p-list>
+    </p-section>
     <p-section id="version-1.16.0" bottompadding="10" toppadding="5">
         <p-title level="3" underline="false">版本 1.16.0</p-title>
         <p-paragraph fontsize="13">
