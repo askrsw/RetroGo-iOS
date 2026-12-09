@@ -79,3 +79,51 @@ final class RGSectionHeaderView: UITableViewHeaderFooterView {
         }
     }
 }
+
+/// Collection view counterpart of `RGSectionHeaderView` with identical typography and spacing.
+final class RGCollectionSectionHeaderView: UICollectionReusableView {
+    private let label = UILabel()
+    private var leadingConstraint: Constraint?
+    private var trailingConstraint: Constraint?
+    private var topConstraint: Constraint?
+
+    var topInset: CGFloat = 12 {
+        didSet { topConstraint?.update(offset: topInset) }
+    }
+
+    var text: String? {
+        didSet { label.text = text }
+    }
+
+    var horizontalInset: CGFloat = 0 {
+        didSet {
+            leadingConstraint?.update(offset: horizontalInset)
+            trailingConstraint?.update(offset: -horizontalInset)
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        configUI()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private func configUI() {
+        backgroundColor = .clear
+
+        label.font = UIFont.systemFont(ofSize: UIFont.labelFontSize, weight: .semibold)
+        label.textColor = .secondaryLabel
+        label.numberOfLines = 0
+
+        addSubview(label)
+        label.snp.makeConstraints { make in
+            topConstraint = make.top.equalToSuperview().offset(topInset).constraint
+            leadingConstraint = make.leading.equalToSuperview().constraint
+            trailingConstraint = make.trailing.equalToSuperview().constraint
+            make.bottom.equalToSuperview().offset(-8).priority(.high)
+        }
+    }
+}

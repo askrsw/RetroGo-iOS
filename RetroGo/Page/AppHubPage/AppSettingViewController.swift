@@ -86,8 +86,7 @@ extension AppSettingViewController {
         case uiHaptic
 
         // game section
-        case coreList
-        case coreSettingList
+        case globalGameSettings
         case odrResources
 
         // about
@@ -187,26 +186,15 @@ extension AppSettingViewController {
                 cell.accessoryType = Bundle.currentLanguage() == key ? .checkmark : .none
                 return cell
 
-            case .coreList:
-                let cell = cellBuilder()
-                cell.accessoryView = nil
-                cell.imageView?.image = IconRender.shared.settingsIcon(
-                    symbol: "cpu.fill",
-                    background: .systemOrange,
-                    size: iconSize
-                )
-                cell.textLabel?.text = Bundle.localizedString(forKey: "corelist_core_list")
-                cell.accessoryType = .disclosureIndicator
-                return cell
-            case .coreSettingList:
+            case .globalGameSettings:
                 let cell = cellBuilder()
                 cell.accessoryView = nil
                 cell.imageView?.image = IconRender.shared.settingsIcon(
                     symbol: "slider.horizontal.3",
-                    background: .systemGray,
+                    background: .mainColor,
                     size: iconSize
                 )
-                cell.textLabel?.text = Bundle.localizedString(forKey: "corelist_core_settings")
+                cell.textLabel?.text = Bundle.localizedString(forKey: "configpage_global_setting")
                 cell.accessoryType = .disclosureIndicator
                 return cell
             case .odrResources:
@@ -280,7 +268,7 @@ extension AppSettingViewController {
         }
         snapshot.appendItems(mainItems, toSection: .main)
 
-        let gameItems: [Item] = [.coreList, .coreSettingList, .odrResources]
+        let gameItems: [Item] = [.globalGameSettings, .odrResources]
         snapshot.appendItems(gameItems, toSection: .game)
 
         let aboutItems: [Item] = [.about, .versionHistory, .contactUs, .rattingApp]
@@ -299,7 +287,7 @@ extension AppSettingViewController: UITableViewDelegate {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
         switch item {
         case .language: return true
-        case .coreList, .coreSettingList, .odrResources: return true
+        case .globalGameSettings, .odrResources: return true
         case .about, .versionHistory, .contactUs, .rattingApp: return true
         default: return false
         }
@@ -311,8 +299,7 @@ extension AppSettingViewController: UITableViewDelegate {
 
         switch item {
         case .language(let key, _): changeLanguage(key: key)
-        case .coreList: showCoreList(action: .showCoreInfo)
-        case .coreSettingList: showCoreList(action: .configureCore)
+        case .globalGameSettings: showGlobalGameSettings()
         case .odrResources: showODRResources()
         case .about: showAbout()
         case .versionHistory: showVersionHistory()
@@ -345,12 +332,10 @@ extension AppSettingViewController {
         }
     }
 
-    private func showCoreList(action: RetroRomCoreListViewController.Action) {
+    private func showGlobalGameSettings() {
         Vibration.selection.vibrate()
-
-        guard RetroArchX.shared().initialized else { return }
-
-        let controller = RetroRomCoreListViewController(action: action)
+        let session = GameConfigSession(scope: .global, core: nil, game: nil)
+        let controller = GameConfigViewController(session: session, applyInputBinding: false, showCloseButton: false)
         navigationController?.pushViewController(controller, animated: true)
     }
 

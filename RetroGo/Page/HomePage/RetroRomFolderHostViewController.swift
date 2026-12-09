@@ -1057,7 +1057,8 @@ private extension RetroRomFolderHostViewController {
     /// the Files picker (e.g. a cloud drive). Not shipped; `.retrogo` replaces it.
     func debugSaveFolderAction(item: RetroRomBaseItem) -> UIAction? {
         #if DEBUG
-        guard let folder = item as? RetroRomFolderItem else { return nil }
+        guard AppConfig.isDebugToolsEnabled,
+              let folder = item as? RetroRomFolderItem else { return nil }
         return UIAction(title: Bundle.localizedString(forKey: "homepage_save_folder_to"), image: UIImage(systemName: "square.and.arrow.down")) { [weak self] _ in
             guard let self else { return }
             let exporter = DebugFolderExporter(folderName: folder.itemName)

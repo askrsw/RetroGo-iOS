@@ -71,3 +71,48 @@ final class RGSectionFooterView: UITableViewHeaderFooterView {
         }
     }
 }
+
+/// Collection view counterpart of `RGSectionFooterView` with identical typography and spacing.
+final class RGCollectionSectionFooterView: UICollectionReusableView {
+    private let label = UILabel()
+
+    var text: String? {
+        didSet {
+            guard let text else {
+                label.attributedText = nil
+                return
+            }
+            let style = NSMutableParagraphStyle()
+            style.lineSpacing = 4
+            label.attributedText = NSAttributedString(string: text, attributes: [
+                .paragraphStyle: style,
+                .font: label.font!,
+                .foregroundColor: label.textColor!
+            ])
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        configUI()
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    private func configUI() {
+        backgroundColor = .clear
+
+        label.font = UIFont.systemFont(ofSize: UIFont.smallSystemFontSize)
+        label.textColor = .secondaryLabel
+        label.numberOfLines = 0
+
+        addSubview(label)
+        label.snp.makeConstraints { make in
+            make.top.equalToSuperview().offset(6)
+            make.leading.trailing.equalToSuperview()
+            make.bottom.equalToSuperview().offset(-24).priority(.high)
+        }
+    }
+}

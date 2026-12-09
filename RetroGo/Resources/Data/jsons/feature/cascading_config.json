@@ -1,0 +1,96 @@
+{
+  "id": "cascading_config",
+  "order": 140,
+  "visualKey": "cascading_config",
+  "featured": false,
+  "category": "visuals",
+  "iconSymbol": "square.3.layers.3d.down.right",
+  "accentHex": "#38BDF8",
+  "eyebrow": {
+    "zh": "配置系统 · 三级级联",
+    "en": "CONFIG · 3-TIER CASCADE"
+  },
+  "shortTitle": {
+    "zh": "三级级联设置",
+    "en": "Cascading Settings"
+  },
+  "title": {
+    "zh": "全局定基调、核心定平台、单游戏微调，三层配置自动继承",
+    "en": "Set once globally, refine per core, and fine-tune per game"
+  },
+  "subtitle": {
+    "zh": "采用全局 → 核心 → 单游戏三级覆盖机制，只改有差异的项，互不串扰",
+    "en": "Global → Core → Game inheritance lets you override only what differs without affecting other games"
+  },
+  "detailHeadline": {
+    "zh": "一套配置管全部，同时保留每一款游戏的专属个性",
+    "en": "One baseline for everything, with surgical overrides when you need them"
+  },
+  "detailSummary": {
+    "zh": "RetroGo 的音视频驱动、着色器、拉伸比例、音量、快进、屏幕按键、手柄映射与核心选项采用「全局游戏设置 → 核心设置 → 游戏设置」三级级联架构：未单独修改的项自动继承上一层级，单独调整的项仅对当前核心或单款游戏生效，随时可一键重置恢复继承。",
+    "en": "Audio and video drivers, shaders, stretch-to-fill, volume, fast-forward, touch controls, controller mappings, and core options follow a Global Game Settings → Core Settings → Game Settings cascade. Unset items inherit automatically from above, overrides stay scoped to that core or game, and one tap resets back to inheritance."
+  },
+  "exampleHeight": 380,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_cascading_config_global_zh",
+        "en": "feature_cascading_config_global_en"
+      },
+      "caption": {
+        "zh": "第一级 · 全局游戏设置：为所有核心与游戏设定默认基线（如 Vulkan 驱动、Shader 关闭、音量 100%）",
+        "en": "Tier 1 · Global Game Settings: establish your default baseline across all cores and games (e.g., Vulkan, Shader Off, 100% volume)"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_cascading_config_core_zh",
+        "en": "feature_cascading_config_core_en"
+      },
+      "caption": {
+        "zh": "第二级 · 核心设置（以 MAME 为例）：仅为 MAME 覆盖 Shader 为 CRT Geom，其余未改动项自动沿用全局默认",
+        "en": "Tier 2 · Core Settings (MAME): override Shader to CRT Geom for MAME alone while everything else inherits from Global"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_cascading_config_game_zh",
+        "en": "feature_cascading_config_game_en"
+      },
+      "caption": {
+        "zh": "第三级 · 游戏设置（以《合金弹头》为例）：自动继承核心的「跟随：CRT Geom」，同时单独覆写 Metal 驱动、拉伸与 200% 音量",
+        "en": "Tier 3 · Game Settings (Metal Slug): inherits Follow: CRT Geom from the core while overriding Metal, Stretch, and 200% volume for this game only"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "在「设置 → 全局游戏设置」中配置适用于所有平台的通用默认项（如视频驱动、自动启用金手指、快进倍数与静音策略）",
+      "在「功能」页进入指定核心的「核心设置」，为该平台定制专属偏好（例如为街机或主机核心统一开启 CRT 着色器）",
+      "在游戏库长按某款游戏点击「游戏设置」，或在游戏内顶部工具栏打开「设置」，仅针对当前游戏做精细覆写",
+      "当某一级存在自定义覆盖时，右上角还原按钮会亮起，点击即可一键清除当前层级的覆盖并恢复继承上一级"
+    ],
+    "en": [
+      "Open Settings → Global Game Settings to set your default baseline across all systems (video driver, auto-enable cheats, fast-forward speed, and audio)",
+      "Open Core Settings from any core in Features to customize a specific system (for example, enabling a CRT shader for arcade or home consoles)",
+      "Long-press any game in Library and choose Game Settings—or tap Settings in the in-game toolbar—to override options for that title alone",
+      "Whenever a scope has custom overrides, the top-right reset button lights up—tap it anytime to clear overrides and inherit from the tier above"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "改动上一级会自动同步给未覆盖的下级：只要某款游戏没有单独覆写着色器（显示为「跟随：…」），在「核心设置」里切换着色器时，该游戏会自动跟随生效。",
+      "部分底层项需重启游戏生效：例如独立游戏线程、自动启用金手指、视频驱动等分组内带提示的选项，修改后会在下次打开游戏时生效。",
+      "善用单游戏独立配置：可以在全局保持「点按锁定连发」关闭、音量 100%，只为特定射击游戏或声音偏小的作品单独开启连发锁定或提高音量，互不干扰。"
+    ],
+    "en": [
+      "Upstream changes flow down automatically: as long as a game hasn't overridden an item (such as a shader showing Follow: …), updating it in Core Settings immediately updates every inheriting game.",
+      "Some low-level options take effect on relaunch: items in the startup section—such as Game Thread, Auto-Enable Cheats, or Video Driver—apply the next time you open the game.",
+      "Keep exceptions isolated: leave Tap to Lock Turbo off and volume at 100% globally, then turn on turbo latch or boost volume only for specific shooters or quieter titles."
+    ]
+  },
+  "note": {
+    "zh": "优先级顺序始终为「游戏设置 ＞ 核心设置 ＞ 全局游戏设置」。清除单游戏或核心级覆盖仅恢复该层级的继承关系，不会影响其他游戏与全局默认配置。",
+    "en": "Priority always follows Game Settings > Core Settings > Global Game Settings. Resetting a core or game scope simply restores inheritance without affecting other games or your global defaults."
+  }
+}

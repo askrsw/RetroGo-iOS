@@ -118,11 +118,17 @@ final class GameOverlayLayoutListViewController: UITableViewController {
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "cell")
         NotificationCenter.default.addObserver(self, selector: #selector(layoutsChanged(_:)), name: .overlayLayoutChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(purchaseChanged), name: .appStorePurchaseStateDidChange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
         reload()
     }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func languageChanged() {
+        title = Bundle.localizedString(forKey: "overlay_layout_list_title")
+        tableView.reloadData()
     }
 
     @objc private func layoutsChanged(_ notification: Notification) {

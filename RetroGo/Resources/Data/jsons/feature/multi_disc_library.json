@@ -1,0 +1,96 @@
+{
+  "id": "multi_disc_library",
+  "order": 80,
+  "visualKey": "multi_disc_library",
+  "featured": false,
+  "category": "library",
+  "iconSymbol": "opticaldisc.fill",
+  "accentHex": "#3B82F6",
+  "eyebrow": {
+    "zh": "游戏库 · 自动聚合",
+    "en": "LIBRARY · MULTI-FILE GROUPING"
+  },
+  "shortTitle": {
+    "zh": "多文件游戏聚合",
+    "en": "Multi-File Grouping"
+  },
+  "title": {
+    "zh": "几十个 bin 音轨散文件？自动合并成一条整洁游戏",
+    "en": "Turn scattered cue/bin tracks and multi-disc files into one clean entry"
+  },
+  "subtitle": {
+    "zh": "智能识别 cue/bin、m3u、gdi、ccd、mds/mdf 多文件游戏，导入即归拢隐藏音轨",
+    "en": "Recognizes cue/bin, m3u, gdi, ccd, and mds/mdf sets automatically on import"
+  },
+  "detailHeadline": {
+    "zh": "光盘游戏不再刷屏，游戏库像「文件」App 一样清爽",
+    "en": "Keep your Library clutter-free for CD and multi-disc games"
+  },
+  "detailSummary": {
+    "zh": "PS1、土星、PCE-CD、Dreamcast 等光盘游戏往往包含一个描述文件与十几个甚至几十个 bin 音轨，多盘 RPG 更有多套光盘镜像。RetroGo 在导入时会自动解析 cue/bin、m3u、gdi、ccd、mds/mdf，把所有附属文件归拢为一条干净的游戏条目，移动、重命名或删除时也会整体联动。",
+    "en": "CD-based games for PS1, Saturn, PCE-CD, and Dreamcast often consist of a descriptor plus dozens of bin tracks—or multiple discs for big RPGs. RetroGo automatically parses cue/bin, m3u, gdi, ccd, and mds/mdf sets on import, hiding loose tracks behind a single clean Library entry that moves, renames, and deletes as one unit."
+  },
+  "exampleHeight": 380,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_multi_disc_files_1_zh",
+        "en": "feature_multi_disc_files_1_en"
+      },
+      "caption": {
+        "zh": "导入前（单盘多音轨）：如土星《心灵咒杀师》包含 1 个 .cue 与 19 个 .bin 音轨，共 20 个散文件",
+        "en": "Before import (multi-track CD): a single Saturn game like Taromaru contains 1 .cue plus 19 .bin tracks"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_multi_disc_files_2_zh",
+        "en": "feature_multi_disc_files_2_en"
+      },
+      "caption": {
+        "zh": "导入前（多盘合集）：如 PS1《最终幻想 7》包含 1 个 .m3u 与 3 张光盘的 .cue/.bin，共 7 个文件",
+        "en": "Before import (multi-disc set): PS1 Final Fantasy VII spans 1 .m3u plus 3 discs of .cue/.bin files (7 files total)"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_multi_disc_imported_zh",
+        "en": "feature_multi_disc_imported_en"
+      },
+      "caption": {
+        "zh": "导入 RetroGo 后：原本 27 个散文件自动聚合，游戏库里仅呈现干净利落的 2 条游戏条目",
+        "en": "After importing into RetroGo: all 27 loose files collapse cleanly into just 2 tidy game entries in Library"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "在「游戏库」点击右上角「+」，推荐选择「导入 Rom 文件夹」直接选中包含整套光盘文件的文件夹",
+      "若使用「导入 Rom 文件」，请一次性多选主描述文件（如 .cue、.m3u、.gdi）及它引用的全部 .bin 等附属文件",
+      "RetroGo 会自动解析描述文件并校验完整性，将整套文件归拢打包为一条独立游戏记录",
+      "导入完成后，游戏库仅展示一条整洁的游戏条目，点击即可直接启动，附属音轨不再刷屏"
+    ],
+    "en": [
+      "In Library, tap + in the top right and choose Import ROM Folder to select the folder holding your disc set",
+      "If using Import ROM File, multi-select the descriptor (.cue, .m3u, .gdi, etc.) together with all referenced track files at once",
+      "RetroGo parses the descriptor, verifies that all referenced files are present, and bundles the set into one game entry",
+      "Once imported, only one clean entry appears in Library—tap it to launch with zero track clutter"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "多盘游戏用 .m3u 一键合并：对于多张光盘的 PS1 / 土星游戏，只需在同目录放一个 .m3u 文本文件并按顺序列出各盘 .cue 文件名，导入时 RetroGo 会自动把全部光盘合并为 1 条游戏，且以 .m3u 文件名作为显示名称。",
+      "移动、改名与删除整体联动：聚合后的游戏在游戏库中作为整体管理——跨文件夹移动、重命名或删除时，所有附属音轨文件会自动同步处理，不会残留孤立文件。",
+      "导入前自动检查完整性：若缺少某个被引用的 .bin 或 .cue 文件，导入时会自动提示「游戏文件不完整」，避免把残缺的光盘镜像混入游戏库。"
+    ],
+    "en": [
+      "Bundle multi-disc RPGs with .m3u: place a .m3u playlist listing each disc's .cue filename in the same folder—RetroGo merges all discs into one entry named after the .m3u file.",
+      "Organized as a single unit: moving, renaming, or deleting a grouped game in Library automatically keeps all referenced tracks in sync with no leftover files.",
+      "Built-in completeness check: if any referenced .bin or .cue track is missing, RetroGo warns you about incomplete sets during import so broken discs never clutter your Library."
+    ]
+  },
+  "note": {
+    "zh": "支持 cue/bin、m3u、gdi、ccd、mds/mdf 多文件格式。请勿先单独只导入 .cue 而漏选 .bin，建议直接将整套文件放在同一文件夹后使用「导入 Rom 文件夹」。",
+    "en": "Supports cue/bin, m3u, gdi, ccd, and mds/mdf sets. To avoid missing tracks, keep all files of a game in one folder and use Import ROM Folder."
+  }
+}

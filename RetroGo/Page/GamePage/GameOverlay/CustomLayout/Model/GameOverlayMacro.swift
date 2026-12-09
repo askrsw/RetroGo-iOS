@@ -44,6 +44,10 @@ struct GameOverlayMacro: Codable, Equatable {
     // Optional fields keep existing version-1 definitions readable.
     var symbol: String?
     var direction: Direction?
+    /// `nil` defaults to showing the icon so existing version-1 macros keep their appearance.
+    var showIcon: Bool?
+
+    var showsIcon: Bool { showIcon ?? true }
 
     enum Direction: String, Codable, CaseIterable {
         case left, right
@@ -85,6 +89,7 @@ struct GameOverlayMacro: Codable, Equatable {
         })
         copy.symbol = symbol
         copy.direction = direction?.mirrored
+        copy.showIcon = showIcon
         return copy
     }
     var isValid: Bool {

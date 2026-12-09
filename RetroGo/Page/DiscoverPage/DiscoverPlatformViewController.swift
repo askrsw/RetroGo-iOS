@@ -108,10 +108,7 @@ final class DiscoverPlatformViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        navigationItem.title = Bundle.localizedString(forKey: "discover_main_title")
-
-        navigationController?.navigationBar.prefersLargeTitles = true
-        navigationItem.largeTitleDisplayMode = .always
+        navigationItem.largeTitleDisplayMode = .never
 
         // Trigger lazy view/dataSource initialisation
         _ = tableView
@@ -119,7 +116,9 @@ final class DiscoverPlatformViewController: UIViewController {
         _ = loadingView
 
     #if DEBUG
-        navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), style: .plain, target: self, action: #selector(debugExportDatabase))
+        if AppConfig.isDebugToolsEnabled {
+            navigationItem.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.up"), style: .plain, target: self, action: #selector(debugExportDatabase))
+        }
     #endif
 
         observeRdbReady()
@@ -127,6 +126,7 @@ final class DiscoverPlatformViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        navigationItem.title = Bundle.localizedString(forKey: "features_section_database")
         // Refresh on every appearance to pick up newly imported platforms.
         if OnDemandResourceLoader.shared.rdbReady {
             reloadPlatforms()
@@ -170,12 +170,9 @@ final class DiscoverPlatformViewController: UIViewController {
         }
     }
 
-    // Databases some bundled core can run, from each core.info `database` list.
-    // Platforms whose core was dropped (e.g. 32X, Pico) stay in gamerdb but are hidden.
-    private lazy var runnableDatabases: Set<String> = Set(RetroRomCoreManager.shared.allCores.flatMap { $0.databases ?? [] })
-
     private func reloadPlatforms() {
         // allPlatforms() is synchronous and fast (small result set).
+        let runnableDatabases = RetroRomCoreManager.shared.runnableDatabaseNames
         platforms = RAGameRDBManager.shared().allPlatforms().filter { runnableDatabases.contains($0.rdbName) }
 
         var snapshot = Snapshot()
@@ -210,6 +207,7 @@ extension DiscoverPlatformViewController: UITableViewDelegate {
 extension DiscoverPlatformViewController {
 
     @objc fileprivate func debugExportDatabase() {
+        Vibration.selection.vibrate()
         let progress = UIAlertController(title: "正在导出…",
                                          message: "从 .rdb 构建预制库，请稍候",
                                          preferredStyle: .alert)

@@ -220,6 +220,10 @@ final class GameCoreOptionSession {
         return option.defaultValue
     }
 
+    var hasOverrides: Bool {
+        !selections.isEmpty
+    }
+
     func isOverridden(_ option: GameCoreOptionCatalog.Option) -> Bool {
         selections[option.key].map { value in option.values.contains { $0 == value } } ?? false
     }

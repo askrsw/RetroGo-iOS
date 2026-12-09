@@ -99,12 +99,17 @@ final class GameConfigSession {
     let core: EmuCoreInfoItem?
     let game: RetroRomFileItem?
     private(set) var config: RAConfig!
+    var onConfigurableValueChanged: (() -> Void)?
 
     init(scope: GameConfigScope, core: EmuCoreInfoItem?, game: RetroRomFileItem?) {
         self.scope  = scope
         self.core   = core
         self.game   = game
         self.config = getConfig()
+    }
+
+    func reloadConfig() {
+        config = getConfig()
     }
 
     func configRetroArch() {
@@ -163,7 +168,7 @@ final class GameConfigSession {
         var array: [(section: GameConfigSection, entries: [GameConfigEntry])] = []
 
         let titleEntries = makeTitleConfigEntries()
-        if let core, scope != .global, GameCoreOptionCatalog.resourceURL(coreId: core.coreId) != nil {
+        if let core, scope == .game, GameCoreOptionCatalog.resourceURL(coreId: core.coreId) != nil {
             titleEntries.last?.opensCoreOptions = true
         }
         if titleEntries.count > 0 {
@@ -276,11 +281,9 @@ extension GameConfigSession {
     }
 
     /// Whether a new game session restores cheats that were enabled last time.
-    /// Read/write is scoped to this `GameConfigSession`: the same entry appears
-    /// on Global/Core/Game setting pages, so the switch must reflect only the
-    /// row being edited rather than the resolved cascade.
+    /// Resolved across Global → Core → Game; defaults to enabled.
     func getAutoEnableCheats() -> Bool {
-        getOptionalValue(column: Self.autoEnableCheats) ?? true
+        resolvedValue(column: Self.autoEnableCheats) ?? true
     }
 
     @discardableResult
@@ -772,6 +775,7 @@ private extension GameConfigSession {
                 )
                 try db.run(sql)
             }
+            onConfigurableValueChanged?()
             return true
         } catch {
         #if DEBUG
@@ -779,6 +783,90 @@ private extension GameConfigSession {
         #else
             return false
         #endif
+        }
+    }
+}
+
+extension GameConfigSession {
+    /// Returns true if this scope's row has at least one setting managed by
+    /// `GameConfigViewController` explicitly stored (excluding `toolbar_layout`
+    /// and `core_options`, which have their own management and reset UIs).
+    func hasOwnConfigurableOverrides() -> Bool {
+        guard let key = resolveKey() else { return false }
+        let db = RetroRomPersistence.sqlite
+        do {
+            guard let row = try db.pluck(query(scope: scope, key: key)) else { return false }
+            let hasCommonOverride =
+                row[Self.fastForwardMultiplier] != nil ||
+                row[Self.stretchVideoToFill] != nil ||
+                row[Self.videoDriver] != nil ||
+                row[Self.audioDriver] != nil ||
+                row[Self.muteOnFastForward] != nil ||
+                row[Self.overlayTouchPlayer] != nil ||
+                row[Self.overlayTurboTapLatch] != nil ||
+                row[Self.overlayTurboSpeed] != nil ||
+                row[Self.autoEnableCheats] != nil ||
+                row[Self.overlayHapticLevel] != nil ||
+                row[Self.gameRumbleEnabled] != nil ||
+                row[Self.keepOtherAudioPlaying] != nil ||
+                row[Self.gameAudioVolume] != nil ||
+                row[GameShaderStore.column] != nil
+            if hasCommonOverride { return true }
+            if scope != .global {
+                return row[Self.threadEnabled] != nil || row[Self.portDevice] != nil
+            }
+            return false
+        } catch {
+            RetroGoLogger.game.error("Failed to check config overrides for \(self.scope.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    /// Clears only the columns managed by `GameConfigViewController` for this scope,
+    /// preserving `toolbar_layout` and `core_options`. Deletes the row if nothing remains.
+    @discardableResult
+    func resetOwnConfigurableValues() -> Bool {
+        guard let key = resolveKey() else { return false }
+        let db = RetroRomPersistence.sqlite
+        let target = query(scope: scope, key: key)
+        do {
+            try db.transaction {
+                guard let row = try db.pluck(target) else { return }
+                let keepToolbar = row[Self.toolbarLayout] != nil
+                let keepCoreOptions = row[Self.coreOptions] != nil
+                if !keepToolbar && !keepCoreOptions {
+                    try db.run(target.delete())
+                } else {
+                    var setters: [SQLite.Setter] = [
+                        Self.updateAt <- Date(),
+                        Self.fastForwardMultiplier <- nil,
+                        Self.stretchVideoToFill <- nil,
+                        Self.videoDriver <- nil,
+                        Self.audioDriver <- nil,
+                        Self.muteOnFastForward <- nil,
+                        Self.overlayTouchPlayer <- nil,
+                        Self.overlayTurboTapLatch <- nil,
+                        Self.overlayTurboSpeed <- nil,
+                        Self.autoEnableCheats <- nil,
+                        Self.overlayHapticLevel <- nil,
+                        Self.gameRumbleEnabled <- nil,
+                        Self.keepOtherAudioPlaying <- nil,
+                        Self.gameAudioVolume <- nil,
+                        GameShaderStore.column <- nil,
+                    ]
+                    if scope != .global {
+                        setters.append(Self.threadEnabled <- nil)
+                        setters.append(Self.portDevice <- nil)
+                    }
+                    try db.run(target.update(setters))
+                }
+            }
+            reloadConfig()
+            onConfigurableValueChanged?()
+            return true
+        } catch {
+            RetroGoLogger.game.error("Failed to reset config for \(self.scope.rawValue, privacy: .public): \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 }

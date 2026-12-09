@@ -1,0 +1,74 @@
+{
+  "id": "turbo_latch",
+  "order": 120,
+  "visualKey": "turbo_latch",
+  "featured": false,
+  "category": "controls",
+  "iconSymbol": "repeat.circle.fill",
+  "accentHex": "#F97316",
+  "eyebrow": {
+    "zh": "触控技巧 · 锁定连发",
+    "en": "TOUCH TIP · TURBO LATCH"
+  },
+  "shortTitle": {
+    "zh": "点按锁定连发",
+    "en": "Tap-to-Latch Turbo"
+  },
+  "title": {
+    "zh": "横版射击按到手指发酸？轻点一次锁定持续连发",
+    "en": "Tired of holding fire in shooters? Tap once to latch Turbo"
+  },
+  "subtitle": {
+    "zh": "开启后轻点屏幕连发键即可松手持续连发，并支持 5 档连发速度调节",
+    "en": "Enable Tap to Lock Turbo to keep firing hands-free, with 5 selectable turbo speeds"
+  },
+  "detailHeadline": {
+    "zh": "轻点锁定解放拇指，想停再点一下即可",
+    "en": "One tap to lock continuous fire, tap again to stop"
+  },
+  "detailSummary": {
+    "zh": "长时间按住射击键或反复连点过场对话容易让拇指疲劳。在游戏设置中开启「点按锁定连发」后，快速点按屏幕上的单键或组合连发键即可锁定持续触发，松手后依然自动连发，再次点按即可解除；同时还可在 5 个档位中自由调节连发速度。",
+    "en": "Holding a fire button through long stages or mashing through RPG dialogue wears out your thumb. Turn on Tap to Lock Turbo in Game Settings so a quick tap on any on-screen single or combo turbo button keeps firing hands-free until you tap again—paired with 5 adjustable turbo speeds."
+  },
+  "examples": [
+    {
+      "image": {
+        "en": "feature_turbo_latch_active"
+      },
+      "caption": {
+        "zh": "锁定连发激活效果：已锁定的 A ⚡ 与 AB ⚡ 组合连发键会持续高亮并自动连发，旁边的 B ⚡ 保持未激活状态",
+        "en": "Active turbo latch: locked A ⚡ and AB ⚡ combo turbo buttons stay highlighted and fire continuously while B ⚡ remains idle"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "打开「游戏设置 → 屏幕按键」，开启「点按锁定连发」（默认关闭，关闭时仅在按住期间连发）",
+      "按需在同一分组的「连发速度」中选择合适的频率，支持非常慢、慢、中、快、非常快 5 个档位",
+      "回到游戏后，快速轻点屏幕上的连发键（支持单键连发与组合连发键），按键高亮即表示已锁定持续连发",
+      "需要停止时，再次轻点同一连发键即可解除锁定"
+    ],
+    "en": [
+      "Open Game Settings → Touch Controls and turn on Tap to Lock Turbo (off by default, firing only while held)",
+      "Adjust Turbo Speed in the same section to match your game: Very Slow, Slow, Medium, Fast, or Very Fast",
+      "Back in-game, give any on-screen single or combo turbo button a quick tap—the button stays highlighted while latched",
+      "Tap the same turbo button again whenever you want to unlock and stop firing"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "RPG 过场对话省手神器：游玩 FC《吞食天地》等对话较多的经典 RPG 时，点按锁定确认连发键即可自动推进对话与重复指令，不用一直猛点屏幕。",
+      "横版射击专注走位：游玩《魂斗罗》等动作射击游戏时，锁定射击连发键即可全程持续开火，双手只需专心控制移动、瞄准与跳跃。",
+      "可按单款游戏单独开启：借助级联设置，你可以保持全局默认关闭，仅在射击或 RPG 游戏里单独开启「点按锁定连发」并搭配最趁手的连发速度（连发速度同时作用于屏幕按键与物理手柄连发映射，不影响按键宏速度）。"
+    ],
+    "en": [
+      "Breeze through RPG dialogue: in text-heavy classics like NES Destiny of an Emperor, latch the confirm turbo button to advance long conversations without tapping repeatedly.",
+      "Focus on dodging in shooters: in run-and-gun games like Contra, lock the fire turbo button for nonstop shooting so you only need to focus on movement and jumping.",
+      "Configure per game: thanks to cascading settings, you can keep Tap to Lock Turbo off globally and enable it—with a custom Turbo Speed—only for specific games or cores. Turbo Speed applies to both touch and controller turbo mappings without affecting macro playback speed."
+    ]
+  },
+  "note": {
+    "zh": "「点按锁定连发」默认关闭，开启后仅作用于屏幕上的单键与组合连发键；「连发速度」则同时控制屏幕按键与物理手柄连发映射的触发频率。",
+    "en": "Tap to Lock Turbo is off by default and applies to on-screen single and combo turbo buttons, while Turbo Speed controls repeat rates for both touch and controller turbo mappings."
+  }
+}

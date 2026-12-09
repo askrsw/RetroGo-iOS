@@ -43,14 +43,24 @@ final class GameConfigListItemSelector: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
         view.backgroundColor = .systemBackground
-        navigationItem.title = entry.title
+        navigationItem.title = entry.currentTitle
 
         _ = tableView
         _ = dataSource
+        applySnapshot(animated: false)
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    @objc private func languageChanged() {
+        navigationItem.title = entry.currentTitle
         applySnapshot(animated: false)
     }
 }

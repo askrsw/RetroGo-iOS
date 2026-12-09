@@ -1,0 +1,96 @@
+{
+  "id": "gamepad_remapping",
+  "order": 60,
+  "visualKey": "gamepad_remapping",
+  "featured": true,
+  "category": "controls",
+  "iconSymbol": "gamecontroller.fill",
+  "accentHex": "#6B5CE7",
+  "eyebrow": {
+    "zh": "物理手柄 · 按键映射",
+    "en": "CONTROLLER MAPPING"
+  },
+  "shortTitle": {
+    "zh": "手柄按键重映射",
+    "en": "Gamepad Remapping"
+  },
+  "title": {
+    "zh": "用顺手的手柄玩老游戏，不再按反确认键",
+    "en": "Play classics on any controller without backwards buttons"
+  },
+  "subtitle": {
+    "zh": "一键互换 A/B，还能把肩键设为快进或连发，按游戏独立保存",
+    "en": "Swap A/B, map triggers to Fast or Turbo, and save per game"
+  },
+  "detailHeadline": {
+    "zh": "顺手的按键布局，每一款游戏都恰到好处",
+    "en": "Every button right where your thumbs expect it"
+  },
+  "detailSummary": {
+    "zh": "支持 MFi、Xbox、PlayStation 与 Switch 等主流蓝牙手柄。物理手柄映射与屏幕按键布局绑定，不仅可以自由互换基础按键，还能把肩键或摇杆方向绑定为快进、自定义组合键与宏按键。",
+    "en": "Works with MFi, Xbox, PlayStation, and Switch controllers. Controller mappings are linked to touch layouts, letting you swap face buttons or bind triggers and stick directions to Fast Forward, custom Combos, and Macros."
+  },
+  "examples": [
+    {
+      "image": {
+        "en": "feature_binding_nes_default"
+      },
+      "caption": {
+        "zh": "NES 默认布局：开箱即用的标准物理手柄映射",
+        "en": "NES default layout: standard out-of-the-box controller mapping"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_binding_nes_custom"
+      },
+      "caption": {
+        "zh": "NES 自定义重映射：左摇杆替代十字键、互换 A/B，并将 AB 连发组合键与快进分别绑定到 L2 和 R2",
+        "en": "NES custom remap: map D-pad to the left stick, swap A/B, and bind AB Turbo and Fast Forward to L2 and R2"
+      }
+    },
+    {
+      "image": {
+        "en": "feature_binding_ps_custom"
+      },
+      "caption": {
+        "zh": "PS1 自定义重映射：用闲置的右摇杆方向一键触发 L1 R1、□ × 组合键与快进",
+        "en": "PS1 custom remap: use right-stick directions to trigger L1 R1, □ × combos, and Fast Forward"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "将物理手柄连接到设备",
+      "打开游戏并点击顶部工具栏「设置」（或在「功能」页进入核心详情 → 核心设置），在「外接手柄」中选择对应玩家进入手柄绑定页",
+      "选择一套关联的屏幕按键布局，点击「编辑映射」进入按键映射编辑页面",
+      "点击任意虚拟按键（上方气泡变为「请按键」，无气泡的快进键也可直接点击），再按下手柄上的目标按键或摇杆方向即可完成绑定",
+      "返回玩家手柄绑定页并选中该映射方案，新映射才会正式生效"
+    ],
+    "en": [
+      "Connect your physical controller to your device",
+      "Launch a game and open Settings from the top toolbar (or open Core Settings from a core's detail page in Features), then tap a player under External Controllers",
+      "Choose a linked touch layout and tap Edit Mapping to open the button mapping canvas",
+      "Tap any virtual button (its bubble changes to Press; buttons without a bubble such as Fast Forward can also be tapped directly), then press a controller button or stick direction to bind it",
+      "Return to the player's controller page and select that layout profile for the mapping to take effect"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "物理按键映射方案与具体的屏幕按键布局绑定，支持为该布局下自定义的组合键、连发键与宏按键绑定物理手柄按键。",
+      "除了按键与肩键，左右摇杆的四个方向也能独立绑定，适合把老主机闲置的右摇杆当作组合键或快进快捷键。",
+      "快进键支持「按住」与「切换」两种模式：按住模式需持续按住才快进；切换模式按一下开启、再按一下关闭。",
+      "在核心设置中配置可作为该核心的默认映射方案，在游戏内设置则仅针对当前游戏生效。"
+    ],
+    "en": [
+      "Each mapping profile is tied to a specific touch layout, so you can also bind physical buttons to custom Combos, Turbos, and Macros created in that layout.",
+      "Both buttons and thumbstick directions can be bound—great for turning an unused right stick on retro systems into shortcuts for combos or Fast Forward.",
+      "Fast Forward supports Hold and Toggle modes: Hold speeds up only while pressed; Toggle switches Fast Forward on and off with each press.",
+      "Configure mappings in Core Settings to set the default for the whole core, or in Game Settings for an individual game."
+    ]
+  },
+  "note": {
+    "zh": "修改物理手柄按键映射（包含默认布局与自定义布局）需要升级 RetroGo Pro；免费用户可直接使用内置默认映射。",
+    "en": "Customizing controller button mappings (for both default and custom layouts) requires RetroGo Pro. Free users can play with the built-in default mapping."
+  }
+}

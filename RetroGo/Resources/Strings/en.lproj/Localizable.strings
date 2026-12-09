@@ -18,7 +18,7 @@
 "mame_mj_start" = "Start";
 
 "tab_library"  = "Library";
-"tab_discover" = "Discover";
+"tab_features" = "Features";
 "tab_settings" = "Settings";
 
 "cancel" = "Cancel";
@@ -312,7 +312,15 @@
 
 // MARK: - ConfigPage
 
-"configpage_global_setting" = "Global Settings";
+"configpage_global_setting" = "Global Game Settings";
+"configpage_global_setting_footer" = "These settings apply to all cores and games by default, and can be overridden in individual core or game settings.";
+"configpage_reset_defaults" = "Restore Defaults";
+"configpage_reset_global_title" = "Restore Global Defaults?";
+"configpage_reset_global_message" = "Reset all global game settings on this page back to their built-in defaults?";
+"configpage_reset_core_title" = "Restore Core Defaults?";
+"configpage_reset_core_message" = "Clear all setting overrides on this page for this core and follow global settings? Core options, control layouts, and controller mappings won't be changed.";
+"configpage_reset_game_title" = "Restore Game Defaults?";
+"configpage_reset_game_message" = "Clear all setting overrides on this page for this game and follow core and global settings? Core options, control layouts, and controller mappings won't be changed.";
 "configpage_core_setting" = "Core Settings";
 "configpage_rom_setting" = "Game Settings";
 "configpage_title_section_core_footer" = "Applies only to core %@ and overrides global settings.";
@@ -467,7 +475,19 @@
 
 // MARK: - Game Discover Page
 
-"discover_main_title" = "Discover";
+"features_main_title" = "Features";
+"features_loading" = "Getting things ready…";
+"features_section_builtin_cores" = "Built-in Cores";
+"features_section_highlights" = "Tips & Guides";
+"features_all_count_format" = "All %d";
+"features_all_title" = "All Tips & Guides";
+"features_detail_how_to_enable" = "How to Enable";
+"features_detail_examples" = "In Action";
+"features_detail_tips" = "Good to Know";
+"features_detail_note" = "Note";
+"features_core_count_format" = "%d cores";
+"features_core_count_one" = "1 core";
+"features_section_database" = "Game Database";
 "settings_main_title" = "Settings";
 "discover_building_database" = "Building Database…";
 "discover_search_placeholder" = "Search %d games…";
@@ -759,6 +779,9 @@
 "mame_import_bios_merged" = "%1$@ is a MAME BIOS or device file. It was merged with the copy in the MAME BIOS folder, adding %2$d files.";
 "mame_import_bios_incomplete" = "Note: %1$@ still lacks %2$d required files (%3$@), so games that use it can't start. Import a complete copy that matches MAME 0.289 and RetroGo will merge it in.";
 "coreinfo_mame_bios_incomplete" = "Incomplete";
+"coreinfo_database_footer" = "For browsing platform catalogs and matching covers and cheat templates only. Due to copyright, RetroGo does not provide downloads of any commercial games.";
+"coreinfo_core_settings_subtitle" = "Video, audio, shaders & controls";
+"coreinfo_core_options_subtitle" = "Resolution, hardware & core tuning";
 "coreinfo_mame_bios_missing_count" = "%d Missing";
 "coreinfo_mame_bios_missing_message" = "%1$@ lacks %2$d required files, so games that use it can't start:\n\n%3$@\n\nImport a complete copy that matches MAME 0.289 and RetroGo will merge it in.";
 "mame_import_replace_message" = "%@ is already in your library, but the imported file is a more complete copy of the same arcade set. Replace the existing file? The original is kept in the repair backups; save states and settings stay.";
@@ -923,6 +946,8 @@
 "overlay_macro_hold_frames" = "Hold %d Frames";
 "overlay_macro_gap_frames" = "Gap · %d Frames";
 "overlay_macro_remove_button" = "Delete Macro";
+"overlay_macro_show_icon" = "Show Icon";
+"overlay_macro_show_icon_help" = "When enabled, the layout shows the icon instead of the macro name. Turn off to show the macro name on the button.";
 "overlay_macro_continue" = "Continue";
 "overlay_macro_invalid" = "Enter a name and at least one input step. Use valid directions and keep the total within 600 frames.";
 "overlay_macro_gap_title" = "Frame Gap";

@@ -1,0 +1,86 @@
+{
+  "id": "mame_romset_manager",
+  "order": 50,
+  "visualKey": "mame_romset_manager",
+  "featured": true,
+  "category": "arcade_cheats",
+  "iconSymbol": "stethoscope",
+  "accentHex": "#22C55E",
+  "eyebrow": {
+    "zh": "街机整理 · 自动整合",
+    "en": "MAME · AUTO ASSEMBLE"
+  },
+  "shortTitle": {
+    "zh": "MAME ROM 自动整合",
+    "en": "MAME ROM Assembly"
+  },
+  "title": {
+    "zh": "街机 ROM 缺父包或 BIOS？启动时自动帮你拼齐",
+    "en": "Missing MAME parent or BIOS files? Assembled automatically"
+  },
+  "subtitle": {
+    "zh": "自动识别父子包与 BIOS 依赖，提供游戏库健康检查与一键补全修复",
+    "en": "Detects parent sets and BIOS dependencies with library health checks and one-tap repair"
+  },
+  "detailHeadline": {
+    "zh": "告别繁琐的手工合包，街机游戏开箱即玩",
+    "en": "No more manual zip merging for arcade ROM sets"
+  },
+  "detailSummary": {
+    "zh": "MAME 街机 ROM 经常分散在父游戏、克隆版与 BIOS 压缩包里。RetroGo 会按内部文件校验自动索引游戏库中的街机压缩包，启动时自动跨包整合所需依赖，并提供「街机游戏库检查」帮你排查缺失文件与一键修复。",
+    "en": "MAME sets are often split across parent ROMs, clones, and shared BIOS archives. RetroGo indexes arcade archives by internal ROM checksums, assembles missing pieces automatically on launch, and provides Arcade Library Health to diagnose and repair sets with one tap."
+  },
+  "exampleHeight": 380,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_mame_romset_manager_list_zh",
+        "en": "feature_mame_romset_manager_list_en"
+      },
+      "caption": {
+        "zh": "街机游戏库检查：清晰汇总可修复、缺少文件、完整游戏与共享 BIOS 覆盖状态，支持一键「全部修复」",
+        "en": "Arcade Library Health: groups repairable, missing, and complete sets alongside shared BIOS status, with one-tap Repair All"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_mame_romset_manager_detail_zh",
+        "en": "feature_mame_romset_manager_detail_en"
+      },
+      "caption": {
+        "zh": "单游戏详情：查看 Set 信息与自动整合来源，支持中英文名称切换，并可安全生成完整 zip 文件",
+        "en": "Game set detail: inspect driver status, see which archive supplies missing files on launch, and rebuild a complete zip safely"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "在 App 内直接导入你的街机游戏与 BIOS 压缩包，系统会自动识别并建立索引",
+      "启动任意街机游戏时，若缺失的文件存在于游戏库的其他压缩包中，RetroGo 会在启动时自动整合，无需手动合包",
+      "在「功能 → MAME → 街机游戏库检查」，或在游戏库空白处长按弹出的菜单中直接进入「街机游戏库检查」，全面查看可修复、缺少文件、完整游戏以及 BIOS 覆盖情况",
+      "点击「全部修复」或进入单款游戏详情点击「修复游戏文件」，即可从其他压缩包补齐缺失文件并生成独立完整的 zip"
+    ],
+    "en": [
+      "Import your arcade ROMs and BIOS archives directly through RetroGo so they are automatically screened and indexed",
+      "When you launch a game whose missing files exist in other archives in your library, RetroGo assembles them automatically without manual zip merging",
+      "Open Features → MAME → Arcade Library Health—or long-press empty space in Library and choose Arcade Library Health—to review repairable, missing, and complete sets as well as shared BIOS coverage",
+      "Tap Repair All—or open an individual game and tap Repair Game File—to rebuild a self-contained zip from existing archives"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "修复过程只向目标 zip 补入缺失文件，绝不删除任何已有文件；被替换前的原始 zip 会自动保留在备份文件夹中，确认运行正常后可在检查页随时清理释放空间。",
+      "在单款游戏详情页中，可在英文 MAME 原名与简体中文名之间自由切换该游戏在游戏库里的显示名称。",
+      "即使不执行永久修复，标记为「可修复」的游戏在启动时也能通过「启动时自动整合」直接游玩。"
+    ],
+    "en": [
+      "Repair only adds missing files to the target zip and never deletes existing ones. Original zips are preserved in a backup folder so you can clean them up anytime after verifying.",
+      "Inside each game's detail screen, you can switch how the title is displayed in your Library between its English MAME name and localized name.",
+      "Games marked as Repairable can also be played immediately via automatic launch-time assembly, even without rebuilding the zip."
+    ]
+  },
+  "note": {
+    "zh": "如果缺失文件不存在于游戏库的任何压缩包中，仍需补充与当前 MAME 驱动版本匹配的 ROM 或 BIOS。",
+    "en": "If a required file is absent from every archive in your library, you will still need a ROM or BIOS matching the MAME driver set."
+  }
+}

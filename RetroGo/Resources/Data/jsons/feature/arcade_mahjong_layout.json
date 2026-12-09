@@ -1,0 +1,71 @@
+{
+  "id": "arcade_mahjong_layout",
+  "order": 90,
+  "visualKey": "arcade_mahjong_layout",
+  "featured": false,
+  "category": "arcade_cheats",
+  "iconSymbol": "rectangle.split.3x3.fill",
+  "accentHex": "#E84C6F",
+  "eyebrow": {
+    "zh": "街机专属 · 麻将面板",
+    "en": "ARCADE · MAHJONG PANEL"
+  },
+  "shortTitle": {
+    "zh": "街机麻将专用布局",
+    "en": "Arcade Mahjong Layout"
+  },
+  "title": {
+    "zh": "在手机上也能舒服打街机麻将",
+    "en": "Play arcade mahjong comfortably on touchscreens"
+  },
+  "subtitle": {
+    "zh": "一键切换街机麻将专属触控面板，完整提供 A–N 选牌与吃碰杠听胡按键",
+    "en": "Switch to a dedicated mahjong touch panel with A–N tile keys and Chi/Pon/Kan/Riichi/Ron"
+  },
+  "detailHeadline": {
+    "zh": "为街机麻将量身定制的 14 键触控面板",
+    "en": "A dedicated 14-tile touch panel built for arcade mahjong"
+  },
+  "detailSummary": {
+    "zh": "传统 6 键街机布局无法操作街机麻将的 14 张手牌与吃碰杠听胡。RetroGo 为街机游戏内置了专属麻将布局，在游戏设置中手动切换后即可获得完整清晰的 A–N 选牌与操作面板。",
+    "en": "Standard 6-button arcade pads cannot drive 14-tile mahjong cabinets. RetroGo includes a dedicated mahjong panel that you can switch to in game settings for clear A–N tile selection and action buttons."
+  },
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_mahjong_layout_zh",
+        "en": "feature_mahjong_layout_en"
+      },
+      "caption": {
+        "zh": "竖屏街机麻将面板：完整提供投币、押分、开始、吃碰杠听胡与 A–N 选牌键",
+        "en": "Portrait arcade mahjong panel with Coin, Bet, Start, Chi/Pon/Kan/Riichi/Ron, and A–N tile keys"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "使用 MAME 核心启动街机麻将游戏，打开游戏设置进入「屏幕按键 → 屏幕按键布局」（或点击顶部工具栏中的「屏幕按键布局」）",
+      "在弹出的布局面板中选择「麻将」，即可将该游戏切换为麻将布局",
+      "切换后即可直接操作：上方为投币、押分、开始与吃、碰、杠、听、胡，下方为 A–N 14 个选牌键"
+    ],
+    "en": [
+      "Launch an arcade mahjong game with MAME and open Settings → Touch Controls → Control Layouts (or tap Control Layouts in the top toolbar)",
+      "Select Mahjong in the layout panel to switch this game to the mahjong control layout",
+      "Play right away with Coin, Bet, Start, and Chi/Pon/Kan/Riichi/Ron above the 14 A–N tile keys"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "强烈推荐在竖屏模式下玩麻将游戏：竖屏中 A–N 每个按键独立排布，点按最准确；横屏模式下应用会估算画面底部 A–N 的位置，由于不同街机麻将游戏的画面区域并不完全一致，触控位置可能不够精准。",
+      "当前暂不支持自动识别麻将游戏，需在游戏设置中手动切换一次，切换后该游戏会自动记住选择。"
+    ],
+    "en": [
+      "Portrait mode is strongly recommended: all A–N keys sit in a dedicated grid for accurate taps. In landscape mode, RetroGo estimates the on-screen A–N positions at the bottom of the display, which may not align accurately across every mahjong title.",
+      "Mahjong games are not auto-detected yet—switch the layout manually once and RetroGo remembers it for that game."
+    ]
+  },
+  "note": {
+    "zh": "街机麻将布局为专用固定面板，不支持自定义编辑按键布局，也不支持物理手柄按键映射。",
+    "en": "The Arcade Mahjong layout is a dedicated fixed panel and does not support custom layout editing or physical controller remapping."
+  }
+}

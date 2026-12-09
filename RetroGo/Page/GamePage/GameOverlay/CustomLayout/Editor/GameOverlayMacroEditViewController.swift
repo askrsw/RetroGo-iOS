@@ -36,6 +36,7 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
     private let keys: [GameOverlayComboKey]
     private let nameField = UITextField()
     private let iconButton = UIButton(type: .system)
+    private var saveBarButton: UIBarButtonItem?
     var onSave: ((GameOverlayMacro, Bool) -> Void)?
     var onDelete: (() -> Void)?
 
@@ -67,7 +68,21 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
         tableView.separatorInsetReference = .fromCellEdges
         title = Bundle.localizedString(forKey: "overlay_macro_title")
         navigationItem.leftBarButtonItem = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in Vibration.selection.vibrate(); self?.close() })
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: Bundle.localizedString(forKey: "overlay_layout_save"), primaryAction: UIAction { [weak self] _ in Vibration.selection.vibrate(); self?.save() })
+        let saveItem = UIBarButtonItem(title: Bundle.localizedString(forKey: "overlay_layout_save"), primaryAction: UIAction { [weak self] _ in Vibration.selection.vibrate(); self?.save() })
+        saveBarButton = saveItem
+        #if DEBUG
+        if AppConfig.isDebugToolsEnabled {
+            let captureItem = UIBarButtonItem(image: UIImage(systemName: "camera.viewfinder"), primaryAction: UIAction { [weak self] _ in
+                Vibration.selection.vibrate()
+                self?.debugCaptureMacroEditorScreenshot()
+            })
+            navigationItem.rightBarButtonItems = [saveItem, captureItem]
+        } else {
+            navigationItem.rightBarButtonItem = saveItem
+        }
+        #else
+        navigationItem.rightBarButtonItem = saveItem
+        #endif
         nameField.text = macro.name
         nameField.clearButtonMode = .whileEditing
         nameField.autocorrectionType = .no
@@ -83,7 +98,7 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
         updateSaveState()
     }
     private func updateIcon() {
-        let text = NSMutableAttributedString(attributedString: macro.buttonTitle.attributedString(
+        let text = NSMutableAttributedString(attributedString: macro.iconTitle.attributedString(
             font: .systemFont(ofSize: 22), joined: false))
         text.addAttribute(.foregroundColor, value: UIColor.label, range: NSRange(location: 0, length: text.length))
         iconButton.setAttributedTitle(text, for: .normal)
@@ -102,7 +117,7 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
         navigation.presentationController?.delegate = picker
         present(navigation, animated: true)
     }
-    private func updateSaveState() { navigationItem.rightBarButtonItem?.isEnabled = macro.isValid }
+    private func updateSaveState() { saveBarButton?.isEnabled = macro.isValid }
     private enum StepRow { case input(Int), gap(Int, Int?) }
     private var stepRows: [StepRow] {
         let inputIndices = macro.steps.indices.filter { !macro.steps[$0].binds.isEmpty }
@@ -130,7 +145,7 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
 
     override func numberOfSections(in tableView: UITableView) -> Int { isNew ? 3 : 4 }
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
-        switch section { case 0, 3: return 1; case 1: return stepRows.count + 1; default: return isNew ? 1 : 2 }
+        switch section { case 0, 3: return 1; case 1: return stepRows.count + 1; default: return isNew ? 2 : 3 }
     }
     private func headerTitle(for section: Int) -> String? {
         section == 1 ? String(format: Bundle.localizedString(forKey: "overlay_macro_steps_header"), macro.totalFrames) : nil
@@ -188,6 +203,47 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
             cell.accessoryType = .disclosureIndicator
         default:
             if indexPath.row == 0 {
+                let titleLabel = UILabel()
+                titleLabel.text = Bundle.localizedString(forKey: "overlay_macro_show_icon")
+                titleLabel.font = .preferredFont(forTextStyle: .body)
+                titleLabel.textColor = .label
+                titleLabel.adjustsFontForContentSizeCategory = true
+
+                let helpButton = UIButton(type: .system)
+                helpButton.setImage(UIImage(systemName: "questionmark.circle"), for: .normal)
+                helpButton.tintColor = .secondaryLabel
+                helpButton.addAction(UIAction { [weak helpButton] _ in
+                    guard let helpButton else { return }
+                    Vibration.selection.vibrate()
+                    GameConfigDescView(desc: Bundle.localizedString(forKey: "overlay_macro_show_icon_help"))
+                        .install(source: helpButton)
+                }, for: .touchUpInside)
+
+                let row = UIStackView(arrangedSubviews: [titleLabel, helpButton])
+                row.axis = .horizontal
+                row.spacing = 6
+                row.alignment = .center
+                cell.contentView.addSubview(row)
+                row.translatesAutoresizingMaskIntoConstraints = false
+                NSLayoutConstraint.activate([
+                    row.leadingAnchor.constraint(equalTo: cell.contentView.layoutMarginsGuide.leadingAnchor),
+                    row.trailingAnchor.constraint(lessThanOrEqualTo: cell.contentView.layoutMarginsGuide.trailingAnchor),
+                    row.topAnchor.constraint(equalTo: cell.contentView.topAnchor, constant: 10),
+                    row.bottomAnchor.constraint(equalTo: cell.contentView.bottomAnchor, constant: -10),
+                    helpButton.widthAnchor.constraint(greaterThanOrEqualToConstant: 24),
+                    helpButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 24)
+                ])
+
+                let toggle = UISwitch()
+                toggle.isOn = macro.showsIcon
+                toggle.addAction(UIAction { [weak self, weak toggle] _ in
+                    Vibration.selection.vibrate()
+                    self?.macro.showIcon = toggle?.isOn ?? true
+                }, for: .valueChanged)
+                cell.accessoryView = toggle
+                cell.selectionStyle = .none
+                return cell
+            } else if indexPath.row == 1 {
                 content.text = Bundle.localizedString(forKey: "overlay_combo_show_current_orientation")
                 let toggle = UISwitch()
                 toggle.isOn = shown
@@ -204,7 +260,7 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
     }
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard indexPath.section == 1 || indexPath.section == 3 || (indexPath.section == 2 && indexPath.row == 1) else { return }
+        guard indexPath.section == 1 || indexPath.section == 3 || (indexPath.section == 2 && indexPath.row == 2) else { return }
         Vibration.selection.vibrate()
         view.endEditing(true)
         switch indexPath.section {
@@ -218,7 +274,7 @@ final class GameOverlayMacroEditViewController: UITableViewController, UIAdaptiv
                 case .gap(let after, let wait): editStep(index: wait, gap: true, after: after)
                 }
             }
-        case 2 where indexPath.row == 1:
+        case 2 where indexPath.row == 2:
             confirmDiscard(title: "overlay_macro_remove_button") { [weak self] in self?.onDelete?(); self?.close() }
         case 3:
             createMirroredCopy()
@@ -389,7 +445,7 @@ final class GameOverlayMacroCopyViewController: UITableViewController, UISearchR
         let cell = UITableViewCell(style: .subtitle, reuseIdentifier: nil)
         cell.separatorInset = .zero
         var content = cell.defaultContentConfiguration()
-        let title = NSMutableAttributedString(attributedString: macro.buttonTitle.attributedString(
+        let title = NSMutableAttributedString(attributedString: macro.iconTitle.attributedString(
             font: content.textProperties.font, joined: false))
         title.append(NSAttributedString(string: "  \(macro.name)", attributes: [.font: content.textProperties.font]))
         content.attributedText = title
@@ -649,3 +705,51 @@ final class GameOverlayMacroStepViewController: UITableViewController {
         tableView.reloadData()
     }
 }
+
+#if DEBUG
+private extension GameOverlayMacroEditViewController {
+    func debugCaptureMacroEditorScreenshot() {
+        view.endEditing(true)
+        tableView.layoutIfNeeded()
+
+        let containerView = navigationController?.view ?? view!
+        let rowCount = tableView.numberOfRows(inSection: 1)
+        var rowsRect = CGRect.null
+        for row in 0..<rowCount {
+            let indexPath = IndexPath(row: row, section: 1)
+            let rect: CGRect
+            if let cell = tableView.cellForRow(at: indexPath) {
+                rect = tableView.convert(cell.bounds, from: cell)
+            } else {
+                let raw = tableView.rectForRow(at: indexPath)
+                rect = raw.insetBy(dx: tableView.layoutMargins.left, dy: 0)
+            }
+            rowsRect = rowsRect.isNull ? rect : rowsRect.union(rect)
+        }
+
+        let sourceRect = rowsRect.isNull ? tableView.rect(forSection: 1) : rowsRect
+        let converted = containerView.convert(sourceRect, from: tableView)
+        let captureFrame = converted.intersection(containerView.bounds)
+        let firstCellRadius = tableView.cellForRow(at: IndexPath(row: 0, section: 1))?.layer.cornerRadius ?? 0
+        let cardCornerRadius: CGFloat = firstCellRadius > 0 ? firstCellRadius : 26
+
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HHmmss"
+        let stamp = formatter.string(from: Date())
+        let name = "macro_editor_\(stamp)"
+
+        if let url = FeatureScreenshotCapture.shared.saveScreenshot(
+            of: containerView,
+            frame: captureFrame,
+            cornerRadius: cardCornerRadius,
+            name: name,
+            appendLanguageSuffix: true,
+            opaque: false
+        ) {
+            AppToastManager.shared.toast("Saved: \(url.lastPathComponent)", context: .ui, level: .success)
+        } else {
+            AppToastManager.shared.toast("Failed to capture macro editor screenshot", context: .ui, level: .error)
+        }
+    }
+}
+#endif

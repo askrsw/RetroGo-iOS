@@ -1,0 +1,102 @@
+{
+  "id": "folder_tree_manager",
+  "order": 40,
+  "visualKey": "folder_tree_manager",
+  "featured": true,
+  "category": "library",
+  "iconSymbol": "list.bullet.indent",
+  "accentHex": "#6366F1",
+  "eyebrow": {
+    "zh": "游戏库 · 树状文件管理",
+    "en": "LIBRARY · FOLDER TREE"
+  },
+  "shortTitle": {
+    "zh": "多级文件夹与树状视图",
+    "en": "Folder Tree Library"
+  },
+  "title": {
+    "zh": "像「文件」App 一样，用多级文件夹与树状视图管理海量 ROM",
+    "en": "Organize hundreds of ROMs with nested folders and an outline tree"
+  },
+  "subtitle": {
+    "zh": "支持多级目录、树状大纲、按核心/标签分组、多种排序方式及目录级默认核心",
+    "en": "Nested folders, outline tree, By Core / By Tag grouping, flexible sorting, and per-folder default cores"
+  },
+  "detailHeadline": {
+    "zh": "几百上千个游戏，也能一眼看清层级结构",
+    "en": "Keep large ROM collections structured and effortless to browse"
+  },
+  "detailSummary": {
+    "zh": "RetroGo 打造了原生 iOS「文件」App 风格的资料库体验：支持自由建立多级嵌套文件夹并在导入文件夹时保留原始目录结构，随时在「目录」「核心类型」「游戏标签」「树」四种浏览模式与图标/列表视图间切换，还能按名称、上次游戏、添加时间或游戏时长排序。",
+    "en": "RetroGo brings a native Files-style library to retro gaming. Create unlimited nested folders—or preserve your existing folder hierarchy on import—switch freely between By Folder, By Core, By Tag, and Tree views, and sort by Name, Last Play, Add Date, or Game Duration."
+  },
+  "exampleHeight": 380,
+  "examples": [
+    {
+      "image": {
+        "zh": "feature_folder_tree_home_zh",
+        "en": "feature_folder_tree_home_en"
+      },
+      "caption": {
+        "zh": "树状视图与视图菜单：逐级展开嵌套文件夹，右上角菜单一键切换目录、核心类型、游戏标签、树及 4 种排序方式",
+        "en": "Tree view & view menu: expand nested folders inline and switch between By Folder, By Core, By Tag, Tree, and 4 sort orders"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_folder_tree_flat_zh",
+        "en": "feature_folder_tree_flat_en"
+      },
+      "caption": {
+        "zh": "目录图标视图：仿 iOS「文件」App 排布，文件夹与带封面的游戏整齐混排，支持多级钻取浏览",
+        "en": "By Folder icon grid: a clean Files-like grid mixing nested platform folders and game covers"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_folder_tree_bycore_zh",
+        "en": "feature_folder_tree_bycore_en"
+      },
+      "caption": {
+        "zh": "按核心类型分组：自动按兼容核心归类并展示游戏数量，支持点击分组标题随时折叠或展开",
+        "en": "Grouped By Core: automatically organizes games under each compatible core with collapsible sections and counts"
+      }
+    },
+    {
+      "image": {
+        "zh": "feature_folder_tree_bytag_zh",
+        "en": "feature_folder_tree_bytag_en"
+      },
+      "caption": {
+        "zh": "按游戏标签分组：用彩色标签跨文件夹归类心仪作品，同一款游戏也可同时挂载多个标签",
+        "en": "Grouped By Tag: organize favorites across folders with color-coded tags—each game can carry multiple tags"
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "在「游戏库」点击右上角「+」，选择「新建目录」手动分类，或使用「导入 Rom 文件夹」直接整套导入并保留原有目录层级",
+      "点击右上角视图按钮，在「目录」「核心类型」「游戏标签」「树」四种浏览模式与图标/列表布局之间自由切换",
+      "在「树」视图中点击文件夹即可逐级展开或折叠子目录；在任意模式下均可按名称、上次游戏、添加时间或游戏时长排序",
+      "长按任意文件夹或游戏即可进行重命名、移动、打标签、查看详情，或为整个目录一键「指定核心」"
+    ],
+    "en": [
+      "In Library, tap + in the top right to create a New Folder, or use Import ROM Folder to bring in an entire directory tree intact",
+      "Tap the top-right view button to switch among By Folder, By Core, By Tag, and Tree views, as well as Icon or List layouts",
+      "In Tree view, tap folders to expand or collapse nested levels inline; sort anytime by Name, Last Play, Add Date, or Game Duration",
+      "Long-press any folder or game to rename, move, add color tags, inspect details, or Assign Core for the entire folder"
+    ]
+  },
+  "tips": {
+    "zh": [
+      "文件夹级「指定核心」：长按某个平台文件夹（如 GBA、NES）并指定默认核心后，该目录下的游戏启动时会直接沿用，免去逐个设置的麻烦。",
+      "彩色标签打破目录限制：按平台建文件夹的同时，可以给「正在攻略」「必玩神作」「双打联机」打上不同颜色的标签，切到「游戏标签」视图即可跨平台聚合浏览。",
+      "兼容多文件游戏：在文件夹间移动、重命名或删除光盘类多文件游戏时，所有附属音轨文件会自动整体联动，无需担心拆散。"
+    ],
+    "en": [
+      "Folder-level default core: long-press a platform folder (such as GBA or NES) and choose Assign Core so games inside launch with your preferred core automatically.",
+      "Cross-folder color tags: keep your folders organized by console while tagging favorites (like Playing, Classics, or Co-op) with color tags—switch to By Tag to view them together.",
+      "Safe with multi-file games: moving, renaming, or deleting grouped CD games across folders keeps every referenced track file together automatically."
+    ]
+  }
+}

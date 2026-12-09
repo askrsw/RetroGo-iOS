@@ -40,8 +40,15 @@ final class RetroRomCoreInfoViewController: UIViewController {
     private lazy var dataSource = self.configDS()
 
     private var basicItems: [Item] = []
+    private var actionItems: [Item] = []
     private var firmwareItems: [Item] = []
     private var descItems: [Item] = []
+    private var databaseItems: [Item] = []
+    private var rdbReadyObservation: NSKeyValueObservation?
+    private var catalogDownloadInProgress = false
+#if DEBUG
+    private var isExportingMameListXML = false
+#endif
     /// MAME only: required files each BIOS-folder archive lacks, by file name. Read from
     /// the archives (directories only) off the main thread; absent until checked.
     private var mameBiosMissing: [String: [String]] = [:]
@@ -55,6 +62,10 @@ final class RetroRomCoreInfoViewController: UIViewController {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
     }
 
     override func viewDidLoad() {
@@ -71,14 +82,17 @@ final class RetroRomCoreInfoViewController: UIViewController {
             navigationItem.leftBarButtonItem?.tintColor = .label
         }
 
-        configureMameHealthButton()
-#if DEBUG
-        configureMameListXMLExportButton()
-#endif
-
         _ = collectionView
         applySnapshot()
+        observeRdbReady()
         refreshMameBiosStatus()
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    @objc private func languageChanged() {
+        navigationItem.title = coreInfoItem.coreName
+        navigationItem.titleView = makeTitleView()
+        applySnapshot(reloadData: true)
     }
 
     override func viewDidDisappear(_ animated: Bool) {
@@ -114,94 +128,204 @@ extension RetroRomCoreInfoViewController {
     }
 
     private func configUI() -> UICollectionView {
-        var config = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
-        config.headerMode = .supplementary
-        config.footerMode = .supplementary
-        config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
-            guard let self = self, self.coreInfoItem.coreId == "mame", indexPath.section == 1 && indexPath.item > 0 else { return nil }
-            guard let item = self.dataSource.itemIdentifier(for: indexPath) else { return nil }
+        let layoutConfig = UICollectionViewCompositionalLayoutConfiguration()
+        layoutConfig.interSectionSpacing = 10
 
-            let deleteAction = UIContextualAction(style: .destructive, title: nil) { [weak self] (action, view, completion) in
-                guard let self = self else { return }
-                deleteFirmwareItem(item)
-                completion(true)
+        let layout = UICollectionViewCompositionalLayout(sectionProvider: { [weak self] sectionIndex, layoutEnvironment in
+            var config = UICollectionLayoutListConfiguration(appearance: .insetGrouped)
+            let section = self?.dataSource.sectionIdentifier(for: sectionIndex)
+            switch section {
+            case .firmware:
+                config.headerMode = .supplementary
+                config.footerMode = self?.coreInfoItem.coreId == "ppsspp" ? .supplementary : .none
+            case .database:
+                config.headerMode = .supplementary
+                config.footerMode = .supplementary
+            default:
+                config.headerMode = .none
+                config.footerMode = .none
             }
-            deleteAction.image = UIImage(systemName: "trash")
-            let config = UISwipeActionsConfiguration(actions: [deleteAction])
-            return config
-        }
-        let layout = UICollectionViewCompositionalLayout.list(using: config)
+            config.trailingSwipeActionsConfigurationProvider = { [weak self] indexPath in
+                guard let self,
+                      self.coreInfoItem.coreId == "mame",
+                      self.dataSource.sectionIdentifier(for: indexPath.section) == .firmware,
+                      let item = self.dataSource.itemIdentifier(for: indexPath),
+                      case .firmware = item else { return nil }
+
+                let deleteAction = UIContextualAction(style: .destructive, title: nil) { [weak self] _, _, completion in
+                    guard let self else { return }
+                    self.deleteFirmwareItem(item)
+                    completion(true)
+                }
+                deleteAction.image = UIImage(systemName: "trash")
+                return UISwipeActionsConfiguration(actions: [deleteAction])
+            }
+            return NSCollectionLayoutSection.list(using: config, layoutEnvironment: layoutEnvironment)
+        }, configuration: layoutConfig)
         let collectionView = UICollectionView(frame: view.bounds, collectionViewLayout: layout)
         collectionView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         collectionView.delegate = self
-        // Only incomplete MAME BIOS rows are selectable (see shouldSelectItemAt).
         collectionView.allowsSelection = true
         view.addSubview(collectionView)
         return collectionView
     }
 
     private func configDS() -> DataSource {
-        let normalCellReg = NormalCellRegistration { cell, indexPath, item in
+        let normalCellReg = NormalCellRegistration { cell, _, item in
             cell.item = item
         }
-        let firmwareCellReg = FirmwareCellRegistration { [weak self] cell, indexPath, firmware in
+        let firmwareCellReg = FirmwareCellRegistration { [weak self] cell, _, firmware in
             cell.firmware = firmware
             cell.holder   = self
         }
-        let mameFirmwareTipCellReg = MameFirmwareTipCellRegistration { cell, indexPath, item in
+        let mameFirmwareTipCellReg = MameFirmwareTipCellRegistration { cell, _, item in
             if case .mameFirmwareTip(let core) = item {
                 cell.core = core
             }
         }
+        let listCellReg = UICollectionView.CellRegistration<UICollectionViewListCell, Item> { [weak self] cell, _, item in
+            self?.configureListCell(cell, item: item)
+        }
         let ds = DataSource(collectionView: collectionView, cellProvider: { (collectionView, indexPath, item) -> UICollectionViewCell? in
-            if case .firmware(let firmware) = item {
+            switch item {
+            case .firmware(let firmware):
                 return collectionView.dequeueConfiguredReusableCell(using: firmwareCellReg, for: indexPath, item: firmware)
-            } else if case .mameFirmwareTip(_) = item {
+            case .mameFirmwareTip:
                 return collectionView.dequeueConfiguredReusableCell(using: mameFirmwareTipCellReg, for: indexPath, item: item)
-            } else {
+            case .action, .databasePlatform, .databaseLoading:
+                return collectionView.dequeueConfiguredReusableCell(using: listCellReg, for: indexPath, item: item)
+            default:
                 return collectionView.dequeueConfiguredReusableCell(using: normalCellReg, for: indexPath, item: item)
             }
         })
 
-        let headerReg = FirmwareHeaderRegistration(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] headerView, elementKind, indexPath in
-            guard let self = self else { return }
-
+        let firmwareHeaderReg = FirmwareHeaderRegistration(elementKind: UICollectionView.elementKindSectionHeader) { [weak self] headerView, _, _ in
+            guard let self else { return }
             headerView.holder = self
-
-            if firmwareItems.count > 0 && indexPath.section == 1 {
-                headerView.coreInfoItem = coreInfoItem
-            } else {
-                headerView.coreInfoItem = nil
-            }
+            headerView.coreInfoItem = self.coreInfoItem
         }
 
-        let footerReg = FirmwareFooterRegistration(elementKind: UICollectionView.elementKindSectionFooter) { [weak self] footerView, elementKind, indexPath in
-            guard let self = self else { return }
-
+        let firmwareFooterReg = FirmwareFooterRegistration(elementKind: UICollectionView.elementKindSectionFooter) { [weak self] footerView, _, _ in
+            guard let self else { return }
             footerView.holder = self
-
-            if coreInfoItem.coreId == "ppsspp" && firmwareItems.count > 0 && indexPath.section == 1 {
-                footerView.coreInfoItem = coreInfoItem
-                footerView.isHidden = false
-            } else {
-                footerView.coreInfoItem = nil
-                footerView.isHidden = true
-            }
-
+            footerView.coreInfoItem = self.coreInfoItem
+            footerView.isHidden = false
         }
 
-        ds.supplementaryViewProvider = { (collectionView, kind, indexPath) in
-            // Check the kind
+        let textHeaderReg = UICollectionView.SupplementaryRegistration<RGCollectionSectionHeaderView>(
+            elementKind: UICollectionView.elementKindSectionHeader
+        ) { headerView, _, _ in
+            headerView.topInset = 4
+            headerView.text = Bundle.localizedString(forKey: "features_section_database")
+        }
+
+        let textFooterReg = UICollectionView.SupplementaryRegistration<RGCollectionSectionFooterView>(
+            elementKind: UICollectionView.elementKindSectionFooter
+        ) { footerView, _, _ in
+            footerView.text = Bundle.localizedString(forKey: "coreinfo_database_footer")
+        }
+
+        ds.supplementaryViewProvider = { [weak self] collectionView, kind, indexPath in
+            let section = self?.dataSource.sectionIdentifier(for: indexPath.section)
             if kind == UICollectionView.elementKindSectionHeader {
-                return collectionView.dequeueConfiguredReusableSupplementary(using: headerReg, for: indexPath)
+                if section == .database {
+                    return collectionView.dequeueConfiguredReusableSupplementary(using: textHeaderReg, for: indexPath)
+                }
+                return collectionView.dequeueConfiguredReusableSupplementary(using: firmwareHeaderReg, for: indexPath)
             } else if kind == UICollectionView.elementKindSectionFooter {
-                return collectionView.dequeueConfiguredReusableSupplementary(using: footerReg, for: indexPath)
-            } else {
-                return nil
+                if section == .database {
+                    return collectionView.dequeueConfiguredReusableSupplementary(using: textFooterReg, for: indexPath)
+                }
+                return collectionView.dequeueConfiguredReusableSupplementary(using: firmwareFooterReg, for: indexPath)
             }
+            return nil
         }
         return ds
     }
+
+    private func configureListCell(_ cell: UICollectionViewListCell, item: Item) {
+        switch item {
+        case .action(let kind):
+            var content = cell.defaultContentConfiguration()
+            let iconSize = CGSize(width: 30, height: 30)
+            switch kind {
+            case .coreSettings:
+                let accent = coreInfoItem.coreIcon.map { IconRender.shared.platformTagColor(for: $0) } ?? .systemBlue
+                content.image = IconRender.shared.settingsIcon(symbol: "slider.horizontal.3", background: accent, size: iconSize)
+                content.text = Bundle.localizedString(forKey: "corelist_core_settings")
+                content.secondaryText = Bundle.localizedString(forKey: "coreinfo_core_settings_subtitle")
+                content.secondaryTextProperties.color = .secondaryLabel
+                cell.accessories = [.disclosureIndicator()]
+            case .coreOptions:
+                content.image = IconRender.shared.settingsIcon(symbol: "cpu", background: .systemIndigo, size: iconSize)
+                content.text = Bundle.localizedString(forKey: "coreoption_title")
+                content.secondaryText = Bundle.localizedString(forKey: "coreinfo_core_options_subtitle")
+                content.secondaryTextProperties.color = .secondaryLabel
+                cell.accessories = [.disclosureIndicator()]
+            case .mameHealth:
+                content.image = IconRender.shared.settingsIcon(symbol: "stethoscope", background: .systemGreen, size: iconSize)
+                content.text = Bundle.localizedString(forKey: "mame_health_title")
+                cell.accessories = [.disclosureIndicator()]
+#if DEBUG
+            case .mameExportListXML:
+                content.image = IconRender.shared.settingsIcon(symbol: "square.and.arrow.down", background: .systemOrange, size: iconSize)
+                content.text = "Export MAME listxml (Debug)"
+                if isExportingMameListXML {
+                    let spinner = UIActivityIndicatorView(style: .medium)
+                    spinner.startAnimating()
+                    cell.accessories = [.customView(configuration: .init(customView: spinner, placement: .trailing()))]
+                } else {
+                    cell.accessories = [.disclosureIndicator()]
+                }
+#endif
+            case .cheatCatalog:
+                content.image = IconRender.shared.settingsIcon(symbol: "star.circle", background: .cheatIconColor, size: iconSize)
+                if coreInfoItem.coreId == MameImportScreener.mameCoreId {
+                    content.text = Bundle.localizedString(forKey: "mame_cheat_library_title")
+                } else {
+                    content.text = Bundle.localizedString(forKey: "cheat_catalog_title")
+                }
+                cell.accessories = [.disclosureIndicator()]
+            }
+            cell.contentConfiguration = content
+
+        case .databasePlatform(let platform):
+            var content = cell.defaultContentConfiguration()
+            let iconSize = CGSize(width: 32, height: 32)
+            if let key = platform.platformIcon {
+                content.image = IconRender.shared.platformIcon(key: key, size: iconSize)
+            } else {
+                content.image = IconRender.shared.settingsIcon(symbol: "gamecontroller.fill", background: .systemGray, size: iconSize)
+            }
+            content.text = platform.displayName
+            if !platform.manufacturer.isEmpty {
+                content.secondaryText = platform.manufacturer
+                content.secondaryTextProperties.color = .secondaryLabel
+            }
+            cell.contentConfiguration = content
+            let countString = Self.gameCountFormatter.string(from: NSNumber(value: platform.gameCount)) ?? "\(platform.gameCount)"
+            cell.accessories = [
+                .label(text: countString, options: .init(tintColor: .tertiaryLabel, font: .monospacedDigitSystemFont(ofSize: 13, weight: .regular))),
+                .disclosureIndicator()
+            ]
+
+        case .databaseLoading:
+            var content = cell.defaultContentConfiguration()
+            content.text = Bundle.localizedString(forKey: "discover_building_database")
+            content.textProperties.color = .secondaryLabel
+            cell.contentConfiguration = content
+            cell.accessories = []
+
+        default:
+            break
+        }
+    }
+
+    private static let gameCountFormatter: NumberFormatter = {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        return formatter
+    }()
 
     private func deleteFirmwareItem(_ item: Item) {
         guard coreInfoItem.coreId == "mame", case .firmware(let firmware) = item, let firstItem = firmwareItems.first else {
@@ -225,7 +349,13 @@ extension RetroRomCoreInfoViewController {
         dataSource.apply(snapshot, animatingDifferences: true)
     }
 
-    private func applySnapshot() {
+    private func applySnapshot(reloadData: Bool = false) {
+        basicItems.removeAll()
+        actionItems.removeAll()
+        firmwareItems.removeAll()
+        descItems.removeAll()
+        databaseItems.removeAll()
+
         var sections: [Section] = []
         basicItems.append(.normal(tip: Bundle.localizedString(forKey: "coreinfo_full_name"), value: coreInfoItem.displayName))
 
@@ -257,6 +387,13 @@ extension RetroRomCoreInfoViewController {
         }
 
         sections.append(.basic)
+
+        if interactive {
+            actionItems = buildActionItems()
+            if !actionItems.isEmpty {
+                sections.append(.actions)
+            }
+        }
 
         if coreInfoItem.coreId == "mame" {
             firmwareItems.append(.mameFirmwareTip(core: coreInfoItem))
@@ -304,16 +441,89 @@ extension RetroRomCoreInfoViewController {
             sections.append(.desc)
         }
 
+        if interactive {
+            databaseItems = buildDatabaseItems()
+            if !databaseItems.isEmpty {
+                sections.append(.database)
+            }
+        }
+
         var snapshot = Snapshot()
         snapshot.appendSections(sections)
         snapshot.appendItems(basicItems, toSection: .basic)
+        if !actionItems.isEmpty {
+            snapshot.appendItems(actionItems, toSection: .actions)
+        }
         if firmwareItems.count > 0 {
             snapshot.appendItems(firmwareItems, toSection: .firmware)
         }
         if descItems.count > 0 {
             snapshot.appendItems(descItems, toSection: .desc)
         }
-        dataSource.apply(snapshot, animatingDifferences: false)
+        if !databaseItems.isEmpty {
+            snapshot.appendItems(databaseItems, toSection: .database)
+        }
+        if reloadData {
+            dataSource.applySnapshotUsingReloadData(snapshot)
+        } else {
+            dataSource.apply(snapshot, animatingDifferences: false)
+        }
+    }
+
+    private func buildActionItems() -> [Item] {
+        var items: [Item] = [.action(.coreSettings)]
+        if GameCoreOptionCatalog.resourceURL(coreId: coreInfoItem.coreId) != nil {
+            items.append(.action(.coreOptions))
+        }
+        let isMame = coreInfoItem.coreId == MameImportScreener.mameCoreId
+        if isMame {
+            items.append(.action(.mameHealth))
+#if DEBUG
+            if AppConfig.isDebugToolsEnabled {
+                let ra = RetroArchX.shared()
+                let gameRunning = ra.currentCoreItem != nil && !ra.dummyCoreRunning
+                if !gameRunning {
+                    items.append(.action(.mameExportListXML))
+                }
+            }
+#endif
+        }
+        if isMame || !coreInfoItem.cheatCatalogPlatformIds.isEmpty {
+            items.append(.action(.cheatCatalog))
+        }
+        return items
+    }
+
+    private func buildDatabaseItems() -> [Item] {
+        guard let rdbNames = coreInfoItem.databases, !rdbNames.isEmpty else { return [] }
+        guard OnDemandResourceLoader.shared.rdbReady else {
+            return [.databaseLoading]
+        }
+        let byName = Dictionary(uniqueKeysWithValues: RAGameRDBManager.shared().allPlatforms().map { ($0.rdbName, $0) })
+        let matched = rdbNames.compactMap { byName[$0] }
+        return matched.map { .databasePlatform($0) }
+    }
+
+    private func observeRdbReady() {
+        guard interactive, !(coreInfoItem.databases ?? []).isEmpty else { return }
+        rdbReadyObservation = OnDemandResourceLoader.shared.observe(\.rdbReady, options: [.new]) { [weak self] _, _ in
+            self?.reloadDatabaseSection()
+        }
+    }
+
+    private func reloadDatabaseSection() {
+        guard interactive else { return }
+        let newItems = buildDatabaseItems()
+        databaseItems = newItems
+        var snapshot = dataSource.snapshot()
+        if snapshot.sectionIdentifiers.contains(.database) {
+            snapshot.deleteSections([.database])
+        }
+        if !newItems.isEmpty {
+            snapshot.appendSections([.database])
+            snapshot.appendItems(newItems, toSection: .database)
+        }
+        dataSource.apply(snapshot, animatingDifferences: view.window != nil)
     }
 
     @objc
@@ -393,26 +603,116 @@ extension RetroRomCoreInfoViewController {
     }
 }
 
-// MARK: - MAME health report
+// MARK: - Core Actions & Cheat Catalog
 
 extension RetroRomCoreInfoViewController {
-    private func configureMameHealthButton() {
-        guard coreInfoItem.coreId == MameImportScreener.mameCoreId else { return }
-        let button = UIBarButtonItem(image: UIImage(systemName: "stethoscope"), style: .plain, target: self, action: #selector(mameHealthAction))
-        let cheats = UIBarButtonItem(image: UIImage(systemName: "star.circle"), style: .plain, target: self, action: #selector(mameCheatLibraryAction))
-        navigationItem.rightBarButtonItems = (navigationItem.rightBarButtonItems ?? []) + [button, cheats]
+    private func openCoreSettings() {
+        let session = GameConfigSession(scope: .core, core: coreInfoItem, game: nil)
+        let controller = GameConfigViewController(session: session, applyInputBinding: true, showCloseButton: false)
+        navigationController?.pushViewController(controller, animated: true)
     }
 
-    @objc
-    private func mameCheatLibraryAction() {
-        Vibration.selection.vibrate()
-        MameCheatLibraryViewController.show(from: self)
+    private func openCoreOptions() {
+        let settings = GameConfigSession(scope: .core, core: coreInfoItem, game: nil)
+        do {
+            let options = try settings.makeCoreOptionSession()
+            let controller = GameCoreOptionViewController(session: options, settings: settings)
+            navigationController?.pushViewController(controller, animated: true)
+        } catch {
+            RetroGoLogger.coreOption.error("Failed to load catalog for \(self.coreInfoItem.coreId, privacy: .public): \(String(describing: error))")
+            let alert = UIAlertController(
+                title: Bundle.localizedString(forKey: "coreoption_title"),
+                message: Bundle.localizedString(forKey: "coreoption_load_error"),
+                preferredStyle: .alert
+            )
+            alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "coreoption_ok"), style: .default))
+            present(alert, animated: true)
+        }
     }
 
-    @objc
-    private func mameHealthAction() {
-        Vibration.selection.vibrate()
+    private func openMameHealth() {
         MameHealthReportViewController.show(from: self)
+    }
+
+    private func openCheatCatalog() {
+        if coreInfoItem.coreId == MameImportScreener.mameCoreId {
+            MameCheatLibraryViewController.show(from: self)
+            return
+        }
+        let platformIds = coreInfoItem.cheatCatalogPlatformIds
+        guard !platformIds.isEmpty else { return }
+        ensureCheatCatalogReady { [weak self] in
+            guard let self else { return }
+            let browser = GameCheatCatalogBrowserViewController(platformIds: platformIds, session: nil)
+            self.navigationController?.pushViewController(browser, animated: true)
+        }
+    }
+
+    private func ensureCheatCatalogReady(_ completion: @escaping () -> Void) {
+        let cheat = OnDemandResourceLoader.cheat
+        let loader = OnDemandResourceLoader.shared
+        switch loader.state(for: cheat) {
+        case .ready:
+            loader.openCheatCatalog { [weak self] ready in
+                if ready {
+                    completion()
+                } else {
+                    self?.replaceUnreadableCheatCatalog(cheat, completion: completion)
+                }
+            }
+        case .downloading:
+            return
+        case .outdated:
+            loader.openCheatCatalog { [weak self] ready in
+                if ready {
+                    completion()
+                } else {
+                    self?.replaceUnreadableCheatCatalog(cheat, completion: completion)
+                }
+            }
+        case .notDownloaded:
+            downloadCheatCatalog(cheat, completion: completion)
+        }
+    }
+
+    private func replaceUnreadableCheatCatalog(_ cheat: ODRResource, completion: @escaping () -> Void) {
+        RetroGoLogger.cheat.error("Installed cheat catalog is unreadable, downloading it again")
+        OnDemandResourceLoader.shared.delete(cheat)
+        downloadCheatCatalog(cheat, completion: completion)
+    }
+
+    private func downloadCheatCatalog(_ cheat: ODRResource, completion: @escaping () -> Void) {
+        guard !catalogDownloadInProgress else { return }
+        catalogDownloadInProgress = true
+
+        let title = Bundle.localizedString(forKey: cheat.titleKey)
+        let activity = RetroRomActivityView(mainTitle: title)
+        activity.install()
+        activity.activeMessage(downloadingText(0), title: title)
+        OnDemandResourceLoader.shared.startDownload(cheat, progress: { [weak self, weak activity] progress in
+            activity?.activeMessage(self?.downloadingText(progress) ?? "", title: title)
+        }, completion: { [weak self, weak activity] ok, error in
+            guard let self else { return }
+            self.catalogDownloadInProgress = false
+            if ok {
+                activity?.successMessage(
+                    Bundle.localizedString(forKey: "odr_download_done"),
+                    title: title,
+                    canDismiss: true)
+                OnDemandResourceLoader.shared.openCheatCatalog { ready in
+                    guard ready else { return }
+                    completion()
+                }
+            } else {
+                let message = Bundle.localizedString(forKey: "odr_download_failed")
+                    + (error.map { "\n\($0.localizedDescription)" } ?? "")
+                activity?.errorMessage(message, title: title, canDismiss: true)
+            }
+        })
+    }
+
+    private func downloadingText(_ progress: Double) -> String {
+        String(format: Bundle.localizedString(forKey: "odr_downloading_format"), Int(progress * 100))
     }
 }
 
@@ -420,23 +720,16 @@ extension RetroRomCoreInfoViewController {
 // MARK: - Debug: MAME listxml export
 
 extension RetroRomCoreInfoViewController {
-    private func configureMameListXMLExportButton() {
-        let ra = RetroArchX.shared()
-        let gameRunning = ra.currentCoreItem != nil && !ra.dummyCoreRunning
-        guard coreInfoItem.coreId == "mame", !gameRunning else { return }
-        // Appended after the health report button; the export swaps only this last item.
-        let exportButton = UIBarButtonItem(image: UIImage(systemName: "square.and.arrow.down"), style: .plain, target: self, action: #selector(exportMameListXMLAction))
-        navigationItem.rightBarButtonItems = (navigationItem.rightBarButtonItems ?? []) + [exportButton]
+    private func reconfigureMameExportRow() {
+        var snapshot = dataSource.snapshot()
+        let item = Item.action(.mameExportListXML)
+        guard snapshot.itemIdentifiers.contains(item) else { return }
+        snapshot.reconfigureItems([item])
+        dataSource.apply(snapshot, animatingDifferences: false)
     }
 
-    private func replaceLastRightBarButton(with item: UIBarButtonItem?) {
-        guard let item, var items = navigationItem.rightBarButtonItems, !items.isEmpty else { return }
-        items[items.count - 1] = item
-        navigationItem.rightBarButtonItems = items
-    }
-
-    @objc
     private func exportMameListXMLAction() {
+        guard !isExportingMameListXML else { return }
         let ra = RetroArchX.shared()
         guard ra.currentCoreItem == nil || ra.dummyCoreRunning else {
             showMameListXMLResult(title: "Export unavailable", message: "Close the running game first.")
@@ -448,11 +741,8 @@ extension RetroRomCoreInfoViewController {
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let url = documents.appendingPathComponent("mame-listxml-\(formatter.string(from: Date())).xml")
 
-        let exportButton = navigationItem.rightBarButtonItems?.last
-        exportButton?.isEnabled = false
-        let indicator = UIActivityIndicatorView(style: .medium)
-        indicator.startAnimating()
-        replaceLastRightBarButton(with: UIBarButtonItem(customView: indicator))
+        isExportingMameListXML = true
+        reconfigureMameExportRow()
 
         let coreInfoItem = self.coreInfoItem
         DispatchQueue.global(qos: .userInitiated).async {
@@ -472,8 +762,8 @@ extension RetroRomCoreInfoViewController {
 
             DispatchQueue.main.async { [weak self = self] in
                 guard let self else { return }
-                exportButton?.isEnabled = true
-                self.replaceLastRightBarButton(with: exportButton)
+                self.isExportingMameListXML = false
+                self.reconfigureMameExportRow()
                 let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
                 let message = ok
                     ? "\(url.lastPathComponent)\n\(size), \(String(format: "%.2f", seconds)) s"
@@ -493,9 +783,21 @@ extension RetroRomCoreInfoViewController {
 
 extension RetroRomCoreInfoViewController: UICollectionViewDelegate {
     func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt indexPath: IndexPath) -> Bool {
-        guard case .firmware(let firmware) = dataSource.itemIdentifier(for: indexPath),
-              let missing = mameMissingFiles(for: firmware) else { return false }
-        return !missing.isEmpty
+        guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
+        switch item {
+        case .action(let kind):
+#if DEBUG
+            if kind == .mameExportListXML && isExportingMameListXML { return false }
+#endif
+            return true
+        case .databasePlatform:
+            return true
+        case .firmware(let firmware):
+            guard let missing = mameMissingFiles(for: firmware) else { return false }
+            return !missing.isEmpty
+        default:
+            return false
+        }
     }
 
     func collectionView(_ collectionView: UICollectionView, shouldHighlightItemAt indexPath: IndexPath) -> Bool {
@@ -504,14 +806,40 @@ extension RetroRomCoreInfoViewController: UICollectionViewDelegate {
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
-        guard case .firmware(let firmware) = dataSource.itemIdentifier(for: indexPath),
-              let missing = mameMissingFiles(for: firmware), !missing.isEmpty else { return }
-        let message = String(format: Bundle.localizedString(forKey: "coreinfo_mame_bios_missing_message"),
-                             firmware.name, missing.count, missing.joined(separator: "\n"))
-        let alert = UIAlertController(title: Bundle.localizedString(forKey: "coreinfo_mame_bios_incomplete"),
-                                      message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "ok"), style: .default))
-        present(alert, animated: true)
+        guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
+        switch item {
+        case .action(let kind):
+            Vibration.selection.vibrate()
+            switch kind {
+            case .coreSettings:
+                openCoreSettings()
+            case .coreOptions:
+                openCoreOptions()
+            case .mameHealth:
+                openMameHealth()
+#if DEBUG
+            case .mameExportListXML:
+                exportMameListXMLAction()
+#endif
+            case .cheatCatalog:
+                openCheatCatalog()
+            }
+        case .databasePlatform(let platform):
+            Vibration.selection.vibrate()
+            let controller = DiscoverGameListViewController(platform: platform)
+            navigationController?.pushViewController(controller, animated: true)
+        case .firmware(let firmware):
+            guard let missing = mameMissingFiles(for: firmware), !missing.isEmpty else { return }
+            Vibration.selection.vibrate()
+            let message = String(format: Bundle.localizedString(forKey: "coreinfo_mame_bios_missing_message"),
+                                 firmware.name, missing.count, missing.joined(separator: "\n"))
+            let alert = UIAlertController(title: Bundle.localizedString(forKey: "coreinfo_mame_bios_incomplete"),
+                                          message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "ok"), style: .default))
+            present(alert, animated: true)
+        default:
+            break
+        }
     }
 }
 
@@ -618,7 +946,17 @@ extension RetroRomCoreInfoViewController: UIDocumentPickerDelegate {
 
 extension RetroRomCoreInfoViewController {
     enum Section: Hashable {
-        case basic, firmware, desc
+        case basic, actions, firmware, desc, database
+    }
+
+    enum CoreActionKind: Hashable {
+        case coreSettings
+        case coreOptions
+        case mameHealth
+#if DEBUG
+        case mameExportListXML
+#endif
+        case cheatCatalog
     }
 
     struct License: Hashable, Equatable {
@@ -643,10 +981,13 @@ extension RetroRomCoreInfoViewController {
         /// belongs to.
         case extensions(tip: String, list: [String], platformKey: IconRender.PlatformIconKey?)
         case runCore(tip: String, value: String, action: (() -> Void)?)
+        case action(CoreActionKind)
         case firmware(data: EmuCoreFirmware)
         case mameFirmwareTip(core: EmuCoreInfoItem)
         case license(tip: String, licenses: [License])
         case link(tip: String, url: String)
+        case databasePlatform(RAPlatformItem)
+        case databaseLoading
 
         // MARK: - Hashable
         func hash(into hasher: inout Hasher) {
@@ -664,6 +1005,9 @@ extension RetroRomCoreInfoViewController {
                     hasher.combine("run_core")
                     hasher.combine(tip)
                     hasher.combine(value)
+                case .action(let kind):
+                    hasher.combine("action")
+                    hasher.combine(kind)
                 case .firmware(let data):
                     hasher.combine("firmware")
                     hasher.combine(data)
@@ -678,6 +1022,11 @@ extension RetroRomCoreInfoViewController {
                     hasher.combine("link")
                     hasher.combine(tip)
                     hasher.combine(url)
+                case .databasePlatform(let platform):
+                    hasher.combine("database_platform")
+                    hasher.combine(platform.platformId)
+                case .databaseLoading:
+                    hasher.combine("database_loading")
             }
         }
 
@@ -689,6 +1038,8 @@ extension RetroRomCoreInfoViewController {
                     return lt == rt && ll == rl && lk == rk
                 case (.runCore(let lt, let lv, _), .runCore(let rt, let rv, _)):
                     return lt == rt && lv == rv
+                case (.action(let lk), .action(let rk)):
+                    return lk == rk
                 case (.firmware(let ld), .firmware(let rd)):
                     return ld == rd
                 case (.mameFirmwareTip(let lc), .mameFirmwareTip(let rc)):
@@ -697,6 +1048,10 @@ extension RetroRomCoreInfoViewController {
                     return lt == rt && ll == rl
                 case (.link(let lt, let lu), .link(let rt, let ru)):
                     return lt == rt && lu == ru
+                case (.databasePlatform(let lp), .databasePlatform(let rp)):
+                    return lp.platformId == rp.platformId
+                case (.databaseLoading, .databaseLoading):
+                    return true
                 default: return false
             }
         }

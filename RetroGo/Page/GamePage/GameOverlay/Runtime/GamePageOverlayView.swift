@@ -172,3 +172,60 @@ extension GamePageOverlayView {
         }
     }
 }
+
+#if DEBUG
+extension GamePageOverlayView {
+    /// Computes the bounding rect in `self`'s coordinate space covering all currently
+    /// visible on-screen controls, expanded by `padding` and clamped to `bounds`.
+    /// Traverses the node hierarchy explicitly so hidden subtrees (e.g. hidden buttons
+    /// inside `overlayCollapseSupportNode` or inactive d-pad/stick nodes) are excluded.
+    func debugControlsCaptureFrame(padding: CGFloat = 16) -> CGRect {
+        guard let scene = overlayScene else { return bounds }
+
+        var unionSceneRect = CGRect.null
+
+        func collectVisibleRects(under container: SKNode) {
+            for node in container.children {
+                guard !node.isHidden, node.alpha > 0.01 else { continue }
+
+                let localFrame = node.frame
+                if !localFrame.isNull, localFrame.width > 0, localFrame.height > 0 {
+                    let corners = [
+                        CGPoint(x: localFrame.minX, y: localFrame.minY),
+                        CGPoint(x: localFrame.maxX, y: localFrame.minY),
+                        CGPoint(x: localFrame.minX, y: localFrame.maxY),
+                        CGPoint(x: localFrame.maxX, y: localFrame.maxY)
+                    ].map { scene.convert($0, from: container) }
+
+                    let minX = corners.map(\.x).min() ?? 0
+                    let maxX = corners.map(\.x).max() ?? 0
+                    let minY = corners.map(\.y).min() ?? 0
+                    let maxY = corners.map(\.y).max() ?? 0
+                    let sceneRect = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
+                    if sceneRect.width > 0, sceneRect.height > 0 {
+                        unionSceneRect = unionSceneRect.isNull ? sceneRect : unionSceneRect.union(sceneRect)
+                    }
+                }
+
+                if !node.children.isEmpty {
+                    collectVisibleRects(under: node)
+                }
+            }
+        }
+
+        collectVisibleRects(under: scene)
+        guard !unionSceneRect.isNull else { return bounds }
+
+        let topLeft = convert(CGPoint(x: unionSceneRect.minX, y: unionSceneRect.maxY), from: scene)
+        let bottomRight = convert(CGPoint(x: unionSceneRect.maxX, y: unionSceneRect.minY), from: scene)
+        let viewRect = CGRect(
+            x: min(topLeft.x, bottomRight.x),
+            y: min(topLeft.y, bottomRight.y),
+            width: abs(bottomRight.x - topLeft.x),
+            height: abs(bottomRight.y - topLeft.y)
+        )
+        let padded = viewRect.insetBy(dx: -padding, dy: -padding).intersection(bounds)
+        return padded.isNull || padded.isEmpty ? bounds : padded
+    }
+}
+#endif

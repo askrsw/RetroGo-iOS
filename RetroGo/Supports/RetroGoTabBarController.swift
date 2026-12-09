@@ -88,7 +88,7 @@ private final class RetroGoNavigationController: UINavigationController {
 ///
 /// Hosts three tabs:
 /// - **Library** — `HomePageViewController` (the ROM file browser)
-/// - **Discover** — `DiscoverPlatformViewController` (game database)
+/// - **Features** — `RetroGoFeaturesViewController` (systems and cores)
 /// - **Settings** — `AppSettingViewController` (app preferences)
 ///
 /// Each tab is wrapped in its own `UINavigationController` so push
@@ -142,7 +142,7 @@ private extension RetroGoTabBarController {
     /// observes `.languageChanged` independently.
     @objc
     func languageChanged() {
-        let keys = ["tab_library", "tab_discover", "tab_settings"]
+        let keys = ["tab_library", "tab_features", "tab_settings"]
         zip(viewControllers ?? [], keys).forEach { vc, key in
             vc.tabBarItem.title = Bundle.localizedString(forKey: key)
         }
@@ -223,10 +223,10 @@ private extension RetroGoTabBarController {
                 selectedImage: UIImage(systemName: "books.vertical.fill")
             ),
             makeNav(
-                root:          DiscoverPlatformViewController(),
-                title:         Bundle.localizedString(forKey: "tab_discover"),
-                image:         UIImage(systemName: "safari"),
-                selectedImage: UIImage(systemName: "safari.fill")
+                root:          RetroGoFeaturesViewController(),
+                title:         Bundle.localizedString(forKey: "tab_features"),
+                image:         UIImage(systemName: "sparkles.rectangle.stack"),
+                selectedImage: UIImage(systemName: "sparkles.rectangle.stack.fill")
             ),
             makeNav(
                 root:          AppSettingViewController(),

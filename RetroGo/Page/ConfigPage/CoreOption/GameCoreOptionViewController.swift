@@ -32,7 +32,7 @@ final class GameCoreOptionViewController: UITableViewController {
 
     private let session: GameCoreOptionSession
     private let settings: GameConfigSession
-    private let titleEntries: [GameConfigEntry]
+    private var titleEntries: [GameConfigEntry]
 
     /// Groups start expanded; only the ones the user collapsed are tracked, so a
     /// group revealed later by `visibleWhen` also starts expanded.
@@ -69,13 +69,24 @@ final class GameCoreOptionViewController: UITableViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
         view.backgroundColor = .systemBackground
-        navigationItem.title = Bundle.localizedString(forKey: "coreoption_title")
+        let title = Bundle.localizedString(forKey: "coreoption_title")
+        navigationItem.title = title
+        if let iconKey = settings.core?.coreIcon {
+            let icon = IconRender.shared.platformIcon(key: iconKey, size: CGSize(width: 22, height: 22))
+            navigationItem.titleView = Self.makeIconTitleView(title, icon: icon)
+        }
         navigationItem.largeTitleDisplayMode = .never
-        navigationItem.rightBarButtonItem = UIBarButtonItem(title: resetTitle, style: .plain, target: self, action: #selector(resetOptions))
+        let resetItem = UIBarButtonItem(image: UIImage(systemName: "arrow.clockwise"), style: .plain, target: self, action: #selector(resetOptions))
+        resetItem.accessibilityLabel = resetTitle
+        navigationItem.rightBarButtonItem = resetItem
 
         session.onSaveError = { [weak self] error in
             RetroGoLogger.coreOption.error("Failed to save core options: \(String(describing: error))")
@@ -106,6 +117,19 @@ final class GameCoreOptionViewController: UITableViewController {
 
         configDataSource()
         reload()
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+    }
+
+    @objc private func languageChanged() {
+        let title = Bundle.localizedString(forKey: "coreoption_title")
+        navigationItem.title = title
+        if let iconKey = settings.core?.coreIcon {
+            let icon = IconRender.shared.platformIcon(key: iconKey, size: CGSize(width: 22, height: 22))
+            navigationItem.titleView = Self.makeIconTitleView(title, icon: icon)
+        }
+        navigationItem.rightBarButtonItem?.accessibilityLabel = resetTitle
+        titleEntries = settings.makeTitleConfigEntries()
+        reload(reloadData: true)
     }
 
     override func tableView(_ tableView: UITableView, viewForFooterInSection section: Int) -> UIView? {
@@ -130,7 +154,8 @@ final class GameCoreOptionViewController: UITableViewController {
             guard let option = option(key), !option.isSwitch else { return }
             // A pushed list keeps every value list identical, however long it is, and
             // avoids the popover anchoring oddly for rows near the top of the screen.
-            let picker = GameCoreOptionValueListViewController(option: option, session: session, core: settings.core, resetTitle: resetTitle) { [weak self] in
+            let resetKey = settings.scope == .game ? "coreoption_follow_core" : "coreoption_reset"
+            let picker = GameCoreOptionValueListViewController(option: option, session: session, core: settings.core, resetTitleKey: resetKey) { [weak self] in
                 self?.reload()
             }
             navigationController?.pushViewController(picker, animated: true)
@@ -173,8 +198,10 @@ extension GameCoreOptionViewController {
             if case .option(let key) = row, let option = self.option(key) {
                 let cell = table.dequeueReusableCell(withIdentifier: "value", for: index) as! GameCoreOptionValueCell
                 cell.configure(option: option, valueTitle: self.selectedTitle(option), session: self.session, inheritedTitle: self.inheritedTitle) { [weak self] in
+                    guard let self else { return }
+                    self.navigationItem.rightBarButtonItem?.isEnabled = self.session.hasOverrides
                     // Switches may change which dependent options are visible.
-                    if self?.hasDependents(option) == true { self?.reload() }
+                    if self.hasDependents(option) { self.reload() }
                 }
                 return cell
             }
@@ -220,7 +247,8 @@ extension GameCoreOptionViewController {
         optionsByKey.values.contains { $0.visibleWhen.contains { $0[option.key] != nil } }
     }
 
-    private func reload(completion: (() -> Void)? = nil) {
+    private func reload(reloadData: Bool = false, completion: (() -> Void)? = nil) {
+        navigationItem.rightBarButtonItem?.isEnabled = session.hasOverrides
         guard !applyingSnapshot else { return }
 
         applyingSnapshot = true
@@ -234,14 +262,19 @@ extension GameCoreOptionViewController {
                 snapshot.appendItems(group.options.map { .option($0.key) }, toSection: index + 1)
             }
         }
-        let oldItems = Set(dataSource.snapshot().itemIdentifiers)
-        snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { oldItems.contains($0) })
-        dataSource.apply(snapshot, animatingDifferences: false) { [weak self] in
+        let finish: () -> Void = { [weak self] in
             guard let self else { return }
             applyingSnapshot = false
             tableView.layoutIfNeeded()
             completion?()
             updatePinnedGroup()
+        }
+        if reloadData {
+            dataSource.applySnapshotUsingReloadData(snapshot, completion: finish)
+        } else {
+            let oldItems = Set(dataSource.snapshot().itemIdentifiers)
+            snapshot.reconfigureItems(snapshot.itemIdentifiers.filter { oldItems.contains($0) })
+            dataSource.apply(snapshot, animatingDifferences: false, completion: finish)
         }
     }
 
@@ -291,10 +324,12 @@ extension GameCoreOptionViewController {
 
     @objc
     private func resetOptions() {
+        Vibration.selection.vibrate()
         let message = Bundle.localizedString(forKey: settings.scope == .game ? "coreoption_follow_core_message" : "coreoption_reset_message")
         let alert = UIAlertController(title: resetTitle, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "coreoption_cancel"), style: .cancel))
         alert.addAction(UIAlertAction(title: resetTitle, style: .destructive) { [weak self] _ in
+            Vibration.selection.vibrate()
             guard let self else { return }
             session.resetAll()
             reload()

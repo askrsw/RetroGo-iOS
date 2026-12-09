@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
+    <p-section id="version-1.17.0" bottompadding="10" toppadding="5">
+        <p-title level="3" underline="false">Version 1.17.0</p-title>
+        <p-paragraph fontsize="13">
+            Released on <i>December 8, 2026</i>.
+        </p-paragraph>
+        <p-list id="v1.17.0" style="number">
+            <p-item>Introduced the new <b>Features</b> tab with <b>Tips &amp; Tricks</b>: browse animated featured cards and a categorized catalog of 14 illustrated guides with real in-app screenshots—covering Custom Touch Layouts, Cheat Templates, Retro Shaders, Folder Tree Library, MAME ROM Assembly, Controller Mapping, Timed Macros, LAN Netplay, and more.</p-item>
+            <p-item>Added <b>Global Game Settings</b> under Settings → Global Game Settings to configure default video drivers, shaders, audio, fast-forward, and touch options across all cores and games—completing the Global → Core → Game three-tier cascade with one-tap reset for custom overrides.</p-item>
+            <p-item><b>Button macros can now display names on screen</b>: toggle Show Icon in the macro editor to switch freely between compact icons and readable macro titles on your on-screen overlay.</p-item>
+            <p-item>Polished navigation bar icons and layout details across Core Options, Core Info, Arcade Library Health, and control layout screens for a more cohesive look.</p-item>
+        </p-list>
+    </p-section>
     <p-section id="version-1.16.0" bottompadding="10" toppadding="5">
         <p-title level="3" underline="false">Version 1.16.0</p-title>
         <p-paragraph fontsize="13">

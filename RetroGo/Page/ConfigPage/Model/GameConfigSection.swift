@@ -48,7 +48,12 @@ extension GameConfigSection {
                 return String(format: formatter, game.itemName)
             }
         case .restartRequired:
-            return Bundle.localizedString(forKey: "configpage_restart_required_section_footer")
+            let restartFooter = Bundle.localizedString(forKey: "configpage_restart_required_section_footer")
+            if session.scope == .global {
+                let globalFooter = Bundle.localizedString(forKey: "configpage_global_setting_footer")
+                return "\(globalFooter)\n\n\(restartFooter)"
+            }
+            return restartFooter
         case .disc:
             return Bundle.localizedString(forKey: "configpage_disc_section_footer")
         default:

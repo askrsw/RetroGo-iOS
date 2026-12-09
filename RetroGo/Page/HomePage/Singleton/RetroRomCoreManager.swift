@@ -37,6 +37,10 @@ final class RetroRomCoreManager {
     private(set) lazy var cores: [String: EmuCoreInfoItem] = Dictionary(uniqueKeysWithValues: allCores.map { ($0.coreId, $0) })
     private(set) lazy var systems: [String: [EmuCoreInfoItem]] = Dictionary(grouping: allCores, by: { $0.systemID ?? "none" })
 
+    var runnableDatabaseNames: Set<String> {
+        Set(allCores.flatMap { $0.databases ?? [] })
+    }
+
     // File extensions unique to each core
     private(set) lazy var coreUnqueExtensions: [String: Set<String>] = { [unowned self] in
         var result: [String: Set<String>] = [:]

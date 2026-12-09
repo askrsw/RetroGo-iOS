@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_shader_lcd.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

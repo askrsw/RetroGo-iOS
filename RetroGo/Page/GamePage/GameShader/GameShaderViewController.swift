@@ -113,6 +113,10 @@ final class GameShaderViewController: UITableViewController, UIDocumentPickerDel
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         title = folder?.title ?? shaderText("title")
@@ -124,6 +128,16 @@ final class GameShaderViewController: UITableViewController, UIDocumentPickerDel
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: shaderText("save"), style: .done, target: self, action: #selector(save))
         if modal, folder == nil {
             navigationItem.leftBarButtonItem = UIBarButtonItem(title: shaderText("cancel"), style: .plain, target: self, action: #selector(cancel))
+        }
+        NotificationCenter.default.addObserver(self, selector: #selector(languageChanged), name: .languageChanged, object: nil)
+        reload()
+    }
+
+    @objc private func languageChanged() {
+        title = folder?.title ?? shaderText("title")
+        navigationItem.rightBarButtonItem?.title = shaderText("save")
+        if modal, folder == nil {
+            navigationItem.leftBarButtonItem?.title = shaderText("cancel")
         }
         reload()
     }

@@ -103,7 +103,7 @@ final class DiscoverPlatformCell: UITableViewCell {
     //
     // Some rdb names have no "Manufacturer - Platform" format (e.g. "DOS", "MAME"),
     // so manufacturer parses as empty. Provide display values for known cases.
-    private static let manufacturerFallback: [String: String] = [
+    static let manufacturerFallback: [String: String] = [
         "DOS":  "Microsoft",
         "MAME": "Arcade",
     ]

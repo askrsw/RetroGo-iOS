@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_mame_romset_manager_detail_zh.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

@@ -34,18 +34,20 @@ import os
 /// required while a game only needs its own region's, so having any of them counts
 /// as ready. MAME checks its sets in MameLaunchCheck instead.
 enum CoreBiosLaunchCheck {
+    static func readiness(for core: EmuCoreInfoItem) -> Bool? {
+        guard core.coreId != MameImportScreener.mameCoreId else { return nil }
+        let required = (core.firmwares ?? []).filter { !$0.optional }
+        return required.isEmpty ? nil : required.contains(where: \.fileExists)
+    }
+
     /// Call on the main thread; `launch` runs on the main thread.
     static func run(core: EmuCoreInfoItem, launch: @escaping () -> Void) {
         dispatchPrecondition(condition: .onQueue(.main))
-        guard core.coreId != MameImportScreener.mameCoreId else {
+        guard readiness(for: core) == false else {
             launch()
             return
         }
         let required = (core.firmwares ?? []).filter { !$0.optional }
-        guard !required.isEmpty, !required.contains(where: \.fileExists) else {
-            launch()
-            return
-        }
 
         RetroGoLogger.game.notice("Launch check: \(core.coreId, privacy: .public) has none of its \(required.count, privacy: .public) required BIOS files")
         let files = required.map { firmware -> String in

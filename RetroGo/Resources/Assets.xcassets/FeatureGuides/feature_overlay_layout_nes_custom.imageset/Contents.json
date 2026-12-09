@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_overlay_layout_nes_custom.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

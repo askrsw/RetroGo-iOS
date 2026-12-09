@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_macro_overlay_icon.png",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
