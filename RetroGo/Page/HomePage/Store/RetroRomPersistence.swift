@@ -323,6 +323,65 @@ final class RetroRomPersistence {
         }
     }
 
+    func getRecentFileItems() -> [RetroRomFileItem] {
+        do {
+            let db = Self.sqlite
+            let query = Self.romTagInfoView
+                .where(Self.lastPlayAt != nil)
+                .order(Self.lastPlayAt.desc)
+            var items: [RetroRomFileItem] = []
+            for row in try db.prepare(query) {
+                let item = RetroRomFileItem(
+                    key: row[Self.key],
+                    rawName: row[Self.rawName],
+                    showName: row[Self.showName],
+                    parent: row[Self.parent],
+                    createAt: row[Self.createAt],
+                    updateAt: row[Self.updateAt],
+                    preferCore: row[Self.preferCore],
+                    preferIcon: row[Self.preferIcon],
+                    fileSize: row[Self.fileSize],
+                    sha256: row[Self.sha256],
+                    crc32: row[Self.crc32],
+                    lastPlayAt: row[Self.lastPlayAt],
+                    playTime: row[Self.playTime],
+                    tagIdArray: parseTagIds(row[Self.tagIdsText]),
+                    fileGroupType: row[Self.fileGroupType]
+                )
+                items.append(item)
+            }
+            return items
+        } catch {
+        #if DEBUG
+            let errMsg = "\(error)"
+            fatalError(errMsg)
+        #else
+            return []
+        #endif
+        }
+    }
+
+    func hasRecentFileItems() -> Bool {
+        do {
+            let db = Self.sqlite
+            let query = Self.romGameTable
+                .select(Self.key)
+                .where(Self.lastPlayAt != nil)
+                .limit(1)
+            for _ in try db.prepare(query) {
+                return true
+            }
+            return false
+        } catch {
+        #if DEBUG
+            let errMsg = "\(error)"
+            fatalError(errMsg)
+        #else
+            return false
+        #endif
+        }
+    }
+
     func getGameFileSubItems(key: String) -> [RetroRomFileSubItem]? {
         do {
             let db = Self.sqlite
@@ -601,6 +660,42 @@ final class RetroRomPersistence {
         #endif
         }
     }
+
+    func clearLastPlayAt(key: String) -> Bool {
+        do {
+            let db = Self.sqlite
+            let alice = Self.romGameTable.filter(Self.key == key)
+            let update = alice.update(
+                Self.lastPlayAt <- nil
+            )
+            try db.run(update)
+            return true
+        } catch {
+        #if DEBUG
+            let errMsg = "\(error)"
+            fatalError(errMsg)
+        #else
+            return false
+        #endif
+        }
+    }
+
+    #if DEBUG
+    func getAllRomFileKeys() -> [String] {
+        do {
+            let db = Self.sqlite
+            let query = Self.romGameTable.select(Self.key)
+            var keys: [String] = []
+            for row in try db.prepare(query) {
+                keys.append(row[Self.key])
+            }
+            return keys
+        } catch {
+            let errMsg = "\(error)"
+            fatalError(errMsg)
+        }
+    }
+    #endif
 
     func updatePlayTime(key: String, seconds: Int) -> Bool {
         do {

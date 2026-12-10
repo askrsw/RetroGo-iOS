@@ -51,4 +51,7 @@ extension NSNotification.Name {
     /// Posted whenever the current game's cheat list changes (toggle/add/edit/
     /// delete/reorder/apply), so the toolbar can refresh its "cheat active" badge.
     static let gameCheatStateChanged = NSNotification.Name(rawValue: "notif_gameCheatStateChanged")
+    /// Posted with the `RetroRomFileItem` (`object`) whenever a game's `lastPlayAt`
+    /// is updated or cleared, so the Recents tab stays in sync.
+    static let fileLastPlayAtChanged = NSNotification.Name(rawValue: "notif_fileLastPlayAtChanged")
 }

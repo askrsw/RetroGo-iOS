@@ -17,7 +17,18 @@
 "mame_mj_bet" = "押分";
 "mame_mj_start" = "开始";
 
+"tab_recents"  = "最近";
 "tab_library"  = "游戏库";
+"recents_section_today"        = "今天";
+"recents_section_yesterday"    = "昨天";
+"recents_section_last_7_days"  = "最近 7 天";
+"recents_section_last_30_days" = "最近 30 天";
+"recents_section_earlier"      = "更早";
+"recents_empty_title"          = "暂无最近游玩的游戏";
+"recents_empty_subtitle"       = "在游戏库中开始游玩后，游戏会显示在这里";
+"recents_empty_go_library"     = "前往游戏库";
+"recents_show_in_library"      = "在游戏库中显示";
+"recents_remove_from_recents"  = "从最近中移除";
 "tab_features" = "功能";
 "tab_settings" = "设置";
 

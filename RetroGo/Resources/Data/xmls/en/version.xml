@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
+    <p-section id="version-1.18.0" bottompadding="10" toppadding="5">
+        <p-title level="3" underline="false">Version 1.18.0</p-title>
+        <p-paragraph fontsize="13">
+            Released on <i>December 10, 2026</i>.
+        </p-paragraph>
+        <p-list id="v1.18.0" style="number">
+            <p-item>Added the new <b>Recents</b> tab: automatically groups your recently played games into Today, Yesterday, Previous 7 Days, Previous 30 Days, and Earlier. Shares the Icon and List view setting with Library, scrolls smoothly back to the top when you tap the tab again, and opens by default when you have play history for quick resume.</p-item>
+            <p-item>Added <b>Show in Library</b> and <b>Remove from Recents</b> to the context menu: jump straight to a game's folder in your Library, or clear it from Recents without deleting the ROM file or saves.</p-item>
+        </p-list>
+    </p-section>
     <p-section id="version-1.17.0" bottompadding="10" toppadding="5">
         <p-title level="3" underline="false">Version 1.17.0</p-title>
         <p-paragraph fontsize="13">
