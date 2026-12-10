@@ -74,6 +74,21 @@ final class RetroRomFileManager {
         }
     }
 
+    func recentFileItems() -> [RetroRomFileItem] {
+        let fetched = RetroRomPersistence.shared.getRecentFileItems()
+        return fetched.map { item in
+            if let cached = fileItemCache[item.key] {
+                return cached
+            }
+            fileItemCache[item.key] = item
+            return item
+        }
+    }
+
+    func hasRecentFileItems() -> Bool {
+        RetroRomPersistence.shared.hasRecentFileItems()
+    }
+
     func fileTag(id: Int) -> RetroRomFileTag? {
         if id == 0 {
             return .untaged

@@ -303,8 +303,36 @@ final class RetroRomFileItem: RetroRomBaseItem {
         if RetroRomPersistence.shared.updateLastPlayAt(key: key, date: now) {
             lastPlayAt = now
             pulseText = !pulseText
+            NotificationCenter.default.post(name: .fileLastPlayAtChanged, object: self)
         }
     }
+
+    @discardableResult
+    func clearLastPlayAt() -> Bool {
+        guard RetroRomPersistence.shared.clearLastPlayAt(key: key) else {
+            return false
+        }
+        lastPlayAt = nil
+        pulseText = !pulseText
+        NotificationCenter.default.post(name: .fileLastPlayAtChanged, object: self)
+        return true
+    }
+
+    #if DEBUG
+    @discardableResult
+    func debugSetLastPlayAt(_ date: Date?) -> Bool {
+        let ok: Bool
+        if let date {
+            ok = RetroRomPersistence.shared.updateLastPlayAt(key: key, date: date)
+        } else {
+            ok = RetroRomPersistence.shared.clearLastPlayAt(key: key)
+        }
+        guard ok else { return false }
+        lastPlayAt = date
+        pulseText = !pulseText
+        return true
+    }
+    #endif
 
     func updatePlayTime(seconds: Int) {
         if RetroRomPersistence.shared.updatePlayTime(key: key, seconds: playTime + seconds) {

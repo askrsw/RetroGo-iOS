@@ -121,6 +121,7 @@ final class RetroGoTabBarController: UITabBarController {
 
         buildTabs()
         configureAppearance()
+        selectedIndex = RetroRomFileManager.shared.hasRecentFileItems() ? 0 : 1
     }
 
     /// Covers every way the window can change width: rotation, iPad window
@@ -142,7 +143,7 @@ private extension RetroGoTabBarController {
     /// observes `.languageChanged` independently.
     @objc
     func languageChanged() {
-        let keys = ["tab_library", "tab_features", "tab_settings"]
+        let keys = ["tab_recents", "tab_library", "tab_features", "tab_settings"]
         zip(viewControllers ?? [], keys).forEach { vc, key in
             vc.tabBarItem.title = Bundle.localizedString(forKey: key)
         }
@@ -217,6 +218,12 @@ private extension RetroGoTabBarController {
     func buildTabs() {
         viewControllers = [
             makeNav(
+                root:          RetroRomRecentsViewController(),
+                title:         Bundle.localizedString(forKey: "tab_recents"),
+                image:         UIImage(systemName: "clock"),
+                selectedImage: UIImage(systemName: "clock.fill")
+            ),
+            makeNav(
                 root:          RetroRomFolderHostViewController(),
                 title:         Bundle.localizedString(forKey: "tab_library"),
                 image:         UIImage(systemName: "books.vertical"),
@@ -250,9 +257,72 @@ private extension RetroGoTabBarController {
     }
 }
 
+// MARK: - Cross-tab navigation
+
+extension RetroGoTabBarController {
+
+    func selectLibraryTab() {
+        selectedIndex = 1
+    }
+
+    /// Switches to the Library tab and navigates to the folder containing `file`.
+    func revealFileInLibrary(_ file: RetroRomFileItem) {
+        selectedIndex = 1
+        if RetroRomFolderPageState.shared.organizeMode != .byFolder {
+            RetroRomFolderPageState.shared.organizeMode = .byFolder
+        }
+        guard let viewControllers, viewControllers.count > 1,
+              let nav = viewControllers[1] as? UINavigationController else { return }
+
+        // Build ancestor folder chain from root down to `file.parent`.
+        var chain: [String] = []
+        var cursor: String? = file.parent
+        var visited = Set<String>()
+        while let key = cursor, !visited.contains(key) {
+            visited.insert(key)
+            chain.append(key)
+            if key == "root" {
+                break
+            }
+            cursor = RetroRomFileManager.shared.folderItem(key: key)?.parent
+        }
+        if chain.last != "root" {
+            chain.append("root")
+        }
+        let orderedKeys = chain.reversed()
+
+        let rootVC = (nav.viewControllers.first as? RetroRomFolderHostViewController) ?? RetroRomFolderHostViewController(folderKey: "root")
+        var stack: [UIViewController] = [rootVC]
+        for key in orderedKeys where key != "root" {
+            stack.append(RetroRomFolderHostViewController(folderKey: key))
+        }
+        nav.setViewControllers(stack, animated: false)
+    }
+}
+
 // MARK: - UITabBarControllerDelegate
 
 extension RetroGoTabBarController: UITabBarControllerDelegate {
+
+    func tabBarController(
+        _ tabBarController: UITabBarController,
+        shouldSelect viewController: UIViewController
+    ) -> Bool {
+        // Re-tapping the already-selected tab:
+        // - If the tab's nav stack has pushed children (e.g. Library subfolder),
+        //   let UIKit handle its default pop-to-root behavior.
+        // - If already at the root of the Recents tab, smoothly scroll to top.
+        if viewController === selectedViewController,
+           let nav = viewController as? UINavigationController,
+           nav.viewControllers.count == 1,
+           let recentsVC = nav.viewControllers.first as? RetroRomRecentsViewController {
+            if recentsVC.scrollToTop(animated: true) {
+                Vibration.selection.vibrate()
+            }
+            return false
+        }
+        return true
+    }
 
     /// Fires only when the user taps a *different* tab — UIKit suppresses
     /// the callback when re-tapping the already-selected tab and when the

@@ -151,6 +151,7 @@
 		AB8FDDD72FC31D9A008607E0 /* RetroRomFolderHostViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8FDDD62FC31D9A008607E0 /* RetroRomFolderHostViewController.swift */; };
 		AB8FDDDB2FC369CB008607E0 /* RetroRomFolderSubview.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8FDDDA2FC369CB008607E0 /* RetroRomFolderSubview.swift */; };
 		AB8FDDE02FC38C9E008607E0 /* RetroRomFolderPageState.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8FDDDF2FC38C9E008607E0 /* RetroRomFolderPageState.swift */; };
+		AB8FDE022FC31D9A008607E0 /* RetroRomRecentsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB8FDE012FC31D9A008607E0 /* RetroRomRecentsViewController.swift */; };
 		AB90A1F12F3DE2520078C74E /* RetroRomCoreSelectViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB90A1F02F3DE24B0078C74E /* RetroRomCoreSelectViewController.swift */; };
 		AB92D8752F97A452001BE44F /* DebugDataLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB92D8742F97A452001BE44F /* DebugDataLink.swift */; };
 		AB94AAC22FBD8FEF0046B830 /* DiscoverGameListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB94AABF2FBD8FEF0046B830 /* DiscoverGameListViewController.swift */; };
@@ -453,6 +454,7 @@
 		AB8FDDD62FC31D9A008607E0 /* RetroRomFolderHostViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomFolderHostViewController.swift; sourceTree = "<group>"; };
 		AB8FDDDA2FC369CB008607E0 /* RetroRomFolderSubview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomFolderSubview.swift; sourceTree = "<group>"; };
 		AB8FDDDF2FC38C9E008607E0 /* RetroRomFolderPageState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomFolderPageState.swift; sourceTree = "<group>"; };
+		AB8FDE012FC31D9A008607E0 /* RetroRomRecentsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomRecentsViewController.swift; sourceTree = "<group>"; };
 		AB90A1F02F3DE24B0078C74E /* RetroRomCoreSelectViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomCoreSelectViewController.swift; sourceTree = "<group>"; };
 		AB92D8742F97A452001BE44F /* DebugDataLink.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugDataLink.swift; sourceTree = "<group>"; };
 		AB94AABF2FBD8FEF0046B830 /* DiscoverGameListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverGameListViewController.swift; sourceTree = "<group>"; };
@@ -792,6 +794,7 @@
 				AB7C3A712F8042A6004C872A /* Store */,
 				ABDAD2A42F3BBAE6004100A9 /* SystemDocumentBrowser.swift */,
 				AB8FDDD62FC31D9A008607E0 /* RetroRomFolderHostViewController.swift */,
+				AB8FDE012FC31D9A008607E0 /* RetroRomRecentsViewController.swift */,
 			);
 			path = HomePage;
 			sourceTree = "<group>";
@@ -1646,6 +1649,7 @@
 				AB3D70442F7D57760008A6AA /* GameOverlayActionButton.swift in Sources */,
 				AB94AACC2FBDAF350046B830 /* GameCoverService.swift in Sources */,
 				AB8FDDD72FC31D9A008607E0 /* RetroRomFolderHostViewController.swift in Sources */,
+				AB8FDE022FC31D9A008607E0 /* RetroRomRecentsViewController.swift in Sources */,
 				AB55BC682F3B80C500569A84 /* NotificationNames.swift in Sources */,
 				ABB6F6E82FC0C58D00A13412 /* AppWelcomeViewController.swift in Sources */,
 				AB69E2FE2F4EB4D800C532EE /* RetroRomEmptyTipView.swift in Sources */,

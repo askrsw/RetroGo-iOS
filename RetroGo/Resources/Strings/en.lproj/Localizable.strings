@@ -17,7 +17,18 @@
 "mame_mj_bet" = "Bet";
 "mame_mj_start" = "Start";
 
+"tab_recents"  = "Recents";
 "tab_library"  = "Library";
+"recents_section_today"        = "Today";
+"recents_section_yesterday"    = "Yesterday";
+"recents_section_last_7_days"  = "Previous 7 Days";
+"recents_section_last_30_days" = "Previous 30 Days";
+"recents_section_earlier"      = "Earlier";
+"recents_empty_title"          = "No Recent Games";
+"recents_empty_subtitle"       = "Games you play from your Library will appear here.";
+"recents_empty_go_library"     = "Go to Library";
+"recents_show_in_library"      = "Show in Library";
+"recents_remove_from_recents"  = "Remove from Recents";
 "tab_features" = "Features";
 "tab_settings" = "Settings";
 
