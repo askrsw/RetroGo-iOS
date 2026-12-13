@@ -103,6 +103,10 @@ enum GameFreePlayQuota {
         cores.first(where: isFreeCore) ?? cores.first
     }
 
+    nonisolated static func freeCoreId(forPlatform platformId: String) -> String? {
+        freeCoreByPlatform[platformId]
+    }
+
     nonisolated static func isFreeCore(_ core: EmuCoreInfoItem) -> Bool {
         guard let freeCoreId = freeCoreByPlatform[platform(of: core)] else { return true }
         return core.coreId == freeCoreId

@@ -87,6 +87,8 @@ extension AppSettingViewController {
 
         // game section
         case globalGameSettings
+        case defaultCores
+        case libraryAppearance
         case odrResources
 
         // about
@@ -197,6 +199,25 @@ extension AppSettingViewController {
                 cell.textLabel?.text = Bundle.localizedString(forKey: "configpage_global_setting")
                 cell.accessoryType = .disclosureIndicator
                 return cell
+            case .defaultCores:
+                let cell = cellBuilder()
+                cell.accessoryView = nil
+                cell.imageView?.image = IconRender.shared.settingsIcon(
+                    symbol: "cpu.fill",
+                    background: .systemOrange,
+                    size: iconSize
+                )
+                cell.textLabel?.text = Bundle.localizedString(forKey: "appsetting_default_cores")
+                cell.accessoryType = .disclosureIndicator
+                return cell
+            case .libraryAppearance:
+                let cell = cellBuilder()
+                cell.accessoryView = nil
+                cell.imageView?.image = IconRender.shared.settingsIcon(
+                    symbol: "rectangle.3.group.fill", background: .systemIndigo, size: iconSize)
+                cell.textLabel?.text = Bundle.localizedString(forKey: "library_appearance")
+                cell.accessoryType = .disclosureIndicator
+                return cell
             case .odrResources:
                 let cell = cellBuilder()
                 cell.accessoryView = nil
@@ -268,7 +289,7 @@ extension AppSettingViewController {
         }
         snapshot.appendItems(mainItems, toSection: .main)
 
-        let gameItems: [Item] = [.globalGameSettings, .odrResources]
+        let gameItems: [Item] = [.globalGameSettings, .defaultCores, .libraryAppearance, .odrResources]
         snapshot.appendItems(gameItems, toSection: .game)
 
         let aboutItems: [Item] = [.about, .versionHistory, .contactUs, .rattingApp]
@@ -287,7 +308,7 @@ extension AppSettingViewController: UITableViewDelegate {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
         switch item {
         case .language: return true
-        case .globalGameSettings, .odrResources: return true
+        case .globalGameSettings, .defaultCores, .libraryAppearance, .odrResources: return true
         case .about, .versionHistory, .contactUs, .rattingApp: return true
         default: return false
         }
@@ -300,6 +321,11 @@ extension AppSettingViewController: UITableViewDelegate {
         switch item {
         case .language(let key, _): changeLanguage(key: key)
         case .globalGameSettings: showGlobalGameSettings()
+        case .defaultCores: showDefaultCores()
+        case .libraryAppearance:
+            Vibration.selection.vibrate()
+            let controller = RetroRomLibraryAppearanceViewController(scope: .global, showCacheManagement: true)
+            navigationController?.pushViewController(controller, animated: true)
         case .odrResources: showODRResources()
         case .about: showAbout()
         case .versionHistory: showVersionHistory()
@@ -336,6 +362,12 @@ extension AppSettingViewController {
         Vibration.selection.vibrate()
         let session = GameConfigSession(scope: .global, core: nil, game: nil)
         let controller = GameConfigViewController(session: session, applyInputBinding: false, showCloseButton: false)
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
+    private func showDefaultCores() {
+        Vibration.selection.vibrate()
+        let controller = PlatformDefaultCoreViewController()
         navigationController?.pushViewController(controller, animated: true)
     }
 

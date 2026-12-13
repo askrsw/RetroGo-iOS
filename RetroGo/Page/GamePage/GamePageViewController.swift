@@ -53,6 +53,7 @@ final class GamePageViewController: RAGameViewController {
 
     let romItem: RetroRomFileItem?
     let romUrl: URL?
+    let initialState: RetroRomGameStateItem?
     let startTime: Date
     let configSession: GameConfigSession
     /// The single cheat session for this game run (parallels `configSession`).
@@ -77,6 +78,7 @@ final class GamePageViewController: RAGameViewController {
     init(romUrl: URL?, core: EmuCoreInfoItem) {
         self.romItem   = nil
         self.romUrl    = romUrl
+        self.initialState = nil
         self.startTime = Date()
         self.configSession = GameConfigSession(scope: .core, core: core, game: nil)
         self.cheatSession = nil
@@ -96,9 +98,10 @@ final class GamePageViewController: RAGameViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(gameRumbleEnabledChanged), name: .gameRumbleEnabledChanged, object: nil)
     }
 
-    init(romItem: RetroRomFileItem, core: EmuCoreInfoItem) {
+    init(romItem: RetroRomFileItem, core: EmuCoreInfoItem, initialState: RetroRomGameStateItem? = nil) {
         let configSession = GameConfigSession(scope: .game, core: core, game: romItem)
         self.romItem   = romItem
+        self.initialState = initialState
         let entryPath = romItem.entryPath!
         if RetroRomMdsCueSheet.isNeeded(entryPath: entryPath, core: core),
            let cuePath = RetroRomMdsCueSheet.make(mdsPath: entryPath, key: romItem.key) {
@@ -217,7 +220,13 @@ final class GamePageViewController: RAGameViewController {
 
             startDate = Date()
 
-            if AppSettings.shared.autoSaveLoadState, let coreId = RetroArchX.shared().currentCoreItem?.coreId {
+            if let initialState = self.initialState {
+                let loaded = RetroArchX.shared().loadState(from: initialState.statePath)
+                let key = loaded ? "gamestate_state_loaded" : "gamestate_state_load_failed"
+                let str = String(format: Bundle.localizedString(forKey: key), initialState.itemName)
+                let msg = EmuInGameMessage(message: str, title: nil, type: loaded ? .info : .error, duration: 3.5, priority: 0)
+                self.inGameInfoView.showMessage(msg)
+            } else if AppSettings.shared.autoSaveLoadState, let coreId = RetroArchX.shared().currentCoreItem?.coreId {
                 let name = RetroRomGameStateItem.getAutoSaveStateName(romItem: romItem)
                 let stateFolder = AppConfig.shared.statesFolder + coreId
                 let autoPath = "\(stateFolder)/\(name).state"
@@ -705,24 +714,24 @@ extension RetroArchX {
         }
     }
 
-    static func playGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem) {
+    static func playGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem, initialState: RetroRomGameStateItem? = nil) {
         guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
         guard MainActor.assumeIsolated({ GameFreePlayQuota.allowLaunch(core: core) }) else { return }
         // Cores that need a BIOS are checked for it, MAME sets for missing files.
         CoreBiosLaunchCheck.run(core: core) {
             MameLaunchCheck.run(game: romItem, core: core) {
-                presentGame(romItem: romItem, core: core)
+                presentGame(romItem: romItem, core: core, initialState: initialState)
             }
         }
     }
 
-    private static func presentGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem) {
+    private static func presentGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem, initialState: RetroRomGameStateItem? = nil) {
         guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
         guard let currentViewController = UIViewController.currentActive() else {
             return
         }
 
-        let controller = GamePageViewController(romItem: romItem, core: core)
+        let controller = GamePageViewController(romItem: romItem, core: core, initialState: initialState)
         controller.modalPresentationStyle = .fullScreen
         currentViewController.present(controller, animated: true)
         controller.verifyPresentationWasAccepted()

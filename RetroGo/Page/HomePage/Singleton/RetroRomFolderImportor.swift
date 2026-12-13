@@ -747,6 +747,7 @@ extension RetroRomFolderImportor {
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
             } else {
                 success = true
+                RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: files.map(\.key))
                 let format = Bundle.localizedString(forKey: "homepage_import_completed")
                 let message = MameImportScreener.message(MameImportScreener.message(NSString.localizedStringWithFormat(format as NSString, importedCount) as String, appending: mameBiosResults, cheatNotice: mameCheatNotice), replaced: replaced)
                 let title = Bundle.localizedString(forKey: "homepage_import_success")

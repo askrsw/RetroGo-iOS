@@ -219,6 +219,7 @@ extension RetroRomFileImportor {
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
             } else {
                 success = true
+                RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: fileKeys)
                 let message = MameImportScreener.message(MameImportScreener.message(Bundle.localizedString(forKey: "homepage_import_completed", count: importedCount), appending: mameBiosResults, cheatNotice: mameCheatNotice), replaced: replaced)
                 let title = Bundle.localizedString(forKey: "homepage_import_success")
                 indicatorView.successMessage(message, title: title, canDismiss: true)

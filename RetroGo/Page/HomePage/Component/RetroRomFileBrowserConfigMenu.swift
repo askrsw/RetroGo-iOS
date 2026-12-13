@@ -87,6 +87,13 @@ private extension RetroRomFileBrowserConfigMenu {
         }
 
         sections.append(sortSection(state: state))
+        if state.organizeMode != .tree && state.viewLayout == .icon {
+            sections.append(UIAction(title: Bundle.localizedString(forKey: "library_display_options"),
+                                     image: UIImage(systemName: "rectangle.3.group")) { _ in
+                Vibration.selection.vibrate()
+                state.displayOptionsRequested.send()
+            })
+        }
         sections.append(refreshAction())
         return sections
     }

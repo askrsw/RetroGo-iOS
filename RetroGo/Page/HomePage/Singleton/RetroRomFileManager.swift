@@ -74,6 +74,15 @@ final class RetroRomFileManager {
         }
     }
 
+    @MainActor
+    func resetCachedUnmatchedCovers(keys: [String]) {
+        for key in keys {
+            guard let item = fileItemCache[key], var info = item.coverInfo, !info.hasMatch else { continue }
+            info.autoMatchAttempted = false
+            item.applyCoverInfo(info)
+        }
+    }
+
     func recentFileItems() -> [RetroRomFileItem] {
         let fetched = RetroRomPersistence.shared.getRecentFileItems()
         return fetched.map { item in

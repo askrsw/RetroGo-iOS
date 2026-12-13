@@ -99,7 +99,49 @@ final class RetroRomFileSubItem {
     }
 }
 
+struct RetroRomCoverInfo: Codable, Equatable {
+    var customFileName: String?
+    var matchedRdbName: String?
+    var matchedGameName: String?
+    var autoMatchAttempted = false
+    var preferSnapshotOnly = false
+
+    init(
+        customFileName: String? = nil,
+        matchedRdbName: String? = nil,
+        matchedGameName: String? = nil,
+        autoMatchAttempted: Bool = false,
+        preferSnapshotOnly: Bool = false
+    ) {
+        self.customFileName = customFileName
+        self.matchedRdbName = matchedRdbName
+        self.matchedGameName = matchedGameName
+        self.autoMatchAttempted = autoMatchAttempted
+        self.preferSnapshotOnly = preferSnapshotOnly
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        customFileName = try container.decodeIfPresent(String.self, forKey: .customFileName)
+        matchedRdbName = try container.decodeIfPresent(String.self, forKey: .matchedRdbName)
+        matchedGameName = try container.decodeIfPresent(String.self, forKey: .matchedGameName)
+        autoMatchAttempted = try container.decodeIfPresent(Bool.self, forKey: .autoMatchAttempted) ?? false
+        preferSnapshotOnly = try container.decodeIfPresent(Bool.self, forKey: .preferSnapshotOnly) ?? false
+    }
+
+    var hasMatch: Bool {
+        matchedRdbName?.isEmpty == false && matchedGameName?.isEmpty == false
+    }
+
+    var customFilePath: String? {
+        guard let name = customFileName, !name.isEmpty, name != ".", name != "..",
+              !name.contains("/"), !name.contains("\0") else { return nil }
+        return AppConfig.shared.sharedCustomCoverFolderPath + name
+    }
+}
+
 final class RetroRomFileItem: RetroRomBaseItem {
+    private(set) var coverInfo: RetroRomCoverInfo?
     private(set) var fileSize: Int
     let sha256: String?
     private(set) var crc32: String?
@@ -109,7 +151,8 @@ final class RetroRomFileItem: RetroRomBaseItem {
     private(set) var fileGroupType: RetroRomFileGroupType
     private(set) var subItems: [RetroRomFileSubItem]
 
-    init(key: String, rawName: String, showName: String? = nil, parent: String, createAt: Date, updateAt: Date, preferCore: String? = nil, preferIcon: String? = nil, fileSize: Int, sha256: String?, crc32: String?, lastPlayAt: Date? = nil,  playTime: Int = 0, tagIdArray: [Int] = [], fileGroupType: RetroRomFileGroupType = .single, subItems: [RetroRomFileSubItem] = []) {
+    init(key: String, rawName: String, showName: String? = nil, parent: String, createAt: Date, updateAt: Date, preferCore: String? = nil, coverInfo: RetroRomCoverInfo? = nil, fileSize: Int, sha256: String?, crc32: String?, lastPlayAt: Date? = nil,  playTime: Int = 0, tagIdArray: [Int] = [], fileGroupType: RetroRomFileGroupType = .single, subItems: [RetroRomFileSubItem] = []) {
+        self.coverInfo  = coverInfo
         self.fileSize   = fileSize
         self.sha256     = sha256
         self.crc32      = crc32
@@ -118,7 +161,14 @@ final class RetroRomFileItem: RetroRomBaseItem {
         self.tagIdArray = tagIdArray
         self.fileGroupType = fileGroupType
         self.subItems = subItems
-        super.init(key: key, rawName: rawName, showName: showName, parent: parent, createAt: createAt, updateAt: updateAt, preferCore: preferCore, preferIcon: preferIcon)
+        super.init(key: key, rawName: rawName, showName: showName, parent: parent, createAt: createAt, updateAt: updateAt, preferCore: preferCore)
+    }
+
+    @MainActor
+    func applyCoverInfo(_ info: RetroRomCoverInfo?) {
+        guard coverInfo != info else { return }
+        coverInfo = info
+        pulseImage.toggle()
     }
 
     /// Mirrors `RetroRomPersistence.replaceSingleFile` in memory, so views holding this
@@ -269,6 +319,15 @@ final class RetroRomFileItem: RetroRomBaseItem {
         }
 
         parentFolderItem?.removeSubFileItemKey(key)
+        if let path = coverInfo?.customFilePath {
+            do {
+                try FileManager.default.removeItem(atPath: path)
+            } catch CocoaError.fileNoSuchFile {
+                // Already removed.
+            } catch {
+                RetroGoLogger.library.error("Failed to delete custom cover: \(String(describing: error))")
+            }
+        }
         let thumbnailPath = AppConfig.shared.sharedAutoThumbnailFolderPath + key + ".png"
         try? FileManager.default.removeItem(atPath: thumbnailPath)
         return true
@@ -344,7 +403,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
     /// Backfills CRC32 for libraries created before v7. New imports already have
     /// the value, so the common path is a cheap in-memory nil check.
     @discardableResult
-    func ensureCRC32() throws -> String? {
+    func ensureCRC32(resolvedPath: String? = nil) throws -> String? {
         if let crc32, !crc32.isEmpty {
             // A multi-file game's own CRC is an aggregate that never matches a
             // database record; lookups use the member CRCs, so load them first.
@@ -359,7 +418,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
         }
 
         if fileGroupType == .single {
-            guard let entryPath else { return nil }
+            guard let entryPath = resolvedPath ?? entryPath else { return nil }
             let value = try (URL(fileURLWithPath: entryPath) as NSURL).computeCRC32String()
             guard !value.isEmpty else {
                 return nil
@@ -378,7 +437,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
             loadedSubItems = RetroRomPersistence.shared.getGameFileSubItems(key: key) ?? []
         }
 
-        guard let fullPath else { return nil }
+        guard let fullPath = resolvedPath ?? fullPath else { return nil }
         var didChangeSubItems = false
         for subItem in loadedSubItems where subItem.crc32?.isEmpty != false {
             let path = fullPath + subItem.rawName

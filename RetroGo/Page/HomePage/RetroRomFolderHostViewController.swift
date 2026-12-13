@@ -84,6 +84,9 @@ final class RetroRomFolderHostViewController: UIViewController {
     /// without re-creating the view.
     private var folderTitleView: RetroRomFolderTitleView?
 
+    /// Prevents duplicate background auto-core detection on rapid taps.
+    private var isDetectingCoreForLaunch = false
+
     // MARK: - Init
 
     init(folderKey: String = "root") {
@@ -233,6 +236,23 @@ private extension RetroRomFolderHostViewController {
                 // title-chevron menu doesn't surface sort actions, so
                 // it doesn't need refreshing here.
                 self.refreshConfigMenu()
+            }
+            .store(in: &cancellables)
+
+        state.displayOptionsRequested
+            .sink { [weak self] in
+                guard let self, self.viewIfLoaded?.window != nil,
+                      self.navigationController?.topViewController === self else { return }
+                let scope: RetroRomLibraryAppearanceViewController.Scope
+                if state.organizeMode == .byFolder,
+                   let folder = RetroRomFileManager.shared.folderItem(key: self.folderKey),
+                   !folder.isRoot {
+                    scope = .folder(folder)
+                } else {
+                    scope = .global
+                }
+                let controller = RetroRomLibraryAppearanceViewController(scope: scope)
+                self.present(controller.makeSheet(), animated: true)
             }
             .store(in: &cancellables)
 
@@ -600,6 +620,12 @@ private extension RetroRomFolderHostViewController {
         if let assignCore = assignCoreAction(item: folder) {
             actions.append(assignCore)
         }
+        if let appearance = folderAppearanceAction(item: folder) {
+            actions.append(appearance)
+        }
+        if let iconAction = folderIconAction(item: folder) {
+            actions.append(iconAction)
+        }
         actions.append(renameAction(item: folder))
 
         // "New Folder" only makes sense in byFolder mode. byCore / byTag
@@ -861,6 +887,9 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
             playOrEnterAction(item: item),
             assignCoreAction(item: item),
             gameSettingAction(item: item),
+            coverArtAction(item: item),
+            folderAppearanceAction(item: item),
+            folderIconAction(item: item),
             importForFolderAction(item: item),
             newFolderUnderAction(item: item),
             moveToAction(item: item),
@@ -911,17 +940,45 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
 private extension RetroRomFolderHostViewController {
 
     /// If the file resolves to a runnable core, launch immediately;
-    /// otherwise present a core picker.
+    /// otherwise try on-demand auto-detection for ambiguous formats before
+    /// falling back to the core picker.
     func launchGame(_ file: RetroRomFileItem) {
         guard RetroArchX.shared().canRunOnThisDevice() else { return }
 
         if let core = RetroRomCoreManager.shared.getRunningCore(file) {
             RetroArchX.playGame(romItem: file, core: core)
-        } else {
-            let picker = RetroRomCoreSelectViewController(action: .runRomWithItem(item: file))
-            let nav    = UINavigationController(rootViewController: picker)
-            present(nav, animated: true)
+            return
         }
+
+        guard let entryPath = file.entryPath,
+              RetroRomAutoCoreDetector.isAmbiguousFile(file) else {
+            presentCorePicker(for: file)
+            return
+        }
+
+        guard !isDetectingCoreForLaunch else { return }
+        isDetectingCoreForLaunch = true
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let detected = RetroRomAutoCoreDetector.detectCore(atPath: entryPath)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isDetectingCoreForLaunch = false
+                if let core = detected {
+                    _ = file.assignCore(core)
+                    RetroGoLogger.library.info("Auto-detected core \(core.coreId, privacy: .public) before launch for \(file.rawName)")
+                    RetroArchX.playGame(romItem: file, core: core)
+                } else {
+                    self.presentCorePicker(for: file)
+                }
+            }
+        }
+    }
+
+    func presentCorePicker(for file: RetroRomFileItem) {
+        let picker = RetroRomCoreSelectViewController(action: .runRomWithItem(item: file))
+        let nav    = UINavigationController(rootViewController: picker)
+        present(nav, animated: true)
     }
 
     /// byCore variant: launch with an explicit core (the one whose
@@ -1012,6 +1069,54 @@ private extension RetroRomFolderHostViewController {
             let picker = RetroRomCoreSelectViewController(action: action)
             let nav    = UINavigationController(rootViewController: picker)
             self.present(nav, animated: true)
+        }
+    }
+
+    func folderAppearanceAction(item: RetroRomBaseItem) -> UIAction? {
+        guard let folder = item as? RetroRomFolderItem, !folder.isRoot else { return nil }
+        return UIAction(title: Bundle.localizedString(forKey: "library_folder_appearance"),
+                        image: UIImage(systemName: "rectangle.3.group")) { [weak self] _ in
+            guard let self else { return }
+            Vibration.selection.vibrate()
+            let sheet = RetroRomLibraryAppearanceViewController(scope: .folder(folder)).makeSheet()
+            if self.folderKey == folder.key {
+                self.present(sheet, animated: true)
+                return
+            }
+            guard let nav = self.navigationController else {
+                self.present(sheet, animated: true)
+                return
+            }
+            let next = RetroRomFolderHostViewController(folderKey: folder.key)
+            nav.pushViewController(next, animated: true)
+            if let coordinator = nav.transitionCoordinator {
+                coordinator.animate(alongsideTransition: nil) { _ in
+                    guard nav.topViewController === next else { return }
+                    next.present(sheet, animated: true)
+                }
+            } else {
+                next.present(sheet, animated: true)
+            }
+        }
+    }
+
+    func folderIconAction(item: RetroRomBaseItem) -> UIAction? {
+        guard let folder = item as? RetroRomFolderItem, !folder.isRoot else { return nil }
+        return UIAction(title: Bundle.localizedString(forKey: "library_set_folder_icon"),
+                        image: UIImage(systemName: "sparkles")) { [weak self] _ in
+            Vibration.selection.vibrate()
+            let controller = RetroRomFolderIconPickerViewController(folder: folder)
+            self?.present(controller.makeSheet(), animated: true)
+        }
+    }
+
+    func coverArtAction(item: RetroRomBaseItem) -> UIAction? {
+        guard let file = item as? RetroRomFileItem else { return nil }
+        return UIAction(title: Bundle.localizedString(forKey: "library_game_info_title"),
+                        image: UIImage(systemName: "info.circle")) { [weak self] _ in
+            Vibration.selection.vibrate()
+            let controller = RetroRomCoverEditViewController(item: file)
+            self?.present(controller.makeSheet(), animated: true)
         }
     }
 

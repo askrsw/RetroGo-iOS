@@ -31,21 +31,19 @@ private enum ODRAccessoryKind {
     case none
     case ready
     case download
-    case delete
     case loading
 }
 
-/// Lists the app's On-Demand Resources in three groups: the English base
+/// Lists the app's On-Demand Resources in groups: the English base
 /// databases (game database, optional cheat library), the language packs
 /// (translations for one App language each; the one of the current App
-/// language is marked recommended), and the cover cache. Each row shows size
+/// language is marked recommended), and the shader cache. Each row shows size
 /// and state with a download / update / delete action.
 final class ODRResourceViewController: UIViewController {
 
     private enum Section: Int, CaseIterable {
         case base
         case languagePacks
-        case cache
         case shaderCache
     }
 
@@ -53,7 +51,6 @@ final class ODRResourceViewController: UIViewController {
     private let baseResources = OnDemandResourceLoader.baseResources
     private let languagePacks = OnDemandResourceLoader.languagePacks
     private lazy var tableView = configUI()
-    private var coverCacheSize: Int64?
     private var shaderCacheSize: Int64?
 
     override func viewDidLoad() {
@@ -64,7 +61,6 @@ final class ODRResourceViewController: UIViewController {
         navigationItem.largeTitleDisplayMode = .never
 
         _ = tableView
-        reloadCoverCacheSize()
         NotificationCenter.default.addObserver(
             self, selector: #selector(stateChanged(_:)),
             name: .odrResourceStateDidChange, object: nil)
@@ -143,13 +139,6 @@ final class ODRResourceViewController: UIViewController {
 
     private func sizeString(_ bytes: Int64) -> String {
         ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-    }
-
-    private func coverCacheStatusString() -> String {
-        guard let coverCacheSize else {
-            return Bundle.localizedString(forKey: "odr_cache_calculating")
-        }
-        return sizeString(coverCacheSize)
     }
 
     private func statusString(for r: ODRResource) -> String {
@@ -232,14 +221,6 @@ final class ODRResourceViewController: UIViewController {
         present(alert, animated: true)
     }
 
-    private func reloadCoverCacheSize() {
-        GameCoverService.shared.diskCacheSize { [weak self] bytes in
-            guard let self else { return }
-            self.coverCacheSize = bytes
-            self.tableView.reloadSections(IndexSet(integer: Section.cache.rawValue), with: .automatic)
-        }
-    }
-
     @objc private func shaderCacheChanged() { reloadShaderCacheSize() }
 
     private func reloadShaderCacheSize() {
@@ -249,24 +230,6 @@ final class ODRResourceViewController: UIViewController {
             shaderCacheSize = bytes
             tableView.reloadSections(IndexSet(integer: Section.shaderCache.rawValue), with: .none)
         }
-    }
-
-    private func confirmClearCoverCache() {
-        let alert = UIAlertController(
-            title: Bundle.localizedString(forKey: "odr_cache_delete_confirm_title"),
-            message: Bundle.localizedString(forKey: "odr_cache_delete_confirm_msg"),
-            preferredStyle: .alert)
-        alert.addAction(UIAlertAction(
-            title: Bundle.localizedString(forKey: "cancel"), style: .cancel))
-        alert.addAction(UIAlertAction(
-            title: Bundle.localizedString(forKey: "odr_action_delete"),
-            style: .destructive) { [weak self] _ in
-                GameCoverService.shared.clearCache { [weak self] in
-                    self?.coverCacheSize = 0
-                    self?.tableView.reloadSections(IndexSet(integer: Section.cache.rawValue), with: .automatic)
-                }
-            })
-        present(alert, animated: true)
     }
 }
 
@@ -280,7 +243,7 @@ extension ODRResourceViewController: UITableViewDataSource, UITableViewDelegate 
         switch Section(rawValue: section) {
         case .base:          return baseResources.count
         case .languagePacks: return languagePacks.count
-        case .cache, .shaderCache: return 1
+        case .shaderCache:   return 1
         case nil:            return 0
         }
     }
@@ -297,7 +260,7 @@ extension ODRResourceViewController: UITableViewDataSource, UITableViewDelegate 
             return cell
         }
         guard let r = resource(at: indexPath) else {
-            return cacheCell(tableView, indexPath: indexPath)
+            return UITableViewCell()
         }
         let cell = tableView.dequeueReusableCell(
             withIdentifier: ODRResourceCell.reuseID,
@@ -314,32 +277,9 @@ extension ODRResourceViewController: UITableViewDataSource, UITableViewDelegate 
         return cell
     }
 
-    private func cacheCell(_ tableView: UITableView, indexPath: IndexPath) -> UITableViewCell {
-        let hasCache = (coverCacheSize ?? 0) > 0
-        let cell = tableView.dequeueReusableCell(
-            withIdentifier: ODRResourceCell.reuseID,
-            for: indexPath) as! ODRResourceCell
-        cell.configure(
-            icon: IconRender.shared.settingsIcon(
-                symbol: "photo.fill",
-                background: .systemPurple,
-                size: CGSize(width: 28, height: 28)),
-            title: Bundle.localizedString(forKey: "odr_cache_cover_title"),
-            desc: Bundle.localizedString(forKey: "odr_cache_cover_desc"),
-            status: coverCacheStatusString(),
-            accessory: hasCache ? .delete : .none)
-        return cell
-    }
-
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
-        guard Section(rawValue: indexPath.section) != .shaderCache else { return }
-        guard let r = resource(at: indexPath) else {
-            guard (coverCacheSize ?? 0) > 0 else { return }
-            Vibration.selection.vibrate()
-            confirmClearCoverCache()
-            return
-        }
+        guard let r = resource(at: indexPath) else { return }
         switch loader.state(for: r) {
         case .notDownloaded, .outdated:
             Vibration.selection.vibrate()
@@ -349,21 +289,10 @@ extension ODRResourceViewController: UITableViewDataSource, UITableViewDelegate 
         }
     }
 
-    /// Swipe-to-delete for installed optional resources and the cover cache.
+    /// Swipe-to-delete for installed optional resources.
     func tableView(_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath)
     -> UISwipeActionsConfiguration? {
-        guard Section(rawValue: indexPath.section) != .shaderCache else { return nil }
-        guard let r = resource(at: indexPath) else {
-            guard (coverCacheSize ?? 0) > 0 else { return nil }
-            let action = UIContextualAction(
-                style: .destructive,
-                title: Bundle.localizedString(forKey: "odr_action_delete")) { [weak self] _, _, done in
-                    self?.confirmClearCoverCache()
-                    done(true)
-                }
-            return UISwipeActionsConfiguration(actions: [action])
-        }
-        guard isDeletable(r) else { return nil }
+        guard let r = resource(at: indexPath), isDeletable(r) else { return nil }
         let action = UIContextualAction(
             style: .destructive,
             title: Bundle.localizedString(forKey: "odr_action_delete")) { [weak self] _, _, done in
@@ -378,7 +307,6 @@ extension ODRResourceViewController: UITableViewDataSource, UITableViewDelegate 
         switch Section(rawValue: section) {
         case .base:          key = "odr_section_base"
         case .languagePacks: key = "odr_section_langpack"
-        case .cache:         key = "odr_section_cache"
         case .shaderCache:   key = "odr_shader_cache_section"
         case nil:            return nil
         }
@@ -397,7 +325,6 @@ extension ODRResourceViewController: UITableViewDataSource, UITableViewDelegate 
         switch Section(rawValue: section) {
         case .base:          key = "odr_page_footer"
         case .languagePacks: key = "odr_langpack_footer"
-        case .cache:         key = "odr_cache_footer"
         case .shaderCache:   key = "odr_shader_cache_footer"
         case nil:            return nil
         }
@@ -509,11 +436,6 @@ private final class ODRResourceCell: UITableViewCell {
         case .download:
             let imageView = UIImageView(image: UIImage(systemName: "arrow.down.circle"))
             imageView.tintColor = .mainColor
-            view = imageView
-            selectionStyle = .default
-        case .delete:
-            let imageView = UIImageView(image: UIImage(systemName: "trash.circle"))
-            imageView.tintColor = .systemRed
             view = imageView
             selectionStyle = .default
         case .loading:

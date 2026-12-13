@@ -75,7 +75,7 @@ final class GameConfigDescView: UIView {
     }
 
     func install(source: UIView) {
-        guard let window = UIWindow.currentKey(), let viewController = UIViewController.currentActive() else {
+        guard let window = source.window, let viewController = UIViewController.currentActive() else {
             return
         }
 
@@ -108,7 +108,7 @@ final class GameConfigDescView: UIView {
 
         shapeLayer.frame = CGRect(origin: .zero, size: size)
 
-        let sourceRect = window.convert(source.frame, from: source.superview)
+        let sourceRect = source.convert(source.bounds, to: window)
 
         self.size = size
         var x = sourceRect.minX - 20
@@ -125,7 +125,10 @@ final class GameConfigDescView: UIView {
         let anchorX = min(max(sourceRect.midX - x, anchorInset), size.width - anchorInset)
         let anchorY: CGFloat
         let y: CGFloat
-        if sourceRect.minY - deltaHeight - size.height - window.safeAreaInsets.top - 20 > 0 {
+        let safeFrame = window.safeAreaLayoutGuide.layoutFrame
+        let spaceAbove = sourceRect.minY - safeFrame.minY - 20
+        let spaceBelow = safeFrame.maxY - sourceRect.maxY - 20
+        if spaceAbove >= size.height || (spaceBelow < size.height && spaceAbove > spaceBelow) {
             y = sourceRect.minY - size.height
             anchorY = size.height
             label.origin = CGPoint(x: cornerRadius, y: cornerRadius)

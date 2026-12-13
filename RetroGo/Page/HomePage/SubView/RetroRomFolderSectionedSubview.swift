@@ -30,6 +30,7 @@
 //
 
 import UIKit
+import Combine
 import SnapKit
 import ObjcHelper
 import RACoordinator
@@ -92,8 +93,9 @@ final class RetroRomFolderSectionedSubview: UIView, RetroRomFolderSubview {
     private typealias DataSourceCV    = UICollectionViewDiffableDataSource<String, RetroRomFileItemWrapper>
     private typealias Snapshot        = NSDiffableDataSourceSnapshot<String, RetroRomFileItemWrapper>
     private typealias SectionSnapshot = NSDiffableDataSourceSectionSnapshot<RetroRomFileItemWrapper>
-    private typealias IconCellReg     = UICollectionView.CellRegistration<RetroRomFileIconViewCell, RetroRomFileItemWrapper>
-    private typealias ListCellReg     = UICollectionView.CellRegistration<RetroRomFileListViewCell, RetroRomFileItemWrapper>
+    private typealias IconCellReg      = UICollectionView.CellRegistration<RetroRomFileIconViewCell, RetroRomFileItemWrapper>
+    private typealias LargeCardCellReg = UICollectionView.CellRegistration<RetroRomLargeCardIconViewCell, RetroRomFileItemWrapper>
+    private typealias ListCellReg      = UICollectionView.CellRegistration<RetroRomFileListViewCell, RetroRomFileItemWrapper>
     private typealias HeaderReg       = UICollectionView.SupplementaryRegistration<RetroRomSectionHeaderView>
 
     // MARK: - State
@@ -101,6 +103,7 @@ final class RetroRomFolderSectionedSubview: UIView, RetroRomFolderSubview {
     private let sectionedDataSource: RetroRomFolderSectionedDataSource
 
     private let viewLayout: RetroRomViewLayout
+    private var isUsingLargeCard: Bool = false
 
     /// Section order. Mutated by `insertWrapper` / `removeFile` /
     /// `removeSection`. Drives `applySnapshot` order.
@@ -117,7 +120,7 @@ final class RetroRomFolderSectionedSubview: UIView, RetroRomFolderSubview {
 
     private let collectionView: UICollectionView
     private var dataSource: DataSourceCV!
-    private var lastIconItemSize: CGSize = .zero
+    private var gridSubscription: AnyCancellable?
     private weak var blankInteractionHost: UIView?
 
     // MARK: - Init
@@ -129,6 +132,9 @@ final class RetroRomFolderSectionedSubview: UIView, RetroRomFolderSubview {
         self.collectionView = UICollectionView(frame: .zero,
                                                collectionViewLayout: UICollectionViewLayout())
         super.init(frame: .zero)
+        if viewLayout == .icon {
+            isUsingLargeCard = RetroRomGridLayoutCalculator.usesLargeCard()
+        }
         configCollectionView()
         configDiffableDataSource()
         loadInitialData(oldParameters: oldParameters)
@@ -136,15 +142,6 @@ final class RetroRomFolderSectionedSubview: UIView, RetroRomFolderSubview {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        guard viewLayout == .icon else { return }
-        let newItemSize = computeIconItemSize(forWidth: bounds.width)
-        guard newItemSize != lastIconItemSize else { return }
-        lastIconItemSize = newItemSize
-        collectionView.setCollectionViewLayout(makeIconLayout(forWidth: bounds.width), animated: false)
     }
 }
 
@@ -159,6 +156,27 @@ private extension RetroRomFolderSectionedSubview {
 
         if viewLayout == .list {
             collectionView.collectionViewLayout = makeListLayout()
+        } else {
+            collectionView.collectionViewLayout = StickyHeaderLayout { _, environment in
+                let section = RetroRomGridLayoutCalculator.section(in: environment)
+                section.contentInsets = .init(top: 0, leading: 0, bottom: 10, trailing: 0)
+                section.boundarySupplementaryItems = [Self.makeHeaderItem()]
+                return section
+            }
+            gridSubscription = RetroRomGridLayoutCalculator.observeChanges { [weak self] in
+                guard let self else { return }
+                let newLargeCard = RetroRomGridLayoutCalculator.usesLargeCard()
+                if newLargeCard != self.isUsingLargeCard {
+                    self.isUsingLargeCard = newLargeCard
+                    var snap = self.dataSource.snapshot()
+                    let allItems = snap.itemIdentifiers
+                    if !allItems.isEmpty {
+                        snap.reloadItems(allItems)
+                        self.dataSource.apply(snap, animatingDifferences: false)
+                    }
+                }
+                RetroRomGridLayoutCalculator.refresh(self.collectionView)
+            }
         }
 
         let blankHost = UIView()
@@ -178,14 +196,20 @@ private extension RetroRomFolderSectionedSubview {
         let iconCellReg = IconCellReg { cell, _, wrapped in
             cell.wrappedItem = wrapped
         }
+        let largeCardCellReg = LargeCardCellReg { cell, _, wrapped in
+            cell.wrappedItem = wrapped
+        }
         let listCellReg = ListCellReg { cell, _, wrapped in
             cell.wrappedItem = wrapped
         }
 
         let layout = self.viewLayout
-        dataSource = DataSourceCV(collectionView: collectionView) { cv, indexPath, wrapped in
+        dataSource = DataSourceCV(collectionView: collectionView) { [weak self] cv, indexPath, wrapped in
             switch layout {
             case .icon:
+                if self?.isUsingLargeCard == true {
+                    return cv.dequeueConfiguredReusableCell(using: largeCardCellReg, for: indexPath, item: wrapped)
+                }
                 return cv.dequeueConfiguredReusableCell(using: iconCellReg, for: indexPath, item: wrapped)
             case .list:
                 return cv.dequeueConfiguredReusableCell(using: listCellReg, for: indexPath, item: wrapped)
@@ -266,54 +290,11 @@ private extension RetroRomFolderSectionedSubview {
                                                        count: 1)
         let section = NSCollectionLayoutSection(group: group)
         section.contentInsets = .init(top: 0, leading: 0, bottom: 10, trailing: 0)
-        section.boundarySupplementaryItems = [makeHeaderItem()]
+        section.boundarySupplementaryItems = [Self.makeHeaderItem()]
         return StickyHeaderLayout(section: section)
     }
 
-    func makeIconLayout(forWidth width: CGFloat) -> UICollectionViewLayout {
-        let itemSize = computeIconItemSize(forWidth: width)
-        let columnCount = computeIconColumnCount(forWidth: width)
-
-        let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(
-            widthDimension: .absolute(itemSize.width),
-            heightDimension: .fractionalHeight(1.0)))
-        let group = NSCollectionLayoutGroup.horizontal(
-            layoutSize: NSCollectionLayoutSize(widthDimension: .fractionalWidth(1.0),
-                                               heightDimension: .absolute(itemSize.height)),
-            repeatingSubitem: item,
-            count: columnCount)
-        group.interItemSpacing = .fixed(30)
-        group.contentInsets = .init(top: 0, leading: 30, bottom: 0, trailing: 30)
-
-        let section = NSCollectionLayoutSection(group: group)
-        section.interGroupSpacing = 10
-        section.contentInsets = .init(top: 0, leading: 0, bottom: 10, trailing: 0)
-        section.boundarySupplementaryItems = [makeHeaderItem()]
-        return StickyHeaderLayout(section: section)
-    }
-
-    func computeIconItemSize(forWidth width: CGFloat) -> CGSize {
-        let columnCount = computeIconColumnCount(forWidth: width)
-        let itemWidth: CGFloat
-        switch columnCount {
-        case ...3:
-            itemWidth = (width - 30 - 30 * 2 - 30) / 3
-        case 4:
-            itemWidth = (min(width, 430) - 30 - 30 * 3 - 30) / 4
-        default:
-            itemWidth = (width - 30 - 30 * CGFloat(columnCount - 1) - 30) / CGFloat(columnCount)
-        }
-        let itemHeight = itemWidth / 256 * 240 + RetroRomBaseIconViewCell.titleHeight
-        return CGSize(width: max(itemWidth, 1), height: max(itemHeight, 1))
-    }
-
-    func computeIconColumnCount(forWidth width: CGFloat) -> Int {
-        if width > 500 { return max(1, Int((width - 40) / (150 + 20))) }
-        if width > 400 { return 4 }
-        return 3
-    }
-
-    func makeHeaderItem() -> NSCollectionLayoutBoundarySupplementaryItem {
+    static func makeHeaderItem() -> NSCollectionLayoutBoundarySupplementaryItem {
         let size = NSCollectionLayoutSize(widthDimension: .fractionalWidth(1.0),
                                           heightDimension: .estimated(54))
         let header = NSCollectionLayoutBoundarySupplementaryItem(
@@ -447,6 +428,11 @@ extension RetroRomFolderSectionedSubview {
 
     func applyData(animated: Bool) {
         applySnapshot(animated: animated)
+        for cell in collectionView.visibleCells {
+            (cell as? RetroRomBaseIconViewCell)?.updateInfoLabel()
+            (cell as? RetroRomLargeCardIconViewCell)?.updateInfoLabel()
+            (cell as? RetroRomBaseListViewCell)?.updateInfoLabel()
+        }
     }
 }
 

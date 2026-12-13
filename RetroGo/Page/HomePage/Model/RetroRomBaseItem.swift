@@ -40,7 +40,6 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     let createAt: Date
     private(set) var updateAt: Date
     private(set) var preferCore:String?
-    private(set) var preferIcon: String?
 
     @objc
     dynamic var pulseText: Bool = false
@@ -48,7 +47,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     @objc
     dynamic var pulseImage: Bool = false
 
-    init(key: String, rawName: String, showName: String?, parent: String, createAt: Date, updateAt: Date, preferCore: String?, preferIcon: String?) {
+    init(key: String, rawName: String, showName: String?, parent: String, createAt: Date, updateAt: Date, preferCore: String?) {
         self.key      = key
         self.rawName  = rawName
         self.showName = showName
@@ -56,7 +55,6 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
         self.createAt = createAt
         self.updateAt = updateAt
         self.preferCore = preferCore
-        self.preferIcon = preferIcon
     }
 
     var playedTime: Int? {
