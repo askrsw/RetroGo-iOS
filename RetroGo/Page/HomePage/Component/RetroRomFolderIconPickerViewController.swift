@@ -155,6 +155,31 @@ private struct SFSymbolsCatalog {
 final class RetroRomFolderIconPickerViewController: UIViewController {
     private let folder: RetroRomFolderItem
     private let catalog = SFSymbolsCatalog.shared
+    private static let recentKey = "library.recentFolderSymbols"
+    private static let keywords = [
+        "gamecontroller": "游戏手柄控制器", "arcade.stick": "街机摇杆", "dpad": "方向键十字键",
+        "dice": "骰子", "trophy": "奖杯", "crown": "皇冠王冠", "puzzlepiece": "拼图益智",
+        "medal": "奖牌勋章", "star": "星星收藏五角星", "heart": "爱心喜欢", "flame": "火焰",
+        "bolt": "闪电", "sparkles": "闪耀星光", "bookmark": "书签", "tag": "标签",
+        "pin": "图钉置顶", "flag": "旗帜", "pawprint": "爪印脚印", "cat": "猫咪", "dog": "小狗",
+        "bird": "小鸟", "fish": "小鱼", "hare": "兔子", "tortoise": "乌龟", "leaf": "树叶",
+        "tree": "树木", "car": "汽车赛车", "airplane": "飞机飞行", "ferry": "轮船渡轮",
+        "bicycle": "自行车单车", "train.side.front.car": "火车列车", "sailboat": "帆船航海",
+        "sun.max": "太阳", "moon": "月亮", "cloud": "云朵", "snowflake": "雪花",
+        "rainbow": "彩虹", "umbrella": "雨伞", "soccerball": "足球", "basketball": "篮球",
+        "tennisball": "网球", "baseball": "棒球", "figure.run": "跑步运动", "headphones": "耳机",
+        "guitars": "吉他音乐", "tv": "电视显示器", "opticaldisc": "光盘", "cpu": "芯片处理器",
+        "globe": "地球世界", "film": "胶片电影", "paintpalette": "调色板绘画",
+        "eye": "眼睛", "figure.indoor.soccer": "踢足球", "figure.2.and.child.holdinghands": "家庭一家三口",
+        "rectangle.fill.on.rectangle.fill": "双屏"
+    ]
+
+    private var categories: [SFSymbolsCatalog.Category] {
+        let recent = UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
+        let valid = recent.filter { catalog.baseAndVariantByFullName[$0] != nil }
+        guard !valid.isEmpty else { return catalog.categories }
+        return [.init(id: "recent", icon: "clock", symbols: Array(valid.prefix(5)))] + catalog.categories
+    }
 
     private var filteredCategories: [SFSymbolsCatalog.Category] = []
     private var selectedBaseSymbol: String?
@@ -198,7 +223,7 @@ final class RetroRomFolderIconPickerViewController: UIViewController {
                 selectedVariantId = nil
             }
         }
-        filteredCategories = catalog.categories
+        filteredCategories = categories
     }
 
     required init?(coder: NSCoder) {
@@ -430,6 +455,7 @@ final class RetroRomFolderIconPickerViewController: UIViewController {
             selectedVariantId = currentVariants[index - 1].id
         }
         refreshPreview()
+        reloadVisibleCells(affectedSymbols: [])
     }
 
     private func clearSelection() {
@@ -461,9 +487,10 @@ final class RetroRomFolderIconPickerViewController: UIViewController {
         let affected = Set(affectedSymbols)
         for indexPath in collectionView.indexPathsForVisibleItems {
             let symbol = filteredCategories[indexPath.section].symbols[indexPath.item]
-            if affected.contains(symbol),
+            let recent = filteredCategories[indexPath.section].id == "recent"
+            if recent || affected.contains(symbol),
                let cell = collectionView.cellForItem(at: indexPath) as? SymbolCell {
-                cell.setSelectedState(symbol == selectedBaseSymbol)
+                cell.setSelectedState(recent ? symbol == currentEffectiveSymbolName : symbol == selectedBaseSymbol)
             }
         }
     }
@@ -471,11 +498,11 @@ final class RetroRomFolderIconPickerViewController: UIViewController {
     private func applySearchFilter(_ text: String) {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if query.isEmpty {
-            filteredCategories = catalog.categories
+            filteredCategories = categories
         } else {
             filteredCategories = catalog.categories.compactMap { cat in
                 let matched = cat.symbols.filter { symbol in
-                    if symbol.lowercased().contains(query) { return true }
+                    if symbol.lowercased().contains(query) || Self.keywords[symbol]?.contains(query) == true { return true }
                     if let variants = catalog.variantsByBase[symbol] {
                         return variants.contains { $0.name.lowercased().contains(query) }
                     }
@@ -490,11 +517,24 @@ final class RetroRomFolderIconPickerViewController: UIViewController {
 
     private func saveAndDismiss() {
         var config = folder.displayConfig ?? RetroRomFolderDisplayConfig()
+        let changed = config.folderSymbolName != currentEffectiveSymbolName
         config.folderSymbolName = currentEffectiveSymbolName
         guard folder.updateDisplayConfig(config) else {
             let message = Bundle.localizedString(forKey: "library_appearance_save_failed")
             AppToastManager.shared.toast(message, context: .ui, level: .error)
             return
+        }
+        if changed, let name = config.folderSymbolName, !name.isEmpty {
+            var recent = UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
+            recent.removeAll { $0 == name }
+            UserDefaults.standard.set(Array(([name] + recent).prefix(5)), forKey: Self.recentKey)
+        }
+        if changed {
+            if folder.isSample {
+                AnalyticsService.shared.sampleLibrary(.editFolder, target: .folderEdit(.folderIcon))
+            } else {
+                AnalyticsService.shared.appearance(.folder, .folderIcon, config.folderSymbolName == nil ? .default : .symbol)
+            }
         }
         dismiss(animated: true)
     }
@@ -526,7 +566,9 @@ extension RetroRomFolderIconPickerViewController: UICollectionViewDataSource, UI
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: SymbolCell.reuseIdentifier, for: indexPath) as! SymbolCell
         let symbol = filteredCategories[indexPath.section].symbols[indexPath.item]
-        cell.configure(symbolName: symbol, isSelectedSymbol: symbol == selectedBaseSymbol)
+        let selected = filteredCategories[indexPath.section].id == "recent"
+            ? symbol == currentEffectiveSymbolName : symbol == selectedBaseSymbol
+        cell.configure(symbolName: symbol, isSelectedSymbol: selected)
         return cell
     }
 
@@ -546,7 +588,13 @@ extension RetroRomFolderIconPickerViewController: UICollectionViewDataSource, UI
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
         Vibration.selection.vibrate()
         let symbol = filteredCategories[indexPath.section].symbols[indexPath.item]
-        selectBaseSymbol(symbol)
+        if filteredCategories[indexPath.section].id == "recent",
+           let entry = catalog.baseAndVariantByFullName[symbol] {
+            selectedVariantId = entry.variantId
+            selectBaseSymbol(entry.base)
+        } else {
+            selectBaseSymbol(symbol)
+        }
     }
 }
 

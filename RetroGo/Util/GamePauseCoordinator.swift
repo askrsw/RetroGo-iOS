@@ -165,6 +165,7 @@ final class GamePauseCoordinator {
         let success = shouldPause ? ra.pause() : ra.resume()
         if success {
             ownsRunnerPause = shouldPause
+            AnalyticsService.shared.pauseGame(shouldPause)
         } else {
             RetroGoLogger.game.error("Failed to reconcile game pause; requested=\(shouldPause, privacy: .public), owners=\(self.activeLeases.count, privacy: .public)")
         }

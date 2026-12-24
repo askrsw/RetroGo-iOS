@@ -114,6 +114,7 @@ final class GameOverlayLayoutEditController {
         let area = gamePage.view.bounds.inset(by: gamePage.view.safeAreaInsets)
         panel.center = CGPoint(x: area.midX, y: area.minY + panel.bounds.height * 0.5 + 8)
 
+        AnalyticsService.shared.use(.overlayEditor)
         editor.onChange = { [weak self] in self?.refreshPanel() }
         RetroGoLogger.game.info("Started editing an overlay layout of \(self.session.templateId, privacy: .public)")
         return true
@@ -342,6 +343,12 @@ final class GameOverlayLayoutEditController {
 
     // MARK: Saving
 
+    private static func recordSaved(_ capabilities: Set<AnalyticsEvent.LayoutChange>) {
+        for capability in capabilities {
+            AnalyticsService.shared.use(.overlayEditor, detail: .layout(capability), result: .completed)
+        }
+    }
+
     private func done() {
         guard let editor = editorScene, let target else { return }
         switch target {
@@ -352,6 +359,7 @@ final class GameOverlayLayoutEditController {
                 return
             }
             RetroGoLogger.game.info("Saved overlay layout \(item.id, privacy: .public) of \(self.session.templateId, privacy: .public)")
+            if editor.hasCustomChanges { Self.recordSaved(editor.savedCapabilities) }
             finish(saved: session.layout(id: item.id))
         case .create:
             // Checked again here: the list may have been opened before a purchase was refunded.
@@ -370,6 +378,7 @@ final class GameOverlayLayoutEditController {
 
     private func presentSaveSheet(data: GameOverlayLayoutData) {
         guard let gamePage else { return }
+        let capabilities = editorScene?.savedCapabilities ?? []
         let session = self.session
         var saved: GameOverlayLayoutItem?
         let controller = GameOverlayLayoutSaveViewController(session: session, showsGameOption: session.game != nil) { result in
@@ -387,6 +396,7 @@ final class GameOverlayLayoutEditController {
                 return false
             }
             RetroGoLogger.game.info("Saved new overlay layout \(item.id, privacy: .public) of \(session.templateId, privacy: .public)")
+            Self.recordSaved(capabilities)
             saved = item
             return true
         }

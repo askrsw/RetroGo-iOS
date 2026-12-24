@@ -93,6 +93,11 @@ final class RetroRomThumbnailView: UIImageView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        if window == nil, let file = item as? RetroRomFileItem, !file.isSample,
+           file.coverInfo?.hasMatch != true, file.coverInfo?.customFileName == nil,
+           file.coverInfo?.preferSnapshotOnly != true {
+            needsRefreshOnWindow = true
+        }
         if window != nil, needsRefreshOnWindow {
             needsRefreshOnWindow = false
             refresh()
@@ -120,6 +125,14 @@ final class RetroRomThumbnailView: UIImageView {
             .store(in: &subscriptions)
 
         if let file = newItem as? RetroRomFileItem {
+            if file.isSample {
+                NotificationCenter.default.publisher(for: .gameCoverCacheDidClear)
+                    .receive(on: DispatchQueue.main)
+                    .sink { [weak self] _ in self?.refresh() }
+                    .store(in: &subscriptions)
+                refresh()
+                return
+            }
             let preferences = RetroRomLibraryDisplayPreferences.shared
             let priority = effectivePriority(for: file)
             if let preview = Self.previews.object(forKey: file), preview.priority == priority {
@@ -176,7 +189,7 @@ final class RetroRomThumbnailView: UIImageView {
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] _ in
                     guard let self, let file = self.item as? RetroRomFileItem,
-                          file.coverInfo?.autoMatchAttempted != true else { return }
+                          file.coverInfo?.hasMatch != true else { return }
                     self.refresh()
                 }
                 .store(in: &subscriptions)
@@ -203,6 +216,21 @@ final class RetroRomThumbnailView: UIImageView {
             return
         }
         cancelLoad()
+        if file.isSample {
+            image = nil
+            setArtworkStyle(false)
+            guard window != nil else {
+                needsRefreshOnWindow = true
+                return
+            }
+            imageTask = Task { [weak self] in
+                let (image, _) = await SampleLibrary.shared.image(for: file)
+                guard !Task.isCancelled, let self, self.item === file else { return }
+                self.image = image
+                self.setArtworkStyle(image != nil)
+            }
+            return
+        }
         let key = file.key
         let priority = effectivePriority(for: file)
         imageTask = RetroRomCoverResolver.shared.resolveImage(

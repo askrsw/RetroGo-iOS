@@ -37,6 +37,7 @@ typedef enum retrogo_log_category
    RETROGO_LOG_CAT_NETPLAY,
    RETROGO_LOG_CAT_RETROARCH,
    RETROGO_LOG_CAT_CORE,
+   RETROGO_LOG_CAT_ANALYTICS,
    RETROGO_LOG_CAT_COUNT
 } retrogo_log_category_t;
 

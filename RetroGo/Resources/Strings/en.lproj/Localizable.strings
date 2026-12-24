@@ -118,6 +118,7 @@
 "appsetting_about" = "About Retro Go";
 "appsetting_acknowledgments" = "Acknowledgments";
 "appsetting_version_history" = "Version History";
+"appsetting_install_id_copied" = "Install ID copied";
 "appsetting_contact_us" = "Contact Us";
 "appsetting_email_diagnostic_hint" = "You can edit or remove the diagnostic information below before sending.";
 "appsetting_rating_app" = "Love RetroGo? Rate Us";
@@ -202,6 +203,13 @@
 "homepage_empty_tip" = "Import your ROMs to start playing.";
 "homepage_empty_action" = "Import ROMs";
 "homepage_empty_legal" = "Import only ROMs you legally own.";
+
+// Privacy consent
+"privacy_consent_title" = "Your privacy in RetroGo";
+"privacy_consent_summary" = "To keep improving compatibility and features, RetroGo collects anonymous usage analytics and performance diagnostics that are not linked to your identity and never used for tracking.";
+"privacy_consent_exclusions" = "Your ROMs, saves, and folders stay on your device. We never collect filenames, file paths, game content, search terms, or your advertising identifier (IDFA).";
+"privacy_consent_policy" = "Read the Privacy Policy";
+"privacy_consent_agree" = "Agree and Continue";
 
 // Welcome sheet (first launch)
 "welcome_title" = "Welcome to RetroGo";
@@ -306,7 +314,7 @@
 "coreinfo_firmware_import_success" = "Successfully matched and imported %d firmware files.";
 "coreinfo_firmware_import_zero" = "No matching firmware files found.";
 "coreinfo_firmware_read_dir_failed" = "Failed to read directory: %@";
-"coreinfo_firmware_mame_tip" = "The MAME core supports thousands of hardware types. If a game fails to run, please import the corresponding BIOS firmware. Tap [ plus ] to import a single file, tap [ folder ] to batch import a folder (excluding subdirectories). Recognized BIOS files are saved under their standard names and merged with any copy already here; tap a BIOS marked Incomplete to see which files it lacks.";
+"coreinfo_firmware_mame_tip" = "Some classic retro arcade games require matching BIOS firmware to run. Tap [ plus ] to import a single file, tap [ folder ] to batch import a folder (excluding subdirectories). Recognized BIOS files are saved under their standard names and merged with any copy already here; tap a BIOS marked Incomplete to see which files it lacks.";
 "coreinfo_firmware_mame_already_imported" = "List of imported firmware files (swipe left to delete): ";
 "coreinfo_firmware_ppsspp_foot_tip" = "The interface assets required for PPSSPP (such as ppge_atlas.zim) are sourced from the official open-source project and are built-in. These files comply with open-source licenses and do not contain any proprietary firmware. If files are corrupted, you can try to Restore them.";
 "coreinfo_firmware_ppsspp_reload_word" = "Restore";
@@ -642,7 +650,7 @@
 "library_folder_item_count_other"  = "%d items";
 "library_appearance"               = "Library Appearance";
 "library_scope_global"             = "Scope: Global";
-"library_scope_global_desc"        = "Sets the artwork priority across the library and the default cover shape and grid density for folders.";
+"library_scope_global_desc"        = "File extensions are shown or hidden in both Library and Recents. Artwork and layout defaults apply to Library only.";
 "library_scope_folder_fmt"         = "Folder: %@";
 "library_scope_folder_desc"        = "Applies only to this folder. Any option set to follow the global default uses the current library setting.";
 "library_folder_appearance"        = "Folder Appearance";
@@ -670,8 +678,35 @@
 "library_folder_icon"              = "Folder Icon";
 "library_set_folder_icon"          = "Set Icon";
 "library_plain_folder"             = "Plain Folder";
+"library_show_extensions" = "Show File Extensions";
+"library_automatic_covers" = "Automatic Cover Matching";
+"library_auto_missing" = "Auto-Match Missing Covers";
+"library_auto_missing_desc" = "Skips games with matched or custom covers and games set to Always Use Game Snapshot. RetroGo checks again for missing covers when you browse.";
+"library_auto_count" = "Covers matched this time: %ld";
+"library_auto_unavailable" = "The library or game database is unavailable. Try again later.";
+"library_auto_retry" = "Auto-Match Cover Again";
+"library_auto_matching" = "Matching Covers…";
+"library_auto_success" = "Cover matched automatically.";
+"library_auto_not_found" = "No new cover found. Your settings are unchanged.";
+"sf_symbol_category_recent" = "Recently Used";
 "library_folder_icon_search_placeholder" = "Search symbol name (e.g. star, game)";
 "library_cover_edit_title"         = "Cover Art";
+"library_featured_covers" = "Featured Covers";
+"sample_badge" = "Sample";
+"sample_game" = "Sample Game";
+"sample_create" = "Explore Sample Library";
+"sample_open" = "Open Sample Library";
+"sample_remove" = "Remove Sample Library";
+"sample_reset" = "Reset Sample Library";
+"sample_reset_folder" = "Restore Sample Layout";
+"sample_remove_confirm" = "This removes the sample library and all your changes to it. Your games and saves will stay intact.";
+"sample_reset_confirm" = "This restores the original sample layouts, icons, and covers. Your games and saves will stay intact.";
+"sample_scope" = "These settings apply only to this sample folder and are independent of your library settings.";
+"sample_unavailable" = "The sample library is unavailable.";
+"sample_explanation" = "This game is part of My Collection, a sample library with no playable games. Try changing its cover, or return to Library to import your own games.";
+"sample_sort_original" = "Original Order";
+"sample_sort_ascending" = "Name (A–Z)";
+"sample_sort_descending" = "Name (Z–A)";
 "library_game_info_title"          = "Game Info";
 "library_game_info_section_cover"  = "Cover Art";
 "library_game_info_section_info"   = "Information";

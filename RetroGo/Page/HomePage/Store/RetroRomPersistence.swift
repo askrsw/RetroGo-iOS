@@ -664,6 +664,16 @@ final class RetroRomPersistence {
         }
     }
 
+    func missingAutomaticCoverKeys() throws -> [String] {
+        let query = Self.romGameTable.select(Self.key, Self.coverInfo)
+        return try Self.sqlite.prepare(query).compactMap { row in
+            let info: RetroRomCoverInfo? = Self.decode(row[Self.coverInfo])
+            guard info?.hasMatch != true, info?.customFileName == nil,
+                  info?.preferSnapshotOnly != true else { return nil }
+            return row[Self.key]
+        }
+    }
+
     func resetUnmatchedAutoCovers() -> Bool {
         do {
             let db = Self.sqlite

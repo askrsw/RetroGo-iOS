@@ -1,5 +1,20 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
+    <p-section id="version-1.19.0" bottompadding="10" toppadding="5">
+        <p-title level="3" underline="false">Version 1.19.0</p-title>
+        <p-paragraph fontsize="13">
+            Released on <i>December 16, 2026</i>.
+        </p-paragraph>
+        <p-list id="v1.19.0" style="number">
+            <p-item>Added <b>automatic cover art matching</b>: Library now prefers box art by default, automatically matching covers by file checksum, arcade set name, or localized/English filename with compressed disk caching. Recents continues to prefer your latest gameplay screenshots for quick resume. Go to Settings → Library Appearance to batch-match missing covers, adjust the cache limit, or clear cached covers.</p-item>
+            <p-item>Added <b>Library Appearance customization and custom folder icons</b>: in Icon view, open Display Style from the top-right menu to configure cover priority (Prefer Game Covers / Prefer Game Screenshots), cover aspect ratio (1:1, 3:4, or 4:3), and grid density (Compact or Spacious large cards) independently for your Library, individual folders, or Recents, and choose whether to hide file extensions. Long-press any folder and choose <b>Set Icon</b> to pick a cutout symbol from curated picks or the full SF Symbols catalog.</p-item>
+            <p-item>Added the new <b>Game Info</b> screen: long-press any game in Library or Recents to inspect game details, rename it, assign a core, or customize its cover via Photos, online search, Featured Covers, or Always Use Game Snapshot. Games with manual save states can also be launched directly into a chosen save state from Game Info.</p-item>
+            <p-item>Added <b>Default Cores</b> and <b>automatic core detection</b>: configure your preferred core per platform in Settings → Default Cores. When importing new ROMs or launching a game without an assigned core, RetroGo inspects file extensions, disc signatures, and archive contents to identify the platform and pick the matching default core automatically.</p-item>
+            <p-item>Added the <b>My Collection</b> sample library and a new <b>Library Appearance</b> guide in the Features tab: create the virtual My Collection folder with one tap from Features or the bottom of Library to try out custom covers, folder icons, and card layouts. It contains no playable ROMs and can be reset or removed anytime without affecting your own games or saves.</p-item>
+            <p-item>Refined the global accent blue and polished UI details across the app for a cleaner, more cohesive look.</p-item>
+            <p-item>Added <b>anonymous usage analytics</b> and updated the Privacy Policy: to understand how features are used and continue improving RetroGo, this version collects feature usage counts, approximate library size, app version, device type, OS version, language, and Pro status using a randomly generated anonymous install identifier. We <b>never</b> collect ROM filenames, file paths, folder names, game titles or contents, search terms, or advertising identifiers (IDFA), and we never track you across apps.</p-item>
+        </p-list>
+    </p-section>
     <p-section id="version-1.18.0" bottompadding="10" toppadding="5">
         <p-title level="3" underline="false">Version 1.18.0</p-title>
         <p-paragraph fontsize="13">

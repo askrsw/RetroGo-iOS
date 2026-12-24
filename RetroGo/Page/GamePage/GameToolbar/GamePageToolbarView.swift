@@ -403,6 +403,7 @@ extension GamePageToolbarView {
 
     @objc
     private func cheatStateDidChange() {
+        if cheatHasActive() { AnalyticsService.shared.mark(\.used_cheats) }
         let color = cheatBadgeColor()
         cheatBadgeView?.isHidden = color == nil
         if let color { cheatBadgeView?.backgroundColor = color }
@@ -461,6 +462,7 @@ extension GamePageToolbarView {
 
     @objc
     private func netplayStateDidChange() {
+        if netplayHasActive() { AnalyticsService.shared.mark(\.used_netplay) }
         netplayBadgeView?.isHidden = !netplayHasActive()
         // Rebuilds the More menu so the in-menu network icon reflects active state,
         // and refreshes the More-button dot.
@@ -730,6 +732,7 @@ extension GamePageToolbarView {
             }
             let rawName = DateFormatter.yyyyMMddHHmmss().string(from: Date())
             let ret = RetroRomFileManager.shared.saveState(rawName: rawName, showName: rawName, sha256: holder?.romItem?.sha256, romKey: holder?.romItem?.key, autoSave: false)
+            if ret { AnalyticsService.shared.mark(\.used_save_state) }
             let key = ret ? "gamepage_state_saved" : "gamepage_state_save_failed"
             let str = String(format: Bundle.localizedString(forKey: key), rawName)
             let msg = EmuInGameMessage(message: str, title: nil, type: ret ? .info : .error, duration: 3.5, priority: 0)
@@ -763,6 +766,7 @@ extension GamePageToolbarView {
         holder?.inGameInfoView.showMessage(msg)
 
         guard ret, let coreId = RetroArchX.shared().currentCoreItem?.coreId else { return nil }
+        AnalyticsService.shared.mark(\.used_save_state)
         return RetroRomGameStateItem(rawName: rawName, coreId: coreId, showName: showName, romKey: holder?.romItem?.key, sha256: holder?.romItem?.sha256, createAt: Date())
     }
 

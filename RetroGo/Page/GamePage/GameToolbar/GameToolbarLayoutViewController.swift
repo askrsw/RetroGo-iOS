@@ -92,6 +92,7 @@ final class GameToolbarLayoutViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.toolbarCustomize)
         attachGamePauseLeaseToPresentation(gamePauseLease)
     }
 

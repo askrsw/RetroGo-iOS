@@ -142,6 +142,7 @@ RetroGo/Resources/Data/rdb/
 /.codex/
 /.workbuddy/
 /.local/
+/Backend/
 
 AGENTS.md
 CLAUDE.md

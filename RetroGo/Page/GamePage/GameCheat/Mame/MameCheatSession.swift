@@ -381,6 +381,7 @@ final class MameCheatSession {
         default:
             return false
         }
+        if engine != nil { MainActor.assumeIsolated { AnalyticsService.shared.mark(\.used_cheats) } }
         RetroGoLogger.mame.info("Activated cheat \(index) (\(self.entries[i].definition.desc, privacy: .public))\(self.engine == nil ? " before the engine was ready" : "", privacy: .public)")
         return engine != nil
     }

@@ -54,7 +54,18 @@ final class RetroRomFolderItem: RetroRomBaseItem {
         super.init(key: key, rawName: rawName, showName: showName, parent: parent, createAt: createAt, updateAt: updateAt, preferCore: preferCore)
     }
 
+    @MainActor
+    func applySampleConfig(_ config: RetroRomFolderDisplayConfig) {
+        guard isSample else { return }
+        displayConfig = config
+        pulseImage.toggle()
+    }
+
+    @MainActor
     func updateDisplayConfig(_ config: RetroRomFolderDisplayConfig?) -> Bool {
+        if isSample {
+            return SampleLibrary.shared.update(self, config: config ?? RetroRomFolderDisplayConfig())
+        }
         let value = config?.isEmpty == true ? nil : config
         guard RetroRomPersistence.shared.updateFolderDisplayConfig(key: key, config: value) else { return false }
         displayConfig = value
@@ -132,6 +143,7 @@ final class RetroRomFolderItem: RetroRomBaseItem {
     }
 
     override func delete(path: String, indicatorView: RetroRomActivityView) -> Bool {
+        guard !isSample else { return false }
         let filePath = (path.count > 0 ? path + "/" : "") + itemName
         for item in subItems {
             if !item.delete(path: filePath, indicatorView: indicatorView) {

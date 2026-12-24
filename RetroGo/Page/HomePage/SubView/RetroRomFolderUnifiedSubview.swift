@@ -85,6 +85,7 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
     let folderKey: String
 
     var couldShowEmptyTip: Bool {
+        if SampleLibrary.shared.enabled { return false }
         let folderCount = RetroRomPersistence.shared.getFolderCount() ?? 0
         let romCount    = RetroRomPersistence.shared.getRomFileCount() ?? 0
         return folderCount + romCount == 0
@@ -122,7 +123,7 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
 
     // MARK: - Views
 
-    private let collectionView: UICollectionView
+    let collectionView: UICollectionView
     private var dataSource: DataSource!
 
     private var gridSubscription: AnyCancellable?
@@ -167,7 +168,7 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
 
         super.init(frame: .zero)
         if style == .icon {
-            let folder = RetroRomFileManager.shared.folderItem(key: folderKey)
+            let folder = displayFolder
             self.isUsingLargeCard = RetroRomGridLayoutCalculator.usesLargeCard(for: folder)
         }
         configCollectionView()
@@ -234,10 +235,26 @@ private extension RetroRomFolderUnifiedSubview {
 
 private extension RetroRomFolderUnifiedSubview {
 
+    var displayFolder: RetroRomFolderItem? {
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
+            return SampleLibrary.shared.folder(folderKey)
+        }
+        return RetroRomFileManager.shared.folderItem(key: folderKey)
+    }
+
+    var displayItems: [RetroRomBaseItem] {
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
+            return SampleLibrary.shared.children(folderKey)
+        }
+        var result = displayFolder?.subItems ?? []
+        if folderKey == "root", let sample = SampleLibrary.shared.root { result.append(sample) }
+        return result
+    }
+
     func configCollectionView() {
         switch style {
         case .icon:
-            let folder = RetroRomFileManager.shared.folderItem(key: folderKey)
+            let folder = displayFolder
             let layout = UICollectionViewCompositionalLayout { [weak self] sectionIndex, environment in
                 let sectionID = self?.dataSource?.sectionIdentifier(for: sectionIndex)
                 let section: NSCollectionLayoutSection
@@ -276,7 +293,7 @@ private extension RetroRomFolderUnifiedSubview {
                 if newLargeCard != self.isUsingLargeCard {
                     self.isUsingLargeCard = newLargeCard
                     var snap = self.dataSource.snapshot()
-                    let fileKeys = snap.itemIdentifiers(inSection: .files)
+                    let fileKeys = snap.sectionIdentifiers.contains(.files) ? snap.itemIdentifiers(inSection: .files) : []
                     if !fileKeys.isEmpty {
                         snap.reloadItems(fileKeys)
                         self.dataSource.apply(snap, animatingDifferences: false)
@@ -394,7 +411,7 @@ private extension RetroRomFolderUnifiedSubview {
     }
 
     func loadInitialItems() {
-        items = RetroRomFileManager.shared.folderItem(key: folderKey)?.subItems ?? []
+        items = displayItems
         sort()
         rebuildItemsByKey()
         applySnapshot(animated: false)
@@ -406,7 +423,7 @@ private extension RetroRomFolderUnifiedSubview {
 private extension RetroRomFolderUnifiedSubview {
 
     func fullReload(animated: Bool) {
-        items = RetroRomFileManager.shared.folderItem(key: folderKey)?.subItems ?? []
+        items = displayItems
         sort()
         rebuildItemsByKey()
         applySnapshot(animated: animated)
@@ -482,6 +499,11 @@ extension RetroRomFolderUnifiedSubview {
     }
 
     func languageChanged() {
+        // The localized names also determine the order of a name-sorted sample folder.
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix), SampleLibrary.shared.sort != .original {
+            sort()
+            applySnapshot(animated: false)
+        }
         for cell in collectionView.visibleCells {
             switch style {
             case .icon:
@@ -506,6 +528,10 @@ extension RetroRomFolderUnifiedSubview {
     }
 
     func sort() {
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
+            items = SampleLibrary.shared.children(folderKey)
+            return
+        }
         switch RetroRomFolderPageState.shared.sortType {
         case .fileNameAsc:  items.sortByFileNameAscFolderFirst()
         case .fileNameDesc: items.sortByFileNameDescFolderFirst()
@@ -513,6 +539,10 @@ extension RetroRomFolderUnifiedSubview {
         case .addDateDesc:  items.sortByCreateDateDescFolderFirst()
         case .addDateAsc:   items.sortByCreateDateAscFolderFirst()
         case .playTime:     items.sortByPlayTimeFolderFirst()
+        }
+        if folderKey == "root", let index = items.firstIndex(where: { $0.isSample }) {
+            let sample = items.remove(at: index)
+            items.insert(sample, at: 0)
         }
     }
 
@@ -631,7 +661,7 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDragDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         itemsForBeginning session: UIDragSession,
                         at indexPath: IndexPath) -> [UIDragItem] {
-        guard let item = resolveItem(at: indexPath) else { return [] }
+        guard let item = resolveItem(at: indexPath), !item.isSample else { return [] }
         draggingIndexPath = indexPath
 
         let provider = NSItemProvider(object: item.key as NSString)
@@ -654,7 +684,8 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDropDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         dropSessionDidUpdate session: UIDropSession,
                         withDestinationIndexPath destinationIndexPath: IndexPath?) -> UICollectionViewDropProposal {
-        guard session.localDragSession != nil,
+        guard destinationIndexPath.flatMap({ resolveItem(at: $0) })?.isSample != true,
+              session.localDragSession != nil,
               session.items.count == 1 else {
             return UICollectionViewDropProposal(operation: .cancel)
         }

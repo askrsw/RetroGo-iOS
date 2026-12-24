@@ -38,9 +38,11 @@ final class RetroRomCoverEditViewController: UITableViewController {
     }
 
     private enum Row {
+        case featured
         case chooseFromPhotos
         case searchOnline
         case preferSnapshotOnly
+        case retryAutomatic
         case restoreDefault
         case infoName
         case infoCore
@@ -59,6 +61,8 @@ final class RetroRomCoverEditViewController: UITableViewController {
     }
 
     private let item: RetroRomFileItem
+    private let fromRecents: Bool
+    private var matching = false
     private var manualStates: [RetroRomGameStateItem] = []
     private var stateThumbnails: [String: UIImage] = [:]
     private var previewTask: Task<Void, Never>?
@@ -93,7 +97,8 @@ final class RetroRomCoverEditViewController: UITableViewController {
         return formatter
     }()
 
-    init(item: RetroRomFileItem) {
+    init(item: RetroRomFileItem, fromRecents: Bool = false) {
+        self.fromRecents = fromRecents
         self.item = item
         super.init(style: .insetGrouped)
     }
@@ -132,7 +137,7 @@ final class RetroRomCoverEditViewController: UITableViewController {
         )
 
         setupPreviewHeader()
-        loadManualSaveStates()
+        if !item.isSample { loadManualSaveStates() }
         reloadPreview()
     }
 
@@ -236,7 +241,7 @@ final class RetroRomCoverEditViewController: UITableViewController {
             make.center.equalToSuperview()
         }
 
-        titleLabel.text = item.itemName
+        titleLabel.text = item.libraryTitle
         let baseTitleFont = UIFont.preferredFont(forTextStyle: .title3)
         let boldDesc = baseTitleFont.fontDescriptor.withSymbolicTraits(.traitBold) ?? baseTitleFont.fontDescriptor
         titleLabel.font = UIFont(descriptor: boldDesc, size: baseTitleFont.pointSize)
@@ -322,7 +327,17 @@ final class RetroRomCoverEditViewController: UITableViewController {
         loadingIndicator.startAnimating()
         previewTask = Task { [weak self] in
             guard let self else { return }
-            let (image, source) = await RetroRomCoverResolver.shared.resolveImageAndSource(for: self.item)
+            let priority = self.fromRecents ? RetroRomLibraryDisplayPreferences.shared.effectiveRecentsIconPriority() : nil
+            let (image, source) = await RetroRomCoverResolver.shared.resolveImageAndSource(
+                for: self.item, priorityOverride: priority
+            ) { [weak self] snapshot in
+                guard !Task.isCancelled, let self else { return }
+                self.previewImageView.image = snapshot
+                self.placeholderImageView.isHidden = true
+                self.sourceLabel.text = String(format: Bundle.localizedString(forKey: "library_cover_source_fmt"),
+                                               Self.sourceTitle(for: .snapshot))
+                self.updatePreviewSize(for: snapshot)
+            }
             guard !Task.isCancelled else { return }
             self.loadingIndicator.stopAnimating()
             self.previewImageView.image = image
@@ -365,9 +380,16 @@ final class RetroRomCoverEditViewController: UITableViewController {
     // MARK: - Table Data
 
     private var sections: [SectionModel] {
-        var coverRows: [Row] = [.chooseFromPhotos, .searchOnline, .preferSnapshotOnly]
+        var coverRows: [Row] = [.featured, .chooseFromPhotos, .searchOnline]
+        if item.isSample {
+            if SampleLibrary.shared.hasCustomCover(item) { coverRows.append(.restoreDefault) }
+            return [SectionModel(kind: .cover, title: Bundle.localizedString(forKey: "sample_game"), rows: coverRows)]
+        }
+        coverRows.append(.preferSnapshotOnly)
         if item.coverInfo?.customFileName != nil || item.coverInfo?.preferSnapshotOnly == true {
             coverRows.append(.restoreDefault)
+        } else {
+            coverRows.append(.retryAutomatic)
         }
 
         let infoRows: [Row] = [
@@ -421,7 +443,7 @@ final class RetroRomCoverEditViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let row = sections[indexPath.section].rows[indexPath.row]
         switch row {
-        case .chooseFromPhotos, .searchOnline, .preferSnapshotOnly, .restoreDefault:
+        case .featured, .chooseFromPhotos, .searchOnline, .preferSnapshotOnly, .retryAutomatic, .restoreDefault:
             return makeCoverCell(for: row)
         case .infoName, .infoCore, .infoFileSize, .infoPlayTime, .infoLastPlayed, .infoDateAdded, .infoLocation:
             return makeInfoCell(for: row)
@@ -438,6 +460,11 @@ final class RetroRomCoverEditViewController: UITableViewController {
         content.directionalLayoutMargins.bottom = 13
 
         switch row {
+        case .featured:
+            content.text = Bundle.localizedString(forKey: "library_featured_covers")
+            content.image = UIImage(systemName: "sparkles")
+            content.imageProperties.tintColor = .mainColor
+            cell.accessoryType = .disclosureIndicator
         case .chooseFromPhotos:
             content.text = Bundle.localizedString(forKey: "library_cover_choose_photos")
             content.image = UIImage(systemName: "photo.on.rectangle")
@@ -458,6 +485,10 @@ final class RetroRomCoverEditViewController: UITableViewController {
             toggle.addTarget(self, action: #selector(preferSnapshotSwitchChanged(_:)), for: .valueChanged)
             cell.accessoryView = toggle
             cell.selectionStyle = .none
+        case .retryAutomatic:
+            content.text = Bundle.localizedString(forKey: matching ? "library_auto_matching" : "library_auto_retry")
+            content.image = UIImage(systemName: "arrow.clockwise")
+            content.imageProperties.tintColor = .mainColor
         case .restoreDefault:
             content.text = Bundle.localizedString(forKey: "library_cover_restore_default")
             content.textProperties.color = .systemRed
@@ -566,6 +597,13 @@ final class RetroRomCoverEditViewController: UITableViewController {
 
         let row = sections[indexPath.section].rows[indexPath.row]
         switch row {
+        case .featured:
+            Vibration.selection.vibrate()
+            let picker = FeaturedCoverPickerViewController(item: item) { [weak self] in
+                self?.reloadPreview()
+                self?.tableView.reloadData()
+            }
+            navigationController?.pushViewController(picker, animated: true)
         case .chooseFromPhotos:
             Vibration.selection.vibrate()
             presentPhotoPicker()
@@ -578,6 +616,21 @@ final class RetroRomCoverEditViewController: UITableViewController {
             navigationController?.pushViewController(searchVC, animated: true)
         case .preferSnapshotOnly:
             break
+        case .retryAutomatic:
+            guard !matching else { return }
+            Vibration.selection.vibrate()
+            matching = true
+            tableView.reloadData()
+            Task { [weak self, item] in
+                let success = await RetroRomCoverResolver.shared.matchIfNeeded(for: item, force: true)
+                guard let self else { return }
+                self.matching = false
+                self.tableView.reloadData()
+                if success { self.reloadPreview() }
+                let key = success ? "library_auto_success" : "library_auto_not_found"
+                AppToastManager.shared.toast(Bundle.localizedString(forKey: key), context: .ui,
+                                             level: success ? .success : .info)
+            }
         case .restoreDefault:
             Vibration.selection.vibrate()
             restoreDefaultCover()
@@ -631,6 +684,11 @@ final class RetroRomCoverEditViewController: UITableViewController {
             )
             return
         }
+        if item.isSample {
+            AnalyticsService.shared.sampleLibrary(.editCover, target: .cover(.restore))
+        } else {
+            AnalyticsService.shared.coverEdit(.clearCover)
+        }
         reloadPreview()
         tableView.reloadData()
         AppToastManager.shared.toast(
@@ -649,6 +707,11 @@ final class RetroRomCoverEditViewController: UITableViewController {
             self.isSaving = false
             self.loadingIndicator.stopAnimating()
             if ok {
+                if self.item.isSample {
+                    AnalyticsService.shared.sampleLibrary(.editCover, target: .cover(.photo))
+                } else {
+                    AnalyticsService.shared.coverEdit(.customPhoto)
+                }
                 self.reloadPreview()
                 self.tableView.reloadData()
                 AppToastManager.shared.toast(
@@ -715,7 +778,7 @@ final class RetroRomCoverEditViewController: UITableViewController {
         guard newName != original else { return }
 
         if item.updateShowName(newName) {
-            titleLabel.text = item.itemName
+            titleLabel.text = item.libraryTitle
             updateHeaderLayout()
             tableView.reloadData()
             AppToastManager.shared.toast(

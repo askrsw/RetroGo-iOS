@@ -82,6 +82,9 @@ final class RetroRomFolderImportor: Thread {
 
     private let startDate: Date = Date()
     private var success = false
+    private var failedGroups = 0
+    private var replacements = 0
+    private var importFailed = false
 
     init?(rootUrl: URL, rootParent: String) {
         self.rootUrl = rootUrl
@@ -109,6 +112,7 @@ final class RetroRomFolderImportor: Thread {
         }
 
         guard rootUrl.startAccessingSecurityScopedResource() else {
+            importFailed = true
             return
         }
         defer { rootUrl.stopAccessingSecurityScopedResource() }
@@ -125,6 +129,7 @@ final class RetroRomFolderImportor: Thread {
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
                 return
             }
+            failedGroups = incompleteGroups.count
             // BIOS/device archives leave the group list here, before folder layout is decided.
             if let screener = MameImportScreener.make(for: groups) {
                 let screened = screener.screen(groups, fileMap: analysis.map) { [unowned self] fileName in
@@ -647,9 +652,16 @@ extension RetroRomFolderImportor {
     }
 
     private func postProcess() {
+        let keys = success ? fileItemPaths.compactMap { fileItems[$0]?.key } : []
+        let failed = failedGroups + (importFailed ? max(1, fileItemPaths.count) : 0)
+        let replaced = replacements
+        let imported = keys.count + replaced
+        RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: keys) { matched in
+            AnalyticsService.shared.imported(.folder, count: imported,
+                                             matched: matched + replaced, failed: failed)
+        }
         if success {
-            let files = fileItemPaths.map({ fileItems[$0]! })
-            let newFileKeys = files.map({ $0.key })
+            let newFileKeys = keys
             var infos: [String: Any] =  ["fileKeys": newFileKeys]
             if self.rootKey != nil {
                 infos["folderKey"] = self.rootKey!
@@ -657,7 +669,7 @@ extension RetroRomFolderImportor {
                     NotificationCenter.default.post(name: .romCountChanged, object: nil)
                     NotificationCenter.default.post(name: .retroFolderImported, object: nil, userInfo:infos)
                 }
-            } else if files.count > 0 {
+            } else if !newFileKeys.isEmpty {
                 DispatchQueue.main.async {
                     NotificationCenter.default.post(name: .romCountChanged, object: nil)
                     NotificationCenter.default.post(name: .retroFileImported, object: nil, userInfo: infos)
@@ -741,13 +753,14 @@ extension RetroRomFolderImportor {
                 mameMatchesByKey[file.key].map { (file.key, $0) }
             })
             let replaced = MameImportScreener.performReplacements(mameReplacements)
+            replacements = replaced
+            failedGroups += mameReplacements.count - replaced
             if importedCount == 0 {
                 let message = MameImportScreener.message(MameImportScreener.message(Bundle.localizedString(forKey: "homepage_import_finished"), appending: mameBiosResults, cheatNotice: mameCheatNotice), replaced: replaced)
                 let title = Bundle.localizedString(forKey: "info")
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
             } else {
                 success = true
-                RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: files.map(\.key))
                 let format = Bundle.localizedString(forKey: "homepage_import_completed")
                 let message = MameImportScreener.message(MameImportScreener.message(NSString.localizedStringWithFormat(format as NSString, importedCount) as String, appending: mameBiosResults, cheatNotice: mameCheatNotice), replaced: replaced)
                 let title = Bundle.localizedString(forKey: "homepage_import_success")
@@ -1073,6 +1086,7 @@ extension RetroRomFolderImportor {
     }
 
     private func errorProcess(_ error: RetroRomImportMessage) {
+        importFailed = true
         let title = Bundle.localizedString(forKey: "error")
         let message: String
         switch error {

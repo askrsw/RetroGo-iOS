@@ -76,6 +76,7 @@ final class RetroRomFolderTreeSubview: UIView, RetroRomFolderSubview {
     /// would be misleading when the user is inside an empty subfolder
     /// of a populated library.
     var couldShowEmptyTip: Bool {
+        if SampleLibrary.shared.enabled { return false }
         let folderCount = RetroRomPersistence.shared.getFolderCount() ?? 0
         let romCount    = RetroRomPersistence.shared.getRomFileCount() ?? 0
         return folderCount + romCount == 0
@@ -94,7 +95,7 @@ final class RetroRomFolderTreeSubview: UIView, RetroRomFolderSubview {
 
     // MARK: - Views
 
-    private let collectionView: UICollectionView
+    let collectionView: UICollectionView
     private var dataSource: DataSource!
 
     /// Transparent host carrying the blank-area `UIContextMenuInteraction`.
@@ -269,9 +270,16 @@ private extension RetroRomFolderTreeSubview {
         var snap = OutlineSnapshot()
 
         func addChildren(of parentKey: String, parentItem: RetroRomFolderItem?) {
-            guard let parent = RetroRomFileManager.shared.folderItem(key: parentKey) else { return }
-            var children = parent.subItems
-            sortItems(&children)
+            let children: [RetroRomBaseItem]
+            if parentKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
+                children = SampleLibrary.shared.children(parentKey)
+            } else {
+                guard let parent = RetroRomFileManager.shared.folderItem(key: parentKey) else { return }
+                var real = parent.subItems
+                sortItems(&real)
+                if parentKey == "root", let sample = SampleLibrary.shared.root { real.insert(sample, at: 0) }
+                children = real
+            }
             snap.append(children, to: parentItem)
             for child in children {
                 if let subFolder = child as? RetroRomFolderItem {
@@ -281,7 +289,7 @@ private extension RetroRomFolderTreeSubview {
             // The container itself is "expanded" — applied AFTER we've
             // appended its children, so the expand call has something
             // to reveal.
-            if parent.expand {
+            if let parent = parentItem, parent.expand {
                 snap.expand([parent])
             }
         }
@@ -317,9 +325,13 @@ extension RetroRomFolderTreeSubview {
     }
 
     func languageChanged() {
+        // The library root may contain expanded sample folders as well.
+        if (folderKey == "root" || folderKey.hasPrefix(RetroRomBaseItem.samplePrefix)),
+           SampleLibrary.shared.enabled, SampleLibrary.shared.sort != .original {
+            sort()
+        }
         // Reconfigure visible items so cells re-read localized strings
-        // from their bound model. Cell identity stays the same so no
-        // structural change is needed.
+        // from their bound model.
         var snap = dataSource.snapshot()
         let visible = collectionView.indexPathsForVisibleItems
             .compactMap { dataSource.itemIdentifier(for: $0) }
@@ -629,7 +641,7 @@ extension RetroRomFolderTreeSubview: UICollectionViewDragDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         itemsForBeginning session: UIDragSession,
                         at indexPath: IndexPath) -> [UIDragItem] {
-        guard let item = dataSource.itemIdentifier(for: indexPath) else { return [] }
+        guard let item = dataSource.itemIdentifier(for: indexPath), !item.isSample else { return [] }
         draggingIndexPath = indexPath
 
         let provider = NSItemProvider(object: item.key as NSString)
@@ -652,7 +664,8 @@ extension RetroRomFolderTreeSubview: UICollectionViewDropDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         dropSessionDidUpdate session: UIDropSession,
                         withDestinationIndexPath destinationIndexPath: IndexPath?) -> UICollectionViewDropProposal {
-        guard session.localDragSession != nil,
+        guard destinationIndexPath.flatMap({ dataSource.itemIdentifier(for: $0) })?.isSample != true,
+              session.localDragSession != nil,
               session.items.count == 1 else {
             return UICollectionViewDropProposal(operation: .cancel)
         }
@@ -687,7 +700,7 @@ extension RetroRomFolderTreeSubview: UICollectionViewDropDelegate {
               let srcIndexPath = draggingIndexPath,
               dstIndexPath != srcIndexPath,
               let srcItem = dataSource.itemIdentifier(for: srcIndexPath),
-              let dstItem = dataSource.itemIdentifier(for: dstIndexPath) else {
+              let dstItem = dataSource.itemIdentifier(for: dstIndexPath), !dstItem.isSample else {
             return
         }
 

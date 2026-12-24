@@ -306,8 +306,18 @@ final class OnDemandResourceLoader: NSObject {
         if r.kind == .languagePack { clearDeclined(r) }
         if case .ready = state(for: r) { completion(true, nil); return }
         if activeRequests[r.id] != nil || retryingDownloads.contains(r.id) { return }   // already downloading
+        // Count a real request once, including retries. Background updates
+        // have a result but do not imply that the user opened a download.
+        if !retryTransientFailures {
+            MainActor.assumeIsolated { AnalyticsService.shared.use(.odrDownload, detail: .resource(r)) }
+        }
         beginRequest(r, attempt: 0, retries: retryTransientFailures ? Self.retryDelays : [],
-                     progress: progress, completion: completion)
+                     progress: progress) { ok, error in
+            MainActor.assumeIsolated {
+                AnalyticsService.shared.use(.odrDownload, detail: .resource(r), result: ok ? .completed : .failed)
+            }
+            completion(ok, error)
+        }
     }
 
     /// Main thread. One NSBundleResourceRequest; with `retries`, transient

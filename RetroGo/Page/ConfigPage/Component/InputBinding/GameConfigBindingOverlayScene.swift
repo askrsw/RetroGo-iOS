@@ -38,12 +38,6 @@ final class GameConfigBindingOverlayScene: SKScene, GameOverlaySceneLayouting {
     private var bindingDisplayNames: [RetroArchJoypadCode: String] = [:]
     private var activeBinding: ActiveBinding?
 
-    private(set) var isDirty: Bool = false {
-        didSet {
-            onDirtyChanged?(isDirty)
-        }
-    }
-
     let config: GamePageOverlayConfig
     let playerIndex: Int
     let inputActionManager: RAInputActionManager
@@ -54,7 +48,8 @@ final class GameConfigBindingOverlayScene: SKScene, GameOverlaySceneLayouting {
     var overlayLayoutResolver: GameOverlayLayoutResolver
     var usePolarLayout = true
 
-    var onDirtyChanged: ((Bool) -> Void)?
+    // A mode-only edit also needs persistence but does not remap a button.
+    var onBindingEdited: ((AnalyticsEvent.MappingChange?) -> Void)?
     var shouldAllowBindingChange: (() -> Bool)?
 
     init(
@@ -139,7 +134,7 @@ final class GameConfigBindingOverlayScene: SKScene, GameOverlaySceneLayouting {
         guard !isReadOnly else { return }
         inputActionManager.resetBindingsToDefault(forPort: Int32(playerIndex), useLock: true)
         activeBinding = nil
-        isDirty = true
+        onBindingEdited?(.reset)
         reloadBindingDisplayNames()
         refreshBindingBubbles()
     }
@@ -163,7 +158,7 @@ final class GameConfigBindingOverlayScene: SKScene, GameOverlaySceneLayouting {
         guard let identifier = editableFastForwardActionIdentifier,
               shouldAllowBindingChange?() != false,
               inputActionManager.setFastForwardToggle(toggle, forActionIdentifier: identifier, useLock: true) else { return }
-        isDirty = true
+        onBindingEdited?(nil)
     }
 
     func resumeBindingCapture() {
@@ -384,7 +379,18 @@ private extension GameConfigBindingOverlayScene {
         }
         guard didBind else { return false }
 
-        isDirty = true
+        switch activeBinding.target {
+        case .joypad:
+            onBindingEdited?(.buttonRemap)
+        case .inputAction(let descriptor):
+            if descriptor.turboEnabled {
+                onBindingEdited?(.turboBinding)
+            } else if descriptor.kind == .macro || descriptor.outputJoypadCodes.count > 1 {
+                onBindingEdited?(.comboBinding)
+            } else {
+                onBindingEdited?(.buttonRemap)
+            }
+        }
 
         presenter.setBindingBubbleActive(false, for: activeBinding.actionId)
         self.activeBinding  = nil

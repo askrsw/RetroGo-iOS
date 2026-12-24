@@ -72,10 +72,12 @@ enum GameFreePlayQuota {
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "progate_unlock_pro"), style: .default) { _ in
-            AppStoreProFeatureGate.shared.presentPurchasePage()
+            AppStoreProFeatureGate.shared.presentPurchasePage(origin: .gate(.paidCore))
         })
         alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "progate_not_now"), style: .cancel))
         UIViewController.currentActive()?.present(alert, animated: true)
+        let presentation: AnalyticsEvent.Presentation = alert.presentingViewController == nil ? .silent : .alert
+        AnalyticsService.shared.gate(.paidCore, presentation: presentation, core: core)
         return false
     }
 

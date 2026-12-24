@@ -41,6 +41,11 @@ final class PlatformDefaultCoreViewController: UITableViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.defaultCoresPage)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -177,6 +182,9 @@ final class PlatformDefaultCoreViewController: UITableViewController {
 
         Vibration.selection.vibrate()
         preferences.setDefaultCoreId(core.coreId, for: group.platformId)
+        if preferences.defaultCoreId(for: group.platformId) == core.coreId {
+            AnalyticsService.shared.coreChanged(.platformDefault, core: core, group: group)
+        }
         for row in 0..<group.cores.count {
             let ip = IndexPath(row: row, section: indexPath.section)
             tableView.cellForRow(at: ip)?.accessoryType = (row == indexPath.row) ? .checkmark : .none

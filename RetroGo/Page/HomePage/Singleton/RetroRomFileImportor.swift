@@ -58,6 +58,15 @@ final class RetroRomFileImportor: Thread {
 
     private let startDate: Date = Date()
     private var success = false
+    private var failedGroups = 0
+    private var replacements = 0
+    private var importFailed = false
+
+    static func source(for urls: [URL]) -> AnalyticsEvent.Source {
+        let inbox = URL.documentsDirectory.appending(path: "Inbox").standardizedFileURL.path
+        return !urls.isEmpty && urls.allSatisfy { $0.deletingLastPathComponent().standardizedFileURL.path == inbox }
+            ? .inbox : .file
+    }
 
     init?(urls: [URL], rootParent: String) {
         self.urls = urls
@@ -91,10 +100,19 @@ final class RetroRomFileImportor: Thread {
 
 extension RetroRomFileImportor {
     private func postProcess() {
+        let keys = success ? fileItems.map(\.key) : []
+        let failed = failedGroups + (importFailed ? max(1, fileItems.count) : 0)
+        let replaced = replacements
+        let source: AnalyticsEvent.Source = Self.source(for: urls)
+        let imported = keys.count + replaced
+        RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: keys) { matched in
+            AnalyticsService.shared.imported(source, count: imported,
+                                             matched: matched + replaced, failed: failed)
+        }
         groupBuilder?.cleanupGeneratedFiles()
         groupBuilder = nil
         if success {
-            let newFileKeys = fileItems.map({ $0.key })
+            let newFileKeys = keys
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: .romCountChanged, object: nil)
                 NotificationCenter.default.post(name: .retroFileImported, object: nil, userInfo:  ["fileKeys": newFileKeys])
@@ -120,6 +138,7 @@ extension RetroRomFileImportor {
                 return false
             }
 
+            failedGroups = analysis.incompleteGroups.count
             var groups = analysis.groups
             if let screener = MameImportScreener.make(for: groups) {
                 let screened = screener.screen(groups, fileMap: analysis.map) { fileName in
@@ -213,13 +232,14 @@ extension RetroRomFileImportor {
                 item.fileGroupType == .single ? mameMatches[item.rawName].map { (item.key, $0) } : nil
             })
             let replaced = MameImportScreener.performReplacements(mameReplacements)
+            replacements = replaced
+            failedGroups += mameReplacements.count - replaced
             if importedCount == 0 {
                 let message = MameImportScreener.message(MameImportScreener.message(Bundle.localizedString(forKey: "homepage_import_finished"), appending: mameBiosResults, cheatNotice: mameCheatNotice), replaced: replaced)
                 let title = Bundle.localizedString(forKey: "info")
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
             } else {
                 success = true
-                RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: fileKeys)
                 let message = MameImportScreener.message(MameImportScreener.message(Bundle.localizedString(forKey: "homepage_import_completed", count: importedCount), appending: mameBiosResults, cheatNotice: mameCheatNotice), replaced: replaced)
                 let title = Bundle.localizedString(forKey: "homepage_import_success")
                 indicatorView.successMessage(message, title: title, canDismiss: true)
@@ -402,6 +422,7 @@ extension RetroRomFileImportor {
     }
 
     private func errorProcess(_ error: RetroRomImportMessage) {
+        importFailed = true
         let title = Bundle.localizedString(forKey: "error")
         let message: String
         switch error {

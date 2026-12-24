@@ -105,28 +105,32 @@ enum RetroRomAutoCoreDetector {
 
     /// Schedules background auto-detection for newly imported file keys whose
     /// `inheritedPreferCore` is nil and whose extension has no Tier 1 default core.
-    static func detectAndAssignInBackground(fileKeys: [String]) {
-        guard !fileKeys.isEmpty else { return }
+    static func detectAndAssignInBackground(fileKeys: [String], completion: @escaping @MainActor (Int) -> Void) {
+        // Accessed only by FIFO main queue blocks, including the final callback.
+        final class Matches { var count = 0 }
+        let matches = Matches()
 
         DispatchQueue.main.async {
+            guard !fileKeys.isEmpty else { completion(0); return }
             let coreManager = RetroRomCoreManager.shared
             var candidates: [(key: String, entryPath: String, rawName: String)] = []
 
             for key in fileKeys {
-                guard let item = RetroRomFileManager.shared.fileItem(key: key),
-                      item.inheritedPreferCore == nil,
-                      let entryPath = item.entryPath else {
+                guard let item = RetroRomFileManager.shared.fileItem(key: key), let entryPath = item.entryPath else { continue }
+                if item.inheritedPreferCore != nil {
+                    if item.preferCore == MameImportScreener.mameCoreId { matches.count += 1 }
                     continue
                 }
                 let ext = (entryPath as NSString).pathExtension.lowercased()
-                guard coreManager.defaultCore(forExtension: ext) == nil,
-                      isAmbiguousExtension(ext) else {
+                if coreManager.defaultCore(forExtension: ext) != nil {
+                    matches.count += 1
                     continue
                 }
+                guard isAmbiguousExtension(ext) else { continue }
                 candidates.append((key: key, entryPath: entryPath, rawName: item.rawName))
             }
 
-            guard !candidates.isEmpty else { return }
+            guard !candidates.isEmpty else { completion(matches.count); return }
 
             DispatchQueue.global(qos: .utility).async {
                 for candidate in candidates {
@@ -137,10 +141,12 @@ enum RetroRomAutoCoreDetector {
                             return
                         }
                         if item.assignCore(core) {
+                            matches.count += 1
                             RetroGoLogger.import.info("Auto-detected core \(core.coreId, privacy: .public) for imported ROM \(candidate.rawName)")
                         }
                     }
                 }
+                DispatchQueue.main.async { completion(matches.count) }
             }
         }
     }

@@ -53,9 +53,27 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         AppStoreWelcomeOffer.resetIfRequestedForTesting()
         #endif
         GameFreePlayQuota.removeLegacyUsage()
-        if let window {
-            WelcomeOfferFloatingView.install(in: window)
+        if AppPrivacyConsent.isGranted {
+            finishLaunch()
+        } else {
+            let consent = PrivacyConsentViewController { [weak self] in
+                self?.finishLaunch()
+            }
+            DispatchQueue.main.async { [weak self, weak controller] in
+                guard let self, let controller, let window = self.window,
+                      window.rootViewController === controller, controller.viewIfLoaded?.window === window,
+                      controller.presentedViewController == nil, !AppPrivacyConsent.isGranted else { return }
+                controller.present(consent, animated: false)
+            }
         }
+    }
+
+    private func finishLaunch() {
+        guard let window, AppPrivacyConsent.isGranted else { return }
+        AnalyticsService.shared.start()
+        WhatsNewViewController.showIfNeeded()
+        AppWelcomeViewController.showIfNeeded()
+        WelcomeOfferFloatingView.install(in: window)
     }
 
     func switchSystemHomepageController() {

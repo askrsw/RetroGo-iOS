@@ -118,7 +118,7 @@ final class RetroRomFolderSectionedSubview: UIView, RetroRomFolderSubview {
 
     // MARK: - Views
 
-    private let collectionView: UICollectionView
+    let collectionView: UICollectionView
     private var dataSource: DataSourceCV!
     private var gridSubscription: AnyCancellable?
     private weak var blankInteractionHost: UIView?

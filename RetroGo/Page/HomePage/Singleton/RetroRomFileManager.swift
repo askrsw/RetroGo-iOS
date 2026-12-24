@@ -75,6 +75,13 @@ final class RetroRomFileManager {
     }
 
     @MainActor
+    func applyAutomaticCover(_ info: RetroRomCoverInfo, key: String) {
+        guard let item = fileItemCache[key], item.coverInfo?.customFileName == nil,
+              item.coverInfo?.preferSnapshotOnly != true else { return }
+        item.applyCoverInfo(info)
+    }
+
+    @MainActor
     func resetCachedUnmatchedCovers(keys: [String]) {
         for key in keys {
             guard let item = fileItemCache[key], var info = item.coverInfo, !info.hasMatch else { continue }
@@ -201,24 +208,34 @@ final class RetroRomFileManager {
     }
 
     func importGame(urls: [URL], rootParent: String) {
+        func start(_ importer: Thread?, source: @autoclosure () -> AnalyticsEvent.Source) {
+            guard let importer else {
+                let source = source()
+                DispatchQueue.main.async {
+                    AnalyticsService.shared.imported(source, count: 0, matched: 0, failed: 1)
+                }
+                return
+            }
+            importer.start()
+        }
         if urls.count == 1 {
             let url = urls[0]
             if url.startAccessingSecurityScopedResource() {
                 if FileManager.default.pathIsDirectory(url.path(percentEncoded: false)){
                     url.stopAccessingSecurityScopedResource()
                     let importor = RetroRomFolderImportor(rootUrl: url, rootParent: rootParent)
-                    importor?.start()
+                    start(importor, source: .folder)
                 } else {
                     url.stopAccessingSecurityScopedResource()
                     let importor = RetroRomFileImportor(urls: urls, rootParent: rootParent)
-                    importor?.start()
+                    start(importor, source: RetroRomFileImportor.source(for: urls))
                 }
             } else {
-                return
+                start(nil, source: url.hasDirectoryPath ? .folder : RetroRomFileImportor.source(for: urls))
             }
         } else {
             let importor = RetroRomFileImportor(urls: urls, rootParent: rootParent)
-            importor?.start()
+            start(importor, source: RetroRomFileImportor.source(for: urls))
         }
     }
 

@@ -1,0 +1,31 @@
+Featured Cover Artwork License
+
+Copyright © 2026 haharsw. All rights reserved.
+
+This directory contains original and curated visual assets (the "Artwork")
+created for RetroGo's Sample Library and Featured Covers gallery.
+
+Although RetroGo's source code is licensed under the GNU General Public License
+v3.0 (GPLv3), the Artwork in this directory is NOT licensed under the GPLv3 or
+any other open-source license.
+
+Permitted Use:
+1. Official distribution as part of the official RetroGo application published
+   by the copyright holder.
+2. Personal, non-commercial use when building and running RetroGo directly from
+   this repository for private study or personal use on your own devices.
+
+Restrictions:
+Without prior written permission from the copyright holder, you may NOT:
+1. Redistribute, republish, sell, sublicense, or host the Artwork standalone or
+   as part of another image pack or gallery.
+2. Use the Artwork in any other application, website, product, or service,
+   including third-party forks, modified builds, or rebranded distributions of
+   RetroGo (whether commercial or non-commercial).
+3. Use the Artwork for commercial, promotional, or advertising purposes.
+4. Use the Artwork to train, fine-tune, or evaluate machine learning or
+   generative AI models.
+
+If you fork or redistribute RetroGo's GPLv3 source code, you must remove or
+replace all Artwork in this directory unless you have obtained explicit written
+permission from the copyright holder.

@@ -209,10 +209,8 @@ final class RetroGoFeaturesViewController: UIViewController, UICollectionViewDel
         loading.isHidden = ready
         if ready { spinner.stopAnimating() } else { spinner.startAnimating() }
         guard ready else { return }
-        if allFeatures.isEmpty {
-            allFeatures = RetroGoFeatureCatalog.loadAll()
-            featuredItems = allFeatures.filter(\.featured)
-        }
+        allFeatures = RetroGoFeatureCatalog.loadAll()
+        featuredItems = Array(allFeatures.lazy.filter(\.featured).prefix(7))
         if cores.isEmpty {
             cores = Self.sortedCoresForDisplay(RetroRomCoreManager.shared.allCores)
         }

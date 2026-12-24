@@ -2,6 +2,19 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>AnalyticsBaseURL</key>
+	<string>$(ANALYTICS_BASE_URL)</string>
+	<key>AnalyticsAPIKey</key>
+	<string>$(ANALYTICS_API_KEY)</string>
+	<key>AnalyticsProdBaseURL</key>
+	<string>$(ANALYTICS_BASE_URL_PROD)</string>
+	<key>AnalyticsProdAPIKey</key>
+	<string>$(ANALYTICS_API_KEY_PROD)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>GCSupportedGameControllers</key>
 	<array>
 		<dict>

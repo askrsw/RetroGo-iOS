@@ -36,6 +36,11 @@ final class GamePageOverlayView: SKView {
     let game: RetroRomFileItem?
     private(set) var layoutSession: GameOverlayLayoutSession
     private var hasEndedGame = false
+    private(set) var usesCustomLayout = false {
+        didSet {
+            if usesCustomLayout { AnalyticsService.shared.mark(\.used_custom_overlay) }
+        }
+    }
 
     init(coreInfoItem: EmuCoreInfoItem, game: RetroRomFileItem?) {
         self.coreInfoItem = coreInfoItem
@@ -71,7 +76,9 @@ final class GamePageOverlayView: SKView {
             applyCoreMode(coreInfoItem)
             setNeedsLayout()
         } else if !layoutSession.usesMahjongPanel {
-            overlayScene?.applyLayoutData(layoutSession.resolvedLayout().item?.data)
+            let layout = layoutSession.resolvedLayout().item?.data
+            usesCustomLayout = layout != nil && overlayScene != nil
+            overlayScene?.applyLayoutData(layout)
         }
         GamePageViewController.instance?.configSession.refreshInputBindingProfile(apply: true)
     }
@@ -124,6 +131,7 @@ final class GamePageOverlayView: SKView {
         presentScene(overlayScene)
         overlayScene?.updateLayout(for: bounds.size)
         if let layoutData {
+            usesCustomLayout = overlayScene != nil
             overlayScene?.applyLayoutData(layoutData)
         } else {
             reloadCustomLayout()
@@ -161,7 +169,9 @@ extension GamePageOverlayView {
             let scene = GamePageOverlayScene(size: .zero, config: overlayConfig, supportsAnalog: overlaySupportsAnalog,
                                              layoutData: layoutData)
             overlayScene = scene
+            usesCustomLayout = layoutData != nil
         } else {
+            usesCustomLayout = false
             isHidden = true
             isUserInteractionEnabled = false
             isPaused = true

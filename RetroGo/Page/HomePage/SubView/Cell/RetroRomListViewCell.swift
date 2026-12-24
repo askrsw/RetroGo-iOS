@@ -24,6 +24,7 @@
 //
 
 import UIKit
+import Combine
 import YYText
 import ObjcHelper
 
@@ -64,7 +65,15 @@ class RetroRomBaseListViewCell: UICollectionViewListCell {
         ]
         super.init(frame: frame)
         configUI()
+        extensionObserver = RetroRomLibraryDisplayPreferences.shared.$showExtensions
+            .dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateTitleLabel()
+                self?.setNeedsLayout()
+            }
     }
+
+    private var extensionObserver: AnyCancellable?
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
@@ -89,7 +98,7 @@ class RetroRomBaseListViewCell: UICollectionViewListCell {
     }
 
     func updateTitleLabel() {
-        if let title = item?.itemName {
+        if let title = item?.libraryTitle {
             titleLabel.attributedText = NSAttributedString(string: title, attributes: titleAttributes)
         } else {
             titleLabel.attributedText = nil
@@ -252,7 +261,7 @@ final class RetroRomFileListViewCell: RetroRomBaseListViewCell {
             return super.updateTitleLabel()
         }
 
-        let attributedTitle = NSAttributedString(string: item.itemName, attributes: titleAttributes)
+        let attributedTitle = NSAttributedString(string: item.libraryTitle, attributes: titleAttributes)
 
         let tagIdArray = item.tagIdArray
         var tags = RetroRomFileManager.shared.fileTags(in: tagIdArray)

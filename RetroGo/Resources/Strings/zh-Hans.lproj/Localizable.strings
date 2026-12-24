@@ -119,6 +119,7 @@
 "appsetting_about" = "关于 Retro Go";
 "appsetting_acknowledgments" = "致谢";
 "appsetting_version_history" = "版本历史";
+"appsetting_install_id_copied" = "已复制安装标识";
 "appsetting_contact_us" = "联系我们";
 "appsetting_email_diagnostic_hint" = "你可以在发送前编辑或删除下方的诊断信息。";
 "appsetting_rating_app" = "喜欢 RetroGo？来评个分";
@@ -203,6 +204,13 @@
 "homepage_empty_tip" = "导入你的游戏 ROM，开始游玩。";
 "homepage_empty_action" = "导入 ROM";
 "homepage_empty_legal" = "请仅导入你合法拥有的游戏 ROM。";
+
+// Privacy consent
+"privacy_consent_title" = "RetroGo 与你的隐私";
+"privacy_consent_summary" = "为持续改进兼容性与功能体验，RetroGo 会收集匿名的使用统计与性能诊断信息，不关联个人身份，也不跨应用追踪。";
+"privacy_consent_exclusions" = "你的游戏 ROM、存档与文件夹始终保留在本地，我们绝不收集文件名、路径、游戏内容、搜索词或广告标识符（IDFA）。";
+"privacy_consent_policy" = "阅读《隐私政策》";
+"privacy_consent_agree" = "同意并继续";
 
 // Welcome sheet (first launch)
 "welcome_title" = "欢迎使用 RetroGo";
@@ -308,7 +316,7 @@
 "coreinfo_firmware_import_success" = "成功匹配并导入了 %d 个固件文件。";
 "coreinfo_firmware_import_zero" = "未找到匹配的固件文件。";
 "coreinfo_firmware_read_dir_failed" = "读取目录失败：%@";
-"coreinfo_firmware_mame_tip" = "MAME 核心支持数千种硬件，若游戏无法运行，请导入对应的 BIOS 固件。点击 [ plus ] 导入单个文件，点击 [ folder ] 批量导入文件夹（不含子目录）。识别出的 BIOS 会自动按标准名称存放，并与已有版本合并；列表中标为「不完整」的 BIOS 可点击查看缺少的文件。";
+"coreinfo_firmware_mame_tip" = "部分经典街机游戏需要对应的 BIOS 固件才能运行。点击 [ plus ] 导入单个文件，点击 [ folder ] 批量导入文件夹（不含子目录）。识别出的 BIOS 会自动按标准名称存放，并与已有版本合并；列表中标为「不完整」的 BIOS 可点击查看缺少的文件。";
 "coreinfo_firmware_mame_already_imported" = "已导入的固件文件列表（左滑可删除）：";
 "coreinfo_firmware_ppsspp_foot_tip" = "PPSSPP 所需的界面资源（如 ppge_atlas.zim）源自官方开源项目并已内置。这些文件符合开源版权协议，不含任何私有固件。若文件损坏，您可以尝试恢复。";
 "coreinfo_firmware_ppsspp_reload_word" = "恢复";
@@ -644,7 +652,7 @@
 "library_folder_item_count_other"  = "%d 个项目";
 "library_appearance"               = "游戏库外观";
 "library_scope_global"             = "范围：全局";
-"library_scope_global_desc"        = "设置整个游戏库的图标显示优先级，以及文件夹默认的封面比例和网格列数。";
+"library_scope_global_desc"        = "扩展名设置同时应用于「游戏库」和「最近」。图片优先级、封面比例和布局仅作为游戏库的默认设置。";
 "library_scope_folder_fmt"         = "文件夹：%@";
 "library_scope_folder_desc"        = "仅影响此文件夹。设为跟随全局的选项会使用当前的游戏库默认设置。";
 "library_folder_appearance"        = "文件夹外观";
@@ -672,8 +680,35 @@
 "library_folder_icon"              = "文件夹图标";
 "library_set_folder_icon"          = "设置图标";
 "library_plain_folder"             = "恢复纯文件夹";
-"library_folder_icon_search_placeholder" = "搜索英文图标名称（如 star、game）";
+"library_show_extensions" = "显示文件扩展名";
+"library_automatic_covers" = "自动匹配封面";
+"library_auto_missing" = "自动匹配缺失的封面";
+"library_auto_missing_desc" = "仅查找尚未匹配的游戏，跳过自定义封面和始终使用游戏截图的游戏。未找到封面时，下次浏览会自动重试。";
+"library_auto_count" = "本次自动匹配到 %ld 张封面";
+"library_auto_unavailable" = "游戏库或数据库暂不可用，请稍后重试。";
+"library_auto_retry" = "重新自动匹配封面";
+"library_auto_matching" = "正在自动匹配封面…";
+"library_auto_success" = "已自动匹配封面";
+"library_auto_not_found" = "本次未匹配到新封面，已保留原有设置。";
+"sf_symbol_category_recent" = "最近使用";
+"library_folder_icon_search_placeholder" = "搜索图标（如星星、手柄、star）";
 "library_cover_edit_title"         = "修改封面";
+"library_featured_covers" = "精选封面";
+"sample_badge" = "示例";
+"sample_game" = "示例游戏";
+"sample_create" = "体验示例游戏库";
+"sample_open" = "打开示例游戏库";
+"sample_remove" = "移除示例游戏库";
+"sample_reset" = "重置示例游戏库";
+"sample_reset_folder" = "恢复示例默认布局";
+"sample_remove_confirm" = "将移除示例游戏库和你对它的所有修改。你的游戏和存档不会受到影响。";
+"sample_reset_confirm" = "将恢复示例的初始布局、图标和封面。你的游戏和存档不会受到影响。";
+"sample_scope" = "这里的调整仅影响这个示例文件夹，独立于游戏库的全局设置。";
+"sample_unavailable" = "暂时无法打开示例游戏库。";
+"sample_explanation" = "这是用于体验封面和布局的示例，不含可运行的游戏文件。你可以更换封面，或回到游戏库导入自己的游戏。";
+"sample_sort_original" = "示例顺序";
+"sample_sort_ascending" = "名称升序";
+"sample_sort_descending" = "名称降序";
 "library_game_info_title"          = "游戏详情";
 "library_game_info_section_cover"  = "封面";
 "library_game_info_section_info"   = "游戏信息";

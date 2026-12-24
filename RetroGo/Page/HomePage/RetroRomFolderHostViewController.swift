@@ -56,6 +56,8 @@ final class RetroRomFolderHostViewController: UIViewController {
     /// this property.
     let folderKey: String
 
+    private var isSampleHost: Bool { folderKey.hasPrefix(RetroRomBaseItem.samplePrefix) }
+
     // MARK: - Owned state
 
     /// Currently-installed subview. `nil` between init and `installSubview()`.
@@ -63,6 +65,9 @@ final class RetroRomFolderHostViewController: UIViewController {
 
     /// Optional overlay shown when the global library is empty.
     private var emptyTipView: RetroRomEmptyTipView?
+    private weak var guideButton: UIButton?
+    private var guideContentSizeObservation: NSKeyValueObservation?
+    private static let guideFooterHeight: CGFloat = 44
 
     /// Combine subscriptions. Released automatically on `deinit`, so
     /// strategy A (every host subscribes) has no manual teardown cost.
@@ -107,6 +112,16 @@ final class RetroRomFolderHostViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
+        if isSampleHost {
+            navigationItem.largeTitleDisplayMode = .never
+            installFolderTitleView()
+            updateNavigationTitle()
+            configNavigationBarButtonItems()
+            installSubview()
+            NotificationCenter.default.addObserver(self, selector: #selector(handleLanguageChanged),
+                                                   name: .languageChanged, object: nil)
+            return
+        }
 
         navigationController?.navigationBar.prefersLargeTitles = true
 
@@ -129,6 +144,11 @@ final class RetroRomFolderHostViewController: UIViewController {
         observeNotifications()
         observeStateChanges()
         refreshEmptyState()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        layoutGuideButton()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -306,6 +326,8 @@ private extension RetroRomFolderHostViewController {
     /// when the user backs out of a deep folder, the parent already
     /// reflects the new mode.
     func installSubview() {
+        let replacing = subview != nil
+        let wasGrid = (subview as? RetroRomFolderUnifiedSubview)?.style == .icon
         let sectionParams: [String: RetroRomSectionParam]? = { (subview: RetroRomFolderSubview?) in
             if let sectionedSubView = subview as? RetroRomFolderSectionedSubview {
                 return sectionedSubView.sectionParams
@@ -320,6 +342,15 @@ private extension RetroRomFolderHostViewController {
         guard let newSubview = makeSubview(sectionParams: sectionParams) else { return }
         newSubview.delegate = self
 
+        // Only the visible mixed folder switches between one and two sections.
+        let isGrid = (newSubview as? RetroRomFolderUnifiedSubview)?.style == .icon
+        if !isSampleHost, replacing, wasGrid != isGrid, viewIfLoaded?.window != nil,
+           navigationController?.topViewController === self,
+           let folder = RetroRomFileManager.shared.folderItem(key: folderKey),
+           !folder.subFolderKeys.isEmpty, !folder.subFileKeys.isEmpty {
+            AnalyticsService.shared.appearance(.folder, .dualSections, isGrid ? .on : .off)
+        }
+
         view.addSubview(newSubview)
         newSubview.snp.makeConstraints { make in
             // Edge-to-edge so the inner scroll view passes under the nav
@@ -328,13 +359,79 @@ private extension RetroRomFolderHostViewController {
         }
 
         subview = newSubview
+        updateLibraryGuide()
         refreshEmptyState()
+    }
+
+    private func updateLibraryGuide() {
+        guideContentSizeObservation?.invalidate()
+        guideContentSizeObservation = nil
+        guard folderKey == "root", let collection = subview?.collectionView else { return }
+        let height = Self.guideFooterHeight
+        if let button = guideButton, button.superview === collection {
+            button.removeFromSuperview()
+            collection.contentInset.bottom -= height
+        }
+        guard let guide = RetroGoFeatureCatalog.loadAll().first(where: { $0.id == "library_style" }) else { return }
+        let button = makeGuideButton(guide)
+        guideButton = button
+        collection.addSubview(button)
+        collection.contentInset.bottom += height
+        guideContentSizeObservation = collection.observe(\.contentSize, options: [.initial, .new]) { [weak self] _, _ in
+            MainActor.assumeIsolated {
+                self?.layoutGuideButton()
+            }
+        }
+        layoutGuideButton()
+    }
+
+    private func layoutGuideButton() {
+        guard let button = guideButton, let collection = button.superview as? UICollectionView else { return }
+        let height = Self.guideFooterHeight
+        let visibleHeight = collection.bounds.height - collection.adjustedContentInset.top - collection.adjustedContentInset.bottom
+        let y = max(collection.contentSize.height, visibleHeight)
+        let maxWidth = max(0, collection.bounds.width - 24)
+        let width = min(maxWidth, ceil(button.sizeThatFits(CGSize(width: maxWidth, height: height)).width))
+        button.frame = CGRect(x: floor((collection.bounds.width - width) / 2), y: y, width: width, height: height)
+    }
+
+    private func makeGuideButton(_ guide: RetroGoFeatureItem) -> UIButton {
+        var config = UIButton.Configuration.plain()
+        config.baseForegroundColor = .secondaryLabel
+        config.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12)
+        config.imagePlacement = .trailing
+        config.imagePadding = 4
+        let symbolConfig = UIImage.SymbolConfiguration(textStyle: .footnote, scale: .small)
+        config.image = UIImage(systemName: "chevron.right", withConfiguration: symbolConfig)
+        config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
+            var outgoing = incoming
+            outgoing.font = .preferredFont(forTextStyle: .footnote)
+            return outgoing
+        }
+        config.title = guide.localizedTitle
+
+        let button = UIButton(configuration: config)
+        button.titleLabel?.adjustsFontForContentSizeCategory = true
+        button.addAction(UIAction { [weak self] _ in
+            guard let self, self.navigationController?.topViewController === self else { return }
+            Vibration.selection.vibrate()
+            AnalyticsService.shared.sampleLibrary(.guideTap, entry: .homeGuide)
+            self.navigationController?.pushViewController(RetroGoFeatureDetailViewController(feature: guide), animated: true)
+        }, for: .touchUpInside)
+        return button
     }
 
     /// Pick the concrete subview class for the current `OrganizeMode` +
     /// `ViewLayout`. Unimplemented combinations fall back to a labeled
     /// placeholder so mode switches stay visible during development.
     func makeSubview(sectionParams: [String: RetroRomSectionParam]?) -> RetroRomFolderSubview? {
+        if isSampleHost {
+            switch SampleLibrary.shared.layout {
+            case .icon: return RetroRomFolderUnifiedSubview(folderKey: folderKey, style: .icon)
+            case .list: return RetroRomFolderUnifiedSubview(folderKey: folderKey, style: .list)
+            case .tree: return RetroRomFolderTreeSubview(folderKey: folderKey)
+            }
+        }
         let state = RetroRomFolderPageState.shared
 
         // byFolder + icon  →  grid of icon cells.
@@ -380,8 +477,9 @@ private extension RetroRomFolderHostViewController {
     func refreshEmptyState() {
         emptyTipView?.removeFromSuperview()
         emptyTipView = nil
+        guideButton?.isHidden = false
 
-        guard subview?.couldShowEmptyTip == true else { return }
+        guard folderKey == "root", subview?.couldShowEmptyTip == true else { return }
 
         let tip = RetroRomEmptyTipView()
         tip.onImportTapped = { [weak self] in
@@ -392,6 +490,17 @@ private extension RetroRomFolderHostViewController {
             make.edges.equalToSuperview()
         }
         emptyTipView = tip
+        if let guide = RetroGoFeatureCatalog.loadAll().first(where: { $0.id == "library_style" }) {
+            guideButton?.isHidden = true
+            let button = makeGuideButton(guide)
+            tip.addSubview(button)
+            button.snp.makeConstraints { make in
+                make.centerX.equalToSuperview()
+                make.width.lessThanOrEqualToSuperview().offset(-24)
+                make.bottom.equalTo(tip.safeAreaLayoutGuide.snp.bottom)
+                make.height.equalTo(44)
+            }
+        }
     }
 }
 
@@ -416,6 +525,7 @@ private extension RetroRomFolderHostViewController {
     /// falls back to the app's homepage title constant; everything else
     /// reads the folder's persisted display name.
     func currentFolderTitleText() -> String {
+        if isSampleHost { return SampleLibrary.shared.folder(folderKey)?.itemName ?? "" }
         if folderKey == "root" {
             return Bundle.localizedString(forKey: "homepage_main_title")
         }
@@ -431,6 +541,7 @@ private extension RetroRomFolderHostViewController {
     /// the user sees in the title is the same icon next to the checked
     /// row in the nav-bar config menu.
     func organizeModeIcon() -> UIImage? {
+        if isSampleHost { return UIImage(systemName: "folder.fill") }
         switch RetroRomFolderPageState.shared.organizeMode {
         case .byFolder: return UIImage(systemName: "folder.fill")
         case .byCore:   return UIImage(systemName: "cpu.fill")
@@ -483,7 +594,7 @@ private extension RetroRomFolderHostViewController {
         let configButtonView = UIButton(type: .system)
         configButtonView.setImage(configIcon, for: .normal)
         configButtonView.showsMenuAsPrimaryAction = true
-        configButtonView.menu = RetroRomFileBrowserConfigMenu.make()
+        configButtonView.menu = isSampleHost ? sampleViewMenu() : RetroRomFileBrowserConfigMenu.make()
         configButtonView.tintColor = .label
         configButtonView.addAction(UIAction { _ in
             Vibration.selection.vibrate()
@@ -496,7 +607,7 @@ private extension RetroRomFolderHostViewController {
         let configButton = UIBarButtonItem(customView: configButtonView)
         self.configBarButton = configButton
 
-        navigationItem.rightBarButtonItems = [configButton, plusButton]
+        navigationItem.rightBarButtonItems = isSampleHost ? [configButton] : [configButton, plusButton]
     }
 
     /// Rebuild the eager `UIMenu` from current `RetroRomFolderPageState`
@@ -504,7 +615,7 @@ private extension RetroRomFolderHostViewController {
     /// only fires on actual state changes (Combine `dropFirst` +
     /// `removeDuplicates`).
     func refreshConfigMenu() {
-        (configBarButton?.customView as? UIButton)?.menu = RetroRomFileBrowserConfigMenu.make()
+        (configBarButton?.customView as? UIButton)?.menu = isSampleHost ? sampleViewMenu() : RetroRomFileBrowserConfigMenu.make()
     }
 }
 
@@ -528,6 +639,7 @@ private extension RetroRomFolderHostViewController {
     /// source feeding the nav-bar config menu's inline sort section,
     /// so checkmarks and direction arrows stay in sync.
     func makeBlankAreaMenu() -> UIMenu? {
+        if isSampleHost { return sampleViewMenu() }
         // Defensive: don't surface a menu before RetroArch boots. Sort
         // would mutate global state with no listener; Import depends on
         // the manager being warm to read supported file types.
@@ -567,6 +679,9 @@ private extension RetroRomFolderHostViewController {
                                     children: [sortSubmenu])
 
         var sections = [createSection, arrangeSection]
+        if folderKey == "root" {
+            sections.append(UIMenu(options: .displayInline, children: sampleActions()))
+        }
         // Only once the Library has recognized arcade games.
         if MameRomSetPersistence.shared.hasIndexedGames() {
             let healthAction = UIAction(title: Bundle.localizedString(forKey: "mame_health_title"),
@@ -613,6 +728,10 @@ private extension RetroRomFolderHostViewController {
     /// (Not expected in practice; the host's lifetime is bound to the
     /// folder's existence.)
     func makeFolderTitleMenu() -> UIMenu? {
+        if isSampleHost {
+            guard let folder = SampleLibrary.shared.folder(folderKey) else { return nil }
+            return sampleItemMenu(folder)
+        }
         guard let folder = RetroRomFileManager.shared.folderItem(key: folderKey) else { return nil }
 
         var actions: [UIAction] = []
@@ -780,6 +899,11 @@ private extension RetroRomFolderHostViewController {
 
     @objc
     func handleLanguageChanged() {
+        if folderKey == "root" || isSampleHost { SampleLibrary.shared.refreshNames() }
+        if folderKey == "root" {
+            updateLibraryGuide()
+            refreshEmptyState()
+        }
         updateNavigationTitle()
         refreshConfigMenu()
         folderTitleView?.menu = makeFolderTitleMenu()
@@ -846,6 +970,10 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
 
     func subview(_ subview: RetroRomFolderSubview,
                  didTapFolder folder: RetroRomFolderItem) {
+        if folder.isSample {
+            pushSampleFolder(folder)
+            return
+        }
         // Each push creates a new host instance with the child's folderKey.
         // The new instance reads global mode at install time, so push
         // navigation always lands in whatever the user's current mode is.
@@ -855,6 +983,7 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
 
     func subview(_ subview: RetroRomFolderSubview,
                  didTapFile file: RetroRomFileItem) {
+        if file.isSample { return showSampleGame(file) }
         launchGame(file)
     }
 
@@ -865,6 +994,7 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
     func subview(_ subview: RetroRomFolderSubview,
                  didTapFile file: RetroRomFileItem,
                  withPreferredCore core: EmuCoreInfoItem?) {
+        if file.isSample { return showSampleGame(file) }
         if let core = core, core != .noneCore() {
             launchGame(file, withCore: core)
         } else {
@@ -880,6 +1010,7 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
 
     func subview(_ subview: RetroRomFolderSubview,
                  contextMenuForItem item: RetroRomBaseItem) -> UIMenu? {
+        if item.isSample { return sampleItemMenu(item) }
         // `newFolderUnderAction` returns nil outside tree mode, so the
         // single `compactMap` line below silently drops it for icon /
         // list. Tree mode picks it up automatically.
@@ -905,6 +1036,7 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
     func subview(_ subview: RetroRomFolderSubview,
                  didDropItem srcItem: RetroRomBaseItem,
                  intoFolder dstFolder: RetroRomFolderItem) {
+        guard !srcItem.isSample, !dstFolder.isSample else { return }
         // Same code path as the long-press → "Move to…" action's success
         // branch, just with the destination decided by the user's drag
         // gesture instead of a folder picker. `moveItem` itself handles:
@@ -932,6 +1064,176 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
 
     func subviewDidChangeContent(_ subview: RetroRomFolderSubview) {
         refreshEmptyState()
+    }
+}
+
+// MARK: - Sample collection
+
+extension RetroGoTabBarController {
+    /// Shared entry point for the feature guide and other cross-tab callers.
+    func openSampleLibrary(entry: AnalyticsEvent.SampleEntry = .featureGuide) {
+        selectLibraryTab()
+        guard let nav = selectedViewController as? UINavigationController,
+              let root = nav.viewControllers.first as? RetroRomFolderHostViewController else { return }
+        nav.popToRootViewController(animated: false)
+        root.loadViewIfNeeded()
+        root.openSampleLibrary(entry: entry)
+    }
+}
+
+private extension RetroRomFolderHostViewController {
+    func openSampleLibrary(entry: AnalyticsEvent.SampleEntry) {
+        guard folderKey == "root", navigationController?.topViewController === self else { return }
+        let library = SampleLibrary.shared
+        let created = !library.enabled
+        guard let root = library.create() else {
+            AppToastManager.shared.toast(Bundle.localizedString(forKey: "sample_unavailable"), context: .ui, level: .error)
+            return
+        }
+        AnalyticsService.shared.sampleLibrary(created ? .create : .open, entry: entry)
+        if created {
+            subview?.reload()
+            refreshEmptyState()
+        }
+        navigationController?.pushViewController(RetroRomFolderHostViewController(folderKey: root.key), animated: true)
+    }
+
+    func pushSampleFolder(_ folder: RetroRomFolderItem) {
+        if folder === SampleLibrary.shared.root {
+            AnalyticsService.shared.sampleLibrary(.open, entry: .homeFolder)
+        } else if let folderID = SampleLibrary.shared.folderID(for: folder.key) {
+            AnalyticsService.shared.sampleLibrary(.openFolder, target: .folder(folderID))
+        }
+        let next = RetroRomFolderHostViewController(folderKey: folder.key)
+        navigationController?.pushViewController(next, animated: true)
+    }
+
+    func sampleActions() -> [UIAction] {
+        let enabled = SampleLibrary.shared.enabled
+        let open = UIAction(title: Bundle.localizedString(forKey: enabled ? "sample_open" : "sample_create"),
+                            image: UIImage(systemName: "sparkles")) { [weak self] _ in
+            Vibration.selection.vibrate()
+            self?.openSampleLibrary(entry: .blankMenu)
+        }
+        return enabled ? [open, sampleClearAction(remove: true)] : [open]
+    }
+
+    func sampleClearAction(remove: Bool) -> UIAction {
+        let title = Bundle.localizedString(forKey: remove ? "sample_remove" : "sample_reset")
+        return UIAction(title: title, image: UIImage(systemName: remove ? "trash" : "arrow.counterclockwise"),
+                        attributes: remove ? .destructive : []) { [weak self] _ in
+            Vibration.selection.vibrate()
+            guard let self else { return }
+            let message = Bundle.localizedString(forKey: remove ? "sample_remove_confirm" : "sample_reset_confirm")
+            let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "cancel"), style: .cancel) { _ in
+                Vibration.selection.vibrate()
+            })
+            alert.addAction(UIAlertAction(title: title, style: .destructive) { [weak self] _ in
+                Vibration.selection.vibrate()
+                guard let nav = self?.navigationController,
+                      let home = nav.viewControllers.first as? RetroRomFolderHostViewController else { return }
+                if remove { nav.popToRootViewController(animated: false) }
+                SampleLibrary.shared.clear(remove: remove)
+                AnalyticsService.shared.sampleLibrary(remove ? .remove : .reset)
+                home.subview?.reload()
+                home.refreshEmptyState()
+                if !remove { self?.refreshSampleViews() }
+            })
+            self.present(alert, animated: true)
+        }
+    }
+
+    func refreshSampleViews() {
+        for case let host as RetroRomFolderHostViewController in navigationController?.viewControllers ?? [] {
+            guard host.isSampleHost, host.isViewLoaded else { continue }
+            host.installSubview()
+            host.refreshConfigMenu()
+        }
+        if !isSampleHost { subview?.reload() }
+    }
+
+    func sampleViewMenu() -> UIMenu {
+        let library = SampleLibrary.shared
+        let modes: [(SampleLibrary.Layout, String, String)] = [
+            (.icon, "homepage_config_icon", "square.grid.2x2"),
+            (.list, "homepage_config_list", "list.bullet"),
+            (.tree, "homepage_config_tree", "list.bullet.indent")
+        ]
+        let layouts = modes.map { layout, key, icon in
+            UIAction(title: Bundle.localizedString(forKey: key), image: UIImage(systemName: icon),
+                     state: layout == library.layout ? .on : .off) { [weak self] _ in
+                Vibration.selection.vibrate()
+                let changed = library.layout != layout
+                library.update(layout: layout)
+                if changed {
+                    AnalyticsService.shared.sampleLibrary(.editFolder, target: .folderEdit(.layout))
+                }
+                self?.refreshSampleViews()
+            }
+        }
+        let sorts = SampleLibrary.Sort.allCases.map { sort in
+            UIAction(title: Bundle.localizedString(forKey: "sample_sort_" + sort.rawValue),
+                     state: sort == library.sort ? .on : .off) { [weak self] _ in
+                Vibration.selection.vibrate()
+                let changed = library.sort != sort
+                library.update(sort: sort)
+                if changed {
+                    AnalyticsService.shared.sampleLibrary(.editFolder, target: .folderEdit(.sort))
+                }
+                self?.refreshSampleViews()
+            }
+        }
+        var children: [UIMenuElement] = [UIMenu(options: .displayInline, children: layouts),
+            UIMenu(title: Bundle.localizedString(forKey: "homepage_sort_by"),
+                   image: UIImage(systemName: "arrow.up.arrow.down"), children: sorts)]
+        if let folder = library.folder(folderKey) {
+            children.append(sampleItemMenu(folder))
+        }
+        return UIMenu(children: children)
+    }
+
+    func sampleItemMenu(_ item: RetroRomBaseItem) -> UIMenu {
+        var actions: [UIAction] = []
+        if let folder = item as? RetroRomFolderItem {
+            if folder.key != folderKey {
+                actions.append(UIAction(title: Bundle.localizedString(forKey: "homepage_enter"),
+                                        image: UIImage(systemName: "folder")) { [weak self] _ in
+                    Vibration.selection.vibrate()
+                    self?.pushSampleFolder(folder)
+                })
+            }
+            actions += [folderAppearanceAction(item: folder), folderIconAction(item: folder)].compactMap { $0 }
+            if folder === SampleLibrary.shared.root {
+                actions += [sampleClearAction(remove: false), sampleClearAction(remove: true)]
+            }
+        } else if let info = coverArtAction(item: item) {
+            actions.append(info)
+        }
+        return UIMenu(title: Bundle.localizedString(forKey: "sample_badge"), options: .displayInline, children: actions)
+    }
+
+    func showSampleGame(_ file: RetroRomFileItem) {
+        let parentFolderID = SampleLibrary.shared.folderID(for: file.parent)
+        AnalyticsService.shared.sampleLibrary(.tapGame, target: parentFolderID.map { .folder($0) })
+        let alert = UIAlertController(title: file.itemName, message: Bundle.localizedString(forKey: "sample_explanation"),
+                                      preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "library_cover_edit_title"), style: .default) { [weak self] _ in
+            Vibration.selection.vibrate()
+            AnalyticsService.shared.sampleLibrary(.alertEditCover)
+            self?.present(RetroRomCoverEditViewController(item: file).makeSheet(), animated: true)
+        })
+        alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "homepage_empty_action"), style: .default) { [weak self] _ in
+            AnalyticsService.shared.sampleLibrary(.alertImportRom)
+            guard let nav = self?.navigationController,
+                  let home = nav.viewControllers.first as? RetroRomFolderHostViewController else { return }
+            nav.popToRootViewController(animated: false)
+            home.addAction()
+        })
+        alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "ok"), style: .cancel) { _ in
+            Vibration.selection.vibrate()
+        })
+        present(alert, animated: true)
     }
 }
 

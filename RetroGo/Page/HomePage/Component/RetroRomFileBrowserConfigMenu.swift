@@ -60,6 +60,7 @@ import RACoordinator
 /// but noisy `-[UIContextMenuInteraction updateVisibleMenuWithBlock:]
 /// while no context menu is visible` warning every time a host with this
 /// menu attached is laid out. Eager build sidesteps that.
+@MainActor
 enum RetroRomFileBrowserConfigMenu {
 
     /// Build the menu attached to the options bar-button.
@@ -141,6 +142,16 @@ private extension RetroRomFileBrowserConfigMenu {
             Vibration.selection.vibrate()
             guard current != mode else { return }
             RetroRomFolderPageState.shared.organizeMode = mode
+            let service = AnalyticsService.shared
+            if current == .tree {
+                service.appearance(.global, .displayMode, RetroRomFolderPageState.shared.viewLayout == .icon ? .icon : .list)
+            }
+            switch mode {
+            case .tree: service.appearance(.global, .displayMode, .tree)
+            case .byCore: service.appearance(.global, .groupMode, .core)
+            case .byFolder: service.appearance(.global, .groupMode, .folder)
+            case .byTag: service.appearance(.global, .groupMode, .tag)
+            }
         }
     }
 }
@@ -175,6 +186,7 @@ private extension RetroRomFileBrowserConfigMenu {
             Vibration.selection.vibrate()
             guard current != layout else { return }
             RetroRomFolderPageState.shared.viewLayout = layout
+            AnalyticsService.shared.appearance(.global, .displayMode, layout == .icon ? .icon : .list)
         }
     }
 }

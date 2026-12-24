@@ -71,6 +71,9 @@ protocol RetroRomFolderSubview: UIView {
     /// subtree root.
     var folderKey: String { get }
 
+    /// The host attaches the library guide after the last item in each layout.
+    var collectionView: UICollectionView { get }
+
     /// Whether the subview's current data set is effectively empty —
     /// the host uses this to decide whether to overlay an empty-state
     /// view (`RetroRomEmptyTipView`). Implementations should compute

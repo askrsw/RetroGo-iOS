@@ -80,6 +80,7 @@ final class RetroRomLibraryDisplayPreferences: ObservableObject {
 
     private enum Key {
         static let priority = "library.iconPriority"
+        static let showExtensions = "library.showExtensions"
         static let ratio = "library.coverAspectRatio"
         static let density = "library.gridColumnDensity"
         static let coverCacheSizeLimit = "library.coverCacheSizeLimit"
@@ -89,6 +90,10 @@ final class RetroRomLibraryDisplayPreferences: ObservableObject {
     nonisolated static var persistedCoverCacheSizeLimit: CoverCacheSizeLimit {
         UserDefaults.standard.string(forKey: Key.coverCacheSizeLimit)
             .flatMap(CoverCacheSizeLimit.init(rawValue:)) ?? .gb2
+    }
+
+    @Published var showExtensions: Bool {
+        didSet { UserDefaults.standard.set(showExtensions, forKey: Key.showExtensions) }
     }
 
     @Published var iconPriority: IconDisplayPriority {
@@ -123,7 +128,8 @@ final class RetroRomLibraryDisplayPreferences: ObservableObject {
 
     private init() {
         let defaults = UserDefaults.standard
-        iconPriority = defaults.string(forKey: Key.priority).flatMap(IconDisplayPriority.init(rawValue:)) ?? .snapshotFirst
+        showExtensions = defaults.bool(forKey: Key.showExtensions)
+        iconPriority = defaults.string(forKey: Key.priority).flatMap(IconDisplayPriority.init(rawValue:)) ?? .coverFirst
         coverAspectRatio = defaults.string(forKey: Key.ratio).flatMap(CoverAspectRatio.init(rawValue:)) ?? .square
         gridColumnDensity = defaults.string(forKey: Key.density).flatMap(GridColumnDensity.init(rawValue:)) ?? .compact
         coverCacheSizeLimit = Self.persistedCoverCacheSizeLimit

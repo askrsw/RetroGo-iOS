@@ -84,15 +84,20 @@ struct GameLayoutInputBindingStore {
     }
 
     /// An editor exports a mixed runtime profile. Persist only its own player's changes.
-    func savePlayer(_ profile: RAInputBindingProfile?, port: Int, data: GameOverlayLayoutData?) throws {
+    @discardableResult
+    func savePlayer(_ profile: RAInputBindingProfile?, port: Int, data: GameOverlayLayoutData?) throws
+        -> (previous: RAInputBindingProfile?, selected: RAInputBindingProfile?) {
         let copy = try profile.map { try RAInputBindingProfile.decode(from: $0.encodedData()) }
         copy?.players = copy?.players.filter { $0.port == port } ?? []
         let selected = copy.flatMap { Self.resolve($0, data: data, forStorage: true) }
         let db = RetroRomPersistence.sqlite
+        var previous: RAInputBindingProfile?
         try db.transaction {
-            let stored = Self.replacingPlayer(in: try read(db: db), with: selected, port: port)
+            previous = try read(db: db)
+            let stored = Self.replacingPlayer(in: previous, with: selected, port: port)
             try write(stored, db: db)
         }
+        return (previous, selected)
     }
 
     static func replacingPlayer(in profile: RAInputBindingProfile?, with replacement: RAInputBindingProfile?, port: Int) -> RAInputBindingProfile? {

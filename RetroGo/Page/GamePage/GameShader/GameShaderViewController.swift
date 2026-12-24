@@ -149,6 +149,7 @@ final class GameShaderViewController: UITableViewController, UIDocumentPickerDel
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.shaderPicker)
         view.accessibilityViewIsModal = modal
         UIAccessibility.post(notification: .screenChanged, argument: tableView)
     }

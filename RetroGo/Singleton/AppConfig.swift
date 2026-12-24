@@ -43,6 +43,11 @@ final class AppConfig {
     /// Private app data; exposed through a Documents symlink in Debug builds only.
     var dataFolder: String { FileManager.default.applicationSupportFolder + "/data/" }
 
+    var sampleCoverDirectory: URL {
+        URL(fileURLWithPath: dataFolder, isDirectory: true)
+            .appendingPathComponent("sample_library/custom_covers", isDirectory: true)
+    }
+
     var shaderFolder: String { dataFolder + "shaders/" }
     var shaderImportsFolder: String { shaderFolder + "imports/" }
     var shaderNoticesURL: URL {

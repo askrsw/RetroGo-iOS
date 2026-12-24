@@ -281,7 +281,9 @@ private extension RetroRomRecentsViewController {
             state: current == .icon ? .on : .off
         ) { _ in
             Vibration.selection.vibrate()
+            guard current != .icon else { return }
             RetroRomFolderPageState.shared.viewLayout = .icon
+            AnalyticsService.shared.appearance(.recents, .displayMode, .icon)
         }
 
         let listAction = UIAction(
@@ -290,7 +292,9 @@ private extension RetroRomRecentsViewController {
             state: current == .list ? .on : .off
         ) { _ in
             Vibration.selection.vibrate()
+            guard current != .list else { return }
             RetroRomFolderPageState.shared.viewLayout = .list
+            AnalyticsService.shared.appearance(.recents, .displayMode, .list)
         }
 
         let layoutMenu = UIMenu(options: .displayInline, children: [iconAction, listAction])
@@ -626,7 +630,7 @@ private extension RetroRomRecentsViewController {
     func launchGame(_ file: RetroRomFileItem) {
         guard RetroArchX.shared().canRunOnThisDevice() else { return }
         if let core = RetroRomCoreManager.shared.getRunningCore(file) {
-            RetroArchX.playGame(romItem: file, core: core)
+            RetroArchX.playGame(romItem: file, core: core, entry: .recents)
             return
         }
 
@@ -647,7 +651,7 @@ private extension RetroRomRecentsViewController {
                 if let core = detected {
                     _ = file.assignCore(core)
                     RetroGoLogger.library.info("Auto-detected core \(core.coreId, privacy: .public) before launch for \(file.rawName)")
-                    RetroArchX.playGame(romItem: file, core: core)
+                    RetroArchX.playGame(romItem: file, core: core, entry: .recents)
                 } else {
                     self.presentCorePicker(for: file)
                 }
@@ -657,6 +661,7 @@ private extension RetroRomRecentsViewController {
 
     func presentCorePicker(for file: RetroRomFileItem) {
         let picker = RetroRomCoreSelectViewController(action: .runRomWithItem(item: file))
+        picker.launchEntry = .recents
         let nav    = UINavigationController(rootViewController: picker)
         present(nav, animated: true)
     }
@@ -705,7 +710,7 @@ private extension RetroRomRecentsViewController {
             image: UIImage(systemName: "info.circle")
         ) { [weak self] _ in
             Vibration.selection.vibrate()
-            let controller = RetroRomCoverEditViewController(item: file)
+            let controller = RetroRomCoverEditViewController(item: file, fromRecents: true)
             self?.present(controller.makeSheet(), animated: true)
         }
 

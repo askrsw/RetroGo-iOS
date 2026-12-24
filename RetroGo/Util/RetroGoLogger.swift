@@ -37,4 +37,5 @@ enum RetroGoLogger {
     static let coreOption = Logger(subsystem: subsystem, category: "CoreOption")
     static let database   = Logger(subsystem: subsystem, category: "Database")
     static let netplay    = Logger(subsystem: subsystem, category: "Netplay")
+    static let analytics  = Logger(subsystem: subsystem, category: "Analytics")
 }

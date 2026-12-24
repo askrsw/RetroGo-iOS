@@ -24,6 +24,7 @@
 //
 
 import UIKit
+import Combine
 import YYText
 import ObjcHelper
 import RACoordinator
@@ -67,7 +68,15 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
         ]
         super.init(frame: frame)
         configUI()
+        extensionObserver = RetroRomLibraryDisplayPreferences.shared.$showExtensions
+            .dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateTitleLabel()
+                self?.setNeedsLayout()
+            }
     }
+
+    private var extensionObserver: AnyCancellable?
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
@@ -112,7 +121,7 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
     }
 
     func updateTitleLabel() {
-        if let title = item?.itemName {
+        if let title = item?.libraryTitle {
             titleLabel.attributedText = NSAttributedString(string: title, attributes: titleAttributes)
         } else {
             titleLabel.attributedText = nil
@@ -125,6 +134,11 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
             return
         }
 
+        if item.isSample {
+            infoLabel.text = item.parent == "root" ? Bundle.localizedString(forKey: "sample_badge") : nil
+            setNeedsLayout()
+            return
+        }
         switch RetroRomFolderPageState.shared.sortType {
             case .fileNameAsc, .fileNameDesc:
                 infoLabel.text = nil
@@ -208,7 +222,7 @@ final class RetroRomFileIconViewCell: RetroRomBaseIconViewCell {
             return super.updateTitleLabel()
         }
 
-        let attributedTitle = NSAttributedString(string: item.itemName, attributes: titleAttributes)
+        let attributedTitle = NSAttributedString(string: item.libraryTitle, attributes: titleAttributes)
 
         let tagIdArray = item.tagIdArray
         var tags = RetroRomFileManager.shared.fileTags(in: tagIdArray)
@@ -269,7 +283,15 @@ final class RetroRomLargeCardIconViewCell: UICollectionViewCell {
     override init(frame: CGRect) {
         super.init(frame: frame)
         configureUI()
+        extensionObserver = RetroRomLibraryDisplayPreferences.shared.$showExtensions
+            .dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateTitleLabel()
+                self?.setNeedsLayout()
+            }
     }
+
+    private var extensionObserver: AnyCancellable?
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
@@ -331,7 +353,7 @@ final class RetroRomLargeCardIconViewCell: UICollectionViewCell {
     }
 
     func updateTitleLabel() {
-        titleLabel.text = item?.itemName
+        titleLabel.text = item?.libraryTitle
     }
 
     func updateInfoLabel() {
@@ -394,6 +416,7 @@ fileprivate final class TopAlignedLabel: UILabel {
 }
 
 /// Shared subtitle formatter for list cells and large-card icon cells.
+@MainActor
 enum RetroRomItemSubtitleFormatter {
 
     static func subtitle(for item: RetroRomBaseItem, useRecentsDisplayConfig: Bool) -> String? {
@@ -407,6 +430,10 @@ enum RetroRomItemSubtitleFormatter {
     }
 
     private static func fileSubtitle(for file: RetroRomFileItem, useRecentsDisplayConfig: Bool) -> String? {
+        if file.isSample {
+            let coreName = SampleLibrary.shared.coreName(for: file)
+            return joinParts([coreName, file.fileSizeString])
+        }
         let coreName = RetroRomCoreManager.shared.getRunningCore(file)?.coreName
         let detail: String?
 
@@ -440,6 +467,12 @@ enum RetroRomItemSubtitleFormatter {
             countText = String(format: Bundle.localizedString(forKey: "library_folder_item_count_other"), count)
         }
 
+        if folder.isSample {
+            if folder.parent == "root" {
+                return joinParts([Bundle.localizedString(forKey: "sample_badge"), countText])
+            }
+            return countText
+        }
         if let coreId = folder.preferCore, !coreId.isEmpty,
            let coreName = RetroRomCoreManager.shared.core(coreId)?.coreName, !coreName.isEmpty {
             return joinParts([coreName, countText])

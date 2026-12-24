@@ -24,6 +24,7 @@
 //
 
 import UIKit
+import Combine
 import ObjcHelper
 import RACoordinator
 import SQLite
@@ -64,14 +65,39 @@ final class RetroRomCoverResolver {
         }
     }
 
-    func matchIfNeeded(for item: RetroRomFileItem) async {
-        guard item.coverInfo?.autoMatchAttempted != true, item.coverInfo?.hasMatch != true else { return }
-        guard OnDemandResourceLoader.shared.rdbReady else {
-            RetroGoLogger.library.info("Cover auto-match skipped: rdb not ready for \(item.rawName)")
-            return
+    @Published private(set) var matchingMissing = false
+
+    func matchMissing() async -> Int? {
+        guard !matchingMissing, OnDemandResourceLoader.shared.rdbReady else { return nil }
+        matchingMissing = true
+        defer { matchingMissing = false }
+        guard let keys = try? await Task.detached(priority: .utility, operation: {
+            try RetroRomPersistence.shared.missingAutomaticCoverKeys()
+        }).value else { return nil }
+        let refreshID = UUID()
+        var count = 0
+        // Leave a slot available for visible games and avoid loading the entire library into memory.
+        for key in keys {
+            guard !Task.isCancelled else { return nil }
+            if let info = await lookup(key: key, refreshID: refreshID), info.hasMatch {
+                RetroRomFileManager.shared.applyAutomaticCover(info, key: key)
+                count += 1
+            }
         }
-        let key = item.key
+        return count
+    }
+
+    @discardableResult
+    func matchIfNeeded(for item: RetroRomFileItem, force: Bool = false) async -> Bool {
         let original = item.coverInfo
+        guard !item.isSample, original?.customFileName == nil, original?.preferSnapshotOnly != true,
+              force || original?.hasMatch != true, OnDemandResourceLoader.shared.rdbReady else { return false }
+        guard let info = await lookup(key: item.key, force: force, refreshID: force ? UUID() : nil) else { return false }
+        if item.coverInfo == original { item.applyCoverInfo(info) }
+        return info.hasMatch && item.coverInfo == info
+    }
+
+    private func lookup(key: String, force: Bool = false, refreshID: UUID?) async -> RetroRomCoverInfo? {
         let task: Task<RetroRomCoverInfo?, Never>
         if let current = matches[key] {
             task = current
@@ -84,7 +110,7 @@ final class RetroRomCoverResolver {
                 }
                 return await Task.detached(priority: .utility) {
                     do {
-                        return try await Self.match(key: key)
+                        return try await Self.match(key: key, force: force, refreshID: refreshID)
                     } catch {
                         RetroGoLogger.library.error("Cover lookup failed: \(String(describing: error))")
                         return nil
@@ -93,9 +119,7 @@ final class RetroRomCoverResolver {
             }
             matches[key] = task
         }
-        if let info = await task.value, item.coverInfo == original {
-            item.applyCoverInfo(info)
-        }
+        return await task.value
     }
 
     /// The caller may cancel the returned task on reuse. Shared matches outlive individual views.
@@ -108,44 +132,31 @@ final class RetroRomCoverResolver {
         requests.setObject(token, forKey: imageView)
         if !keepCurrentImage { imageView.image = placeholder }
         let priority = priorityOverride ?? RetroRomLibraryDisplayPreferences.shared.effectiveIconPriority(for: item.parentFolderItem)
-        let info = item.coverInfo
-        let sha256 = item.sha256
         return Task { [weak imageView] in
-            guard !Task.isCancelled else { return }
-            if info?.preferSnapshotOnly == true {
-                let snap = await Task.detached(priority: .utility) { Self.snapshot(sha256) }.value
-                guard !Task.isCancelled, let imageView, requests.object(forKey: imageView) == token else { return }
-                imageView.image = snap ?? placeholder
-                completion?(snap)
-                return
-            }
-            var image = await Task.detached(priority: .utility) { () -> UIImage? in
-                if let path = info?.customFilePath, let image = UIImage(contentsOfFile: path) {
-                    return image.preparingForDisplay() ?? image
-                }
-                return priority == .snapshotFirst ? Self.snapshot(sha256) : nil
-            }.value
-            guard !Task.isCancelled else { return }
-            if image == nil {
-                await matchIfNeeded(for: item)
-                guard !Task.isCancelled, imageView.map({ requests.object(forKey: $0) == token }) == true else { return }
-                if let name = item.coverInfo?.matchedGameName, let rdb = item.coverInfo?.matchedRdbName {
-                    image = await GameCoverService.libraryImage(gameName: name, rdbName: rdb)
-                }
-                if image == nil, priority == .coverFirst {
-                    image = await Task.detached(priority: .utility) { Self.snapshot(sha256) }.value
-                }
+            let (image, _) = await resolveImageAndSource(for: item, priorityOverride: priority) { snapshot in
+                guard !Task.isCancelled, let imageView, self.requests.object(forKey: imageView) == token,
+                      imageView.image == nil else { return }
+                imageView.image = snapshot
+                completion?(snapshot)
             }
             guard !Task.isCancelled, let imageView, requests.object(forKey: imageView) == token else { return }
-            imageView.image = image ?? placeholder
+            if let image, imageView.image != nil, imageView.image !== image, !UIAccessibility.isReduceMotionEnabled {
+                UIView.transition(with: imageView, duration: 0.16, options: [.transitionCrossDissolve, .beginFromCurrentState]) {
+                    imageView.image = image
+                }
+            } else {
+                imageView.image = image ?? placeholder
+            }
             completion?(image)
         }
     }
 
     /// Resolves the currently active cover image and its source following the exact same priority
     /// rules as `resolveImage(for:into:...)`.
-    func resolveImageAndSource(for item: RetroRomFileItem) async -> (image: UIImage?, source: RetroRomCoverSource) {
-        let priority = RetroRomLibraryDisplayPreferences.shared.effectiveIconPriority(for: item.parentFolderItem)
+    func resolveImageAndSource(for item: RetroRomFileItem, priorityOverride: IconDisplayPriority? = nil,
+                               interim: ((UIImage) -> Void)? = nil) async -> (image: UIImage?, source: RetroRomCoverSource) {
+        if item.isSample { return await SampleLibrary.shared.image(for: item) }
+        let priority = priorityOverride ?? RetroRomLibraryDisplayPreferences.shared.effectiveIconPriority(for: item.parentFolderItem)
         let info = item.coverInfo
         let sha256 = item.sha256
 
@@ -167,30 +178,29 @@ final class RetroRomCoverResolver {
             }
         }
 
-        if priority == .snapshotFirst {
-            let snap = await Task.detached(priority: .userInitiated) { Self.snapshot(sha256) }.value
-            if let snap {
-                return (snap, .snapshot)
-            }
+        if priority == .coverFirst, let name = info?.matchedGameName, let rdb = info?.matchedRdbName,
+           let cached = await GameCoverService.shared.localCachedImage(gameName: name, rdbName: rdb) {
+            return (cached, .autoMatched)
         }
-
-        if let name = item.coverInfo?.matchedGameName, let rdb = item.coverInfo?.matchedRdbName,
+        let snapshot = await Task.detached(priority: .userInitiated) { Self.snapshot(sha256) }.value
+        if let snapshot {
+            if priority == .snapshotFirst { return (snapshot, .snapshot) }
+            interim?(snapshot)
+        }
+        guard !Task.isCancelled else { return (nil, .defaultIcon) }
+        await matchIfNeeded(for: item)
+        if !Task.isCancelled, let name = item.coverInfo?.matchedGameName, let rdb = item.coverInfo?.matchedRdbName,
            let matched = await GameCoverService.libraryImage(gameName: name, rdbName: rdb) {
             return (matched, .autoMatched)
         }
-
-        if priority == .coverFirst {
-            let snap = await Task.detached(priority: .userInitiated) { Self.snapshot(sha256) }.value
-            if let snap {
-                return (snap, .snapshot)
-            }
-        }
+        if let snapshot { return (snapshot, .snapshot) }
 
         return (nil, .defaultIcon)
     }
 
     /// Infers the most likely Libretro RDB platform name for a ROM item.
     func inferredRdbName(for item: RetroRomFileItem) -> String? {
+        if item.isSample { return SampleLibrary.shared.onlineCover(for: item)?.rdbName }
         if let matched = item.coverInfo?.matchedRdbName, !matched.isEmpty {
             return matched
         }
@@ -204,6 +214,7 @@ final class RetroRomCoverResolver {
     /// Scales `image` to max 1024px, encodes as 0.85 JPEG, saves to `sharedCustomCoverFolderPath`,
     /// persists `RetroRomCoverInfo.customFileName`, removes the previous custom file, and refreshes UI.
     func saveCustomCover(_ image: UIImage, for item: RetroRomFileItem) async -> Bool {
+        if item.isSample { return await SampleLibrary.shared.savePhoto(image, for: item) }
         let folderPath = AppConfig.shared.sharedCustomCoverFolderPath
         let oldPath = item.coverInfo?.customFilePath
         let newFileName = "\(UUID().uuidString).jpg"
@@ -260,6 +271,7 @@ final class RetroRomCoverResolver {
 
     /// Deletes the custom cover file, clears `customFileName` and `preferSnapshotOnly`, persists, and refreshes UI.
     func removeCustomCover(for item: RetroRomFileItem) -> Bool {
+        if item.isSample { return SampleLibrary.shared.select(nil, for: item) }
         guard var info = item.coverInfo, info.customFileName != nil || info.preferSnapshotOnly else { return true }
         let oldPath = info.customFilePath
         info.customFileName = nil
@@ -278,7 +290,7 @@ final class RetroRomCoverResolver {
         return true
     }
 
-    nonisolated private static func encodeCustomCoverJPEG(_ image: UIImage, maxDimension: CGFloat, quality: CGFloat) -> Data? {
+    nonisolated static func encodeCustomCoverJPEG(_ image: UIImage, maxDimension: CGFloat, quality: CGFloat) -> Data? {
         let pixelWidth = image.size.width * image.scale
         let pixelHeight = image.size.height * image.scale
         guard pixelWidth > 0, pixelHeight > 0 else { return nil }
@@ -316,21 +328,26 @@ extension RetroRomCoverResolver {
         let name: String
     }
 
-    nonisolated private static func match(key: String) async throws -> RetroRomCoverInfo? {
+    nonisolated private static func match(key: String, force: Bool, refreshID: UUID?) async throws -> RetroRomCoverInfo? {
         // Load an independent item: CRC backfill mutates the item and its member files.
         let store = RetroRomPersistence.shared
         guard let game = store.getFileItem(key: key) else { return nil }
         var info = game.coverInfo ?? RetroRomCoverInfo()
-        if info.autoMatchAttempted || info.hasMatch { return info }
+        guard info.customFileName == nil, !info.preferSnapshotOnly else { return nil }
+        if info.hasMatch && !force { return info }
 
         let platforms = RAGameRDBManager.shared().allPlatforms()
         guard !platforms.isEmpty else { return nil }
         guard let (path, coreID) = try store.coverLocation(for: game) else { return nil }
         let ext = (game.rawName as NSString).pathExtension.lowercased()
 
+        var route = AnalyticsCoverAccumulator.Match.direct
+        var outcome = AnalyticsCoverAccumulator.Match.miss
+        defer { AnalyticsService.covers.resolved(outcome) }
         let candidate: Candidate?
         if let exact = try exactMatch(game: game, path: path, ext: ext, platforms: platforms) {
             candidate = exact
+            route = .crc32
             RetroGoLogger.library.info("Cover CRC32 hit: \(game.rawName) -> \(exact.rdb, privacy: .public) / \(exact.name, privacy: .public)")
         } else {
             let databases = await databaseNames(coreID: coreID, ext: ext)
@@ -343,6 +360,7 @@ extension RetroRomCoverResolver {
             let stem = (file as NSString).deletingPathExtension
             if platform.rdbName == "MAME",
                let name = try await ArcadeNames.shared.name(for: stem, platformID: platform.platformId) {
+                route = .mame
                 candidate = Candidate(rdb: "MAME", name: name)
                 RetroGoLogger.library.info("Cover MAME shortname hit: \(game.rawName) -> \(name, privacy: .public)")
             } else {
@@ -352,6 +370,7 @@ extension RetroRomCoverResolver {
                         RetroGoLogger.library.info("Cover auto-match skipped: language pack not active for \(game.rawName) platform=\(platform.rdbName, privacy: .public)")
                         return nil
                     }
+                    route = .localized
                     candidate = try await localizedMatch(title, platform: platform)
                     if let candidate {
                         RetroGoLogger.library.info("Cover localized hit: \(game.rawName) -> \(candidate.rdb, privacy: .public) / \(candidate.name, privacy: .public)")
@@ -371,12 +390,13 @@ extension RetroRomCoverResolver {
 
         if let candidate {
             guard let filename = await GameCoverService.shared.matchedFilename(
-                gameName: candidate.name, rdbName: candidate.rdb, retryMiss: true
+                gameName: candidate.name, rdbName: candidate.rdb, retryMiss: true, refreshID: refreshID
             ) else {
                 RetroGoLogger.library.notice("Cover directory unavailable for \(game.rawName) platform=\(candidate.rdb, privacy: .public)")
                 return nil
             }
             if !filename.isEmpty {
+                outcome = route
                 info.matchedGameName = candidate.name
                 info.matchedRdbName = candidate.rdb
                 RetroGoLogger.library.info("Cover matched: \(game.rawName) -> \(candidate.rdb, privacy: .public) / \(filename, privacy: .public)")
@@ -384,6 +404,8 @@ extension RetroRomCoverResolver {
                 RetroGoLogger.library.info("Cover no boxart match on CDN: \(game.rawName) candidate=\(candidate.name) platform=\(candidate.rdb, privacy: .public)")
             }
         }
+        // Keep misses retryable on the next bind, including misses persisted by older builds.
+        guard outcome != .miss else { return nil }
         info.autoMatchAttempted = true
         return store.saveAutomaticCover(key: key, original: game.coverInfo, info: info) ? info : nil
     }

@@ -24,6 +24,7 @@
 //
 
 import UIKit
+import Combine
 import ObjcHelper
 import SnapKit
 
@@ -36,6 +37,8 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
 
     private enum Row {
         case scope
+        case extensions
+        case matchMissing
         case cacheLimitSlider
         case cacheUsage
         case priority(IconDisplayPriority?)
@@ -50,6 +53,7 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
     private let sections: [(title: String?, rows: [Row])]
     private let extraSectionSpacing: CGFloat = 10
     private var coverCacheSize: Int64?
+    private var matchObserver: AnyCancellable?
 
     init(scope: Scope, showCacheManagement: Bool = false) {
         self.scope = scope
@@ -59,9 +63,10 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
         let densities = GridColumnDensity.allCases.map { Row.density($0) }
         switch scope {
         case .global:
-            var list: [(title: String?, rows: [Row])] = [(nil, [.scope])]
+            var list: [(title: String?, rows: [Row])] = [(nil, [.scope, .extensions])]
             if showCacheManagement {
                 list.append(("library_cover_cache", [.cacheLimitSlider, .cacheUsage]))
+                list.append(("library_automatic_covers", [.matchMissing]))
             }
             list.append(contentsOf: [
                 ("library_priority", priorities),
@@ -69,6 +74,13 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
                 ("library_default_density", densities),
             ])
             sections = list
+        case .folder(let folder) where folder.isSample:
+            sections = [
+                (nil, [.scope]),
+                ("library_ratio", ratios),
+                ("library_density", densities),
+                (nil, [.reset])
+            ]
         case .folder:
             sections = [
                 (nil, [.scope]),
@@ -99,6 +111,11 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
             : UIColor(red: 242 / 255, green: 242 / 255, blue: 247 / 255, alpha: 1)
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if case .global = scope { AnalyticsService.shared.use(.globalLibraryAppearance) }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         navigationItem.largeTitleDisplayMode = .never
@@ -124,6 +141,11 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
         tableView.sectionHeaderHeight = UITableView.automaticDimension
         tableView.estimatedSectionHeaderHeight = 41 + extraSectionSpacing
         tableView.estimatedSectionFooterHeight = 44
+        if showCacheManagement, case .global = scope {
+            matchObserver = RetroRomCoverResolver.shared.$matchingMissing
+                .dropFirst().receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.tableView.reloadData() }
+        }
         tableView.register(RGSectionHeaderView.self, forHeaderFooterViewReuseIdentifier: RGSectionHeaderView.className)
         tableView.register(RGSectionFooterView.self, forHeaderFooterViewReuseIdentifier: RGSectionFooterView.className)
     }
@@ -194,11 +216,13 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
         if section == 0 {
             switch scope {
             case .global:  return "library_scope_global_desc"
-            case .folder:  return "library_scope_folder_desc"
+            case .folder(let folder): return folder.isSample ? "sample_scope" : "library_scope_folder_desc"
             case .recents: return "library_scope_recents_desc"
             }
         }
         switch sections[section].title {
+        case "library_automatic_covers":
+            return "library_auto_missing_desc"
         case "library_cover_cache":
             return "library_cover_cache_footer"
         case "library_priority":
@@ -244,6 +268,22 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
                 content.text = Bundle.localizedString(forKey: "library_scope_recents")
             }
             cell.selectionStyle = .none
+        case .extensions:
+            content.text = Bundle.localizedString(forKey: "library_show_extensions")
+            cell.selectionStyle = .none
+            let toggle = UISwitch()
+            toggle.isOn = preferences.showExtensions
+            toggle.onTintColor = .mainColor
+            toggle.addAction(UIAction { [weak self, weak toggle] _ in
+                guard let toggle else { return }
+                Vibration.selection.vibrate()
+                self?.preferences.showExtensions = toggle.isOn
+            }, for: .valueChanged)
+            cell.accessoryView = toggle
+        case .matchMissing:
+            let busy = RetroRomCoverResolver.shared.matchingMissing
+            content.text = Bundle.localizedString(forKey: busy ? "library_auto_matching" : "library_auto_missing")
+            content.textProperties.color = busy ? .secondaryLabel : .mainColor
         case .cacheLimitSlider:
             cell.selectionStyle = .none
             configureCacheLimitCell(cell)
@@ -278,7 +318,9 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
             content.text = density?.appearanceTitle ?? followGlobal(preferences.gridColumnDensity.appearanceTitle)
         case .reset:
             let resetKey: String
-            if case .recents = scope {
+            if case .folder(let folder) = scope, folder.isSample {
+                resetKey = "sample_reset_folder"
+            } else if case .recents = scope {
                 resetKey = "library_reset_recents"
             } else {
                 resetKey = "library_reset_folder"
@@ -483,8 +525,67 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, shouldHighlightRowAt indexPath: IndexPath) -> Bool {
         switch sections[indexPath.section].rows[indexPath.row] {
-        case .scope, .cacheLimitSlider, .cacheUsage: return false
+        case .scope, .extensions, .cacheLimitSlider, .cacheUsage: return false
+        case .matchMissing: return !RetroRomCoverResolver.shared.matchingMissing
         default: return true
+        }
+    }
+
+    // Compare persisted overrides (including inheritance) after the edit.
+    private struct Snapshot: Equatable {
+        let scope: AnalyticsEvent.AppearanceScope
+        let priority: IconDisplayPriority?
+        let ratio: CoverAspectRatio?
+        let density: GridColumnDensity?
+        let large: Bool
+    }
+
+    private var appearanceSnapshot: Snapshot {
+        switch scope {
+        case .global:
+            return Snapshot(scope: .global, priority: preferences.iconPriority, ratio: preferences.coverAspectRatio,
+                            density: preferences.gridColumnDensity, large: preferences.gridColumnDensity == .large)
+        case .folder(let folder):
+            let config = folder.displayConfig
+            return Snapshot(scope: .folder, priority: config?.iconPriority, ratio: config?.coverAspectRatio,
+                            density: config?.gridColumnDensity, large: preferences.effectiveColumnDensity(for: folder) == .large)
+        case .recents:
+            let config = preferences.recentsConfig
+            return Snapshot(scope: .recents, priority: config?.iconPriority, ratio: config?.coverAspectRatio,
+                            density: config?.gridColumnDensity, large: preferences.effectiveRecentsColumnDensity() == .large)
+        }
+    }
+
+    private func recordChange(_ row: Row, from before: Snapshot) {
+        let after = appearanceSnapshot
+        guard before != after else { return }
+        if case .folder(let folder) = scope, folder.isSample {
+            let target: AnalyticsEvent.SampleFolderTarget?
+            switch row {
+            case .ratio: target = .aspectRatio
+            case .density: target = .gridDensity
+            case .reset: target = .resetFolder
+            default: target = nil
+            }
+            if let target {
+                AnalyticsService.shared.sampleLibrary(.editFolder, target: .folderEdit(target))
+            }
+            return
+        }
+        let service = AnalyticsService.shared
+        switch row {
+        case .priority(let priority):
+            service.appearance(after.scope, .coverPriority, priority.map { $0 == .coverFirst ? .coverFirst : .snapshotFirst } ?? .default)
+        case .ratio(let ratio):
+            service.appearance(after.scope, .aspectRatio, ratio.flatMap { .init(rawValue: $0.rawValue) } ?? .default)
+        case .density(let density):
+            service.appearance(after.scope, .gridDensity, density.flatMap { .init(rawValue: $0.rawValue) } ?? .default)
+        case .reset:
+            service.appearance(after.scope, .reset, .default)
+        default: return
+        }
+        if before.large != after.large {
+            service.appearance(after.scope, .largeCards, after.large ? .on : .off)
         }
     }
 
@@ -492,7 +593,10 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
         tableView.deselectRow(at: indexPath, animated: false)
         guard self.tableView(tableView, shouldHighlightRowAt: indexPath) else { return }
         Vibration.selection.vibrate()
-        switch sections[indexPath.section].rows[indexPath.row] {
+        let row = sections[indexPath.section].rows[indexPath.row]
+        let before = appearanceSnapshot
+        defer { recordChange(row, from: before) }
+        switch row {
         case .priority(let priority):
             switch scope {
             case .global:
@@ -535,7 +639,16 @@ final class RetroRomLibraryAppearanceViewController: UITableViewController {
                 tableView.reloadData()
                 return
             }
-        case .scope, .cacheLimitSlider, .cacheUsage:
+        case .matchMissing:
+            let resolver = RetroRomCoverResolver.shared
+            Task {
+                let count = await resolver.matchMissing()
+                let message = count.map { String(format: Bundle.localizedString(forKey: "library_auto_count"), $0) }
+                    ?? Bundle.localizedString(forKey: "library_auto_unavailable")
+                AppToastManager.shared.toast(message, context: .ui, level: count == nil ? .warning : .info)
+            }
+            return
+        case .scope, .extensions, .cacheLimitSlider, .cacheUsage:
             return
         }
         tableView.reloadData()

@@ -104,6 +104,7 @@ final class GameShaderRuntime {
                 try load(selection, preparedDefinitions: preparedDefinitions)
             }
             applied = selection
+            if selection.preset != nil { AnalyticsService.shared.mark(\.used_shader) }
             launchError = nil
         } catch {
             // Drivers release the previous pipeline before compiling a replacement.

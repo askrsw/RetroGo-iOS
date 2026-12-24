@@ -77,6 +77,13 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
         }
     }
 
+    @MainActor var libraryTitle: String {
+        guard let file = self as? RetroRomFileItem,
+              !file.isSample, showName == nil,
+              !RetroRomLibraryDisplayPreferences.shared.showExtensions else { return itemName }
+        return (rawName as NSString).deletingPathExtension
+    }
+
     var itemPageTitle: String {
         showName ?? rawName
     }
@@ -116,7 +123,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     var parentFolderItem: RetroRomFolderItem? {
-        RetroRomFileManager.shared.folderItem(key: parent)
+        isSample ? nil : RetroRomFileManager.shared.folderItem(key: parent)
     }
 
     // Name of the file (or folder) within its parent directory
@@ -150,6 +157,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     /// MAME set); roms.db must already hold the new name.
     func updateRawNameAfterFileReplacement(_ name: String) {
         rawName = name
+        _latinFileName = nil
         pulseText = !pulseText
     }
 
@@ -161,6 +169,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     func updateShowName(_ name: String) -> Bool {
+        guard !isSample else { return false }
         if RetroRomPersistence.shared.updateShowName(name, key: key, isFolder: isFolder) {
             showName = name
             pulseText = !pulseText
@@ -175,6 +184,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     func moveToFolder(_ folder: String) -> Bool {
+        guard !isSample, !folder.hasPrefix(Self.samplePrefix) else { return false }
         if RetroRomPersistence.shared.updateItemParent(folder, key: key, isFolder: isFolder) {
             let parentFolderItem = self.parentFolderItem
             if self.isFile {
@@ -190,6 +200,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     func assignCore(_ core: EmuCoreInfoItem) -> Bool {
+        guard !isSample else { return false }
         guard preferCore != core.coreId else { return true }
 
         let result: Bool

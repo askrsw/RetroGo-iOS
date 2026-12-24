@@ -43,6 +43,7 @@ final class RetroRomCoverOnlineSearchViewController: UIViewController {
 
     private var fetchTask: Task<Void, Never>?
     private var filterTask: Task<Void, Never>?
+    private var reportedFilter = false
 
     private let platformButton = UIButton(type: .system)
     private let searchBar = UISearchBar()
@@ -94,10 +95,12 @@ final class RetroRomCoverOnlineSearchViewController: UIViewController {
         setupViews()
         updatePlatformButton()
 
-        let file = (item.rawName as NSString).lastPathComponent
-        let stem = (file as NSString).deletingPathExtension
-        let cleaned = RetroRomCoverResolver.cleanName(stem)
-        searchBar.text = cleaned
+        if item.isSample {
+            searchBar.text = SampleLibrary.shared.onlineCover(for: item)?.gameName.map { RetroRomCoverResolver.cleanName($0) }
+        } else {
+            let file = (item.rawName as NSString).lastPathComponent
+            searchBar.text = RetroRomCoverResolver.cleanName((file as NSString).deletingPathExtension)
+        }
 
         loadCurrentPlatformList()
     }
@@ -260,6 +263,7 @@ final class RetroRomCoverOnlineSearchViewController: UIViewController {
     private func loadCurrentPlatformList() {
         fetchTask?.cancel()
         filterTask?.cancel()
+        reportedFilter = false
         allFilenames = []
         filteredFilenames = []
         listLoadFailed = false
@@ -351,6 +355,14 @@ final class RetroRomCoverOnlineSearchViewController: UIViewController {
                 return matched
             }.value
             guard !Task.isCancelled, let self else { return }
+            if !query.isEmpty, !source.isEmpty, !self.reportedFilter {
+                self.reportedFilter = true
+                if self.item.isSample {
+                    AnalyticsService.shared.sampleLibrary(.editCover, target: .cover(.onlineSearch))
+                } else {
+                    AnalyticsService.shared.coverEdit(.onlineSearch, results: result.count, platform: self.selectedPlatform)
+                }
+            }
             self.filteredFilenames = result
             self.collectionView.reloadData()
             self.updateEmptyState()
@@ -384,7 +396,9 @@ final class RetroRomCoverOnlineSearchViewController: UIViewController {
     }
 
     private func selectCover(filename: String) {
-        guard !isSavingSelection, let rdbName = selectedPlatform?.rdbName else { return }
+        guard !isSavingSelection, let platform = selectedPlatform else { return }
+        let rdbName = platform.rdbName
+        let resultCount = filteredFilenames.count
         isSavingSelection = true
         savingOverlay.isHidden = false
         savingIndicator.startAnimating()
@@ -409,6 +423,11 @@ final class RetroRomCoverOnlineSearchViewController: UIViewController {
             self.savingOverlay.isHidden = true
             self.savingIndicator.stopAnimating()
             if saved {
+                if self.item.isSample {
+                    AnalyticsService.shared.sampleLibrary(.editCover, target: .cover(.onlineSelect))
+                } else {
+                    AnalyticsService.shared.coverEdit(.onlineSelect, results: resultCount, platform: platform)
+                }
                 self.onCoverUpdated()
                 AppToastManager.shared.toast(
                     Bundle.localizedString(forKey: "library_cover_saved"),
@@ -431,6 +450,7 @@ final class RetroRomCoverOnlineSearchViewController: UIViewController {
 
 extension RetroRomCoverOnlineSearchViewController: UISearchBarDelegate {
     func searchBar(_ searchBar: UISearchBar, textDidChange searchText: String) {
+        reportedFilter = false
         applyFilter()
     }
 

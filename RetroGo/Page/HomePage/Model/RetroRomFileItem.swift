@@ -268,6 +268,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
     }
 
     override func delete(path: String, indicatorView: RetroRomActivityView) -> Bool {
+        guard !isSample else { return false }
         let title = Bundle.localizedString(forKey: "homepage_delete_deleting")
         let filePath = (path.count > 0 ? path + "/" : "") + itemName
         let message = Bundle.localizedString(forKey: "homepage_delete_file") + filePath
@@ -358,6 +359,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
     }
 
     func updateLastPlayAt() {
+        guard !isSample else { return }
         let now = Date()
         if RetroRomPersistence.shared.updateLastPlayAt(key: key, date: now) {
             lastPlayAt = now
@@ -368,6 +370,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
 
     @discardableResult
     func clearLastPlayAt() -> Bool {
+        guard !isSample else { return false }
         guard RetroRomPersistence.shared.clearLastPlayAt(key: key) else {
             return false
         }
@@ -380,6 +383,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
     #if DEBUG
     @discardableResult
     func debugSetLastPlayAt(_ date: Date?) -> Bool {
+        guard !isSample else { return false }
         let ok: Bool
         if let date {
             ok = RetroRomPersistence.shared.updateLastPlayAt(key: key, date: date)
@@ -394,6 +398,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
     #endif
 
     func updatePlayTime(seconds: Int) {
+        guard !isSample else { return }
         if RetroRomPersistence.shared.updatePlayTime(key: key, seconds: playTime + seconds) {
             playTime += seconds
             pulseText = !pulseText
@@ -404,6 +409,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
     /// the value, so the common path is a cheap in-memory nil check.
     @discardableResult
     func ensureCRC32(resolvedPath: String? = nil) throws -> String? {
+        guard !isSample else { return nil }
         if let crc32, !crc32.isEmpty {
             // A multi-file game's own CRC is an aggregate that never matches a
             // database record; lookups use the member CRCs, so load them first.
@@ -488,6 +494,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
 
     @discardableResult
     func updateFileTags(_ newTags: Set<Int>, oldTags: Set<Int>) -> Bool {
+        guard !isSample else { return false }
         let added = newTags.subtracting(oldTags)
         let removed = oldTags.subtracting(newTags)
 
