@@ -43,6 +43,11 @@ final class AppConfig {
     /// Private app data; exposed through a Documents symlink in Debug builds only.
     var dataFolder: String { FileManager.default.applicationSupportFolder + "/data/" }
 
+    var sampleCoverDirectory: URL {
+        URL(fileURLWithPath: dataFolder, isDirectory: true)
+            .appendingPathComponent("sample_library/custom_covers", isDirectory: true)
+    }
+
     var shaderFolder: String { dataFolder + "shaders/" }
     var shaderImportsFolder: String { shaderFolder + "imports/" }
     var shaderNoticesURL: URL {
@@ -144,12 +149,28 @@ final class AppConfig {
         }
     }()
 
-    private(set) lazy var sharedAutoThumbnailFolderPath = { () -> String in
+    var sharedCustomCoverFolderPath: String { Self.customCoverFolder }
+    private static let customCoverFolder: String = {
+        let folder = FileManager.default.applicationSupportFolder + "/data/custom_covers/"
+        guard FileManager.default.createDirectoryIfNotExists(atPath: folder) else { fatalError() }
+        return folder
+    }()
+
+    var sharedAutoThumbnailFolderPath: String { Self.autoThumbnailFolder }
+    private static let autoThumbnailFolder = { () -> String in
         let folder = FileManager.default.applicationSupportFolder + "/data/auto_snapshots/"
         if FileManager.default.createDirectoryIfNotExists(atPath: folder) {
             return folder
         } else {
             fatalError()
         }
+    }()
+
+    var sharedFolderIconCacheFolderPath: String { Self.folderIconCacheFolder }
+    private static let folderIconCacheFolder: String = {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        let folder = caches.appendingPathComponent("folder_icons", isDirectory: true).path + "/"
+        guard FileManager.default.createDirectoryIfNotExists(atPath: folder) else { fatalError() }
+        return folder
     }()
 }

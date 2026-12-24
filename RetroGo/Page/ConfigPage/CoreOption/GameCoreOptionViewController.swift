@@ -73,6 +73,13 @@ final class GameCoreOptionViewController: UITableViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if let core = settings.core {
+            AnalyticsService.shared.use(.coreOptions, detail: .core(core))
+        }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -88,6 +95,11 @@ final class GameCoreOptionViewController: UITableViewController {
         resetItem.accessibilityLabel = resetTitle
         navigationItem.rightBarButtonItem = resetItem
 
+        if let core = settings.core {
+            session.onValueChanged = {
+                AnalyticsService.shared.use(.coreOptions, detail: .core(core), result: .completed)
+            }
+        }
         session.onSaveError = { [weak self] error in
             RetroGoLogger.coreOption.error("Failed to save core options: \(String(describing: error))")
             guard let self else { return }

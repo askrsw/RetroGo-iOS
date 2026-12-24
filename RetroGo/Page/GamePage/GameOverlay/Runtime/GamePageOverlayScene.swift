@@ -428,6 +428,9 @@ extension GamePageOverlayScene {
             let multiplier = enabled
                 ? AppStoreProFeatureGate.effectiveFastForwardMultiplierForRuntime(requestedMultiplier)
                 : requestedMultiplier
+            if enabled && multiplier > 1 {
+                MainActor.assumeIsolated { AnalyticsService.shared.mark(\.used_fast_forward) }
+            }
             RetroArchX.shared().setFastForwardEnabled(enabled, multiplier: multiplier)
         }
         node.hapticHandler = hapticHandler

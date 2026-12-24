@@ -72,10 +72,12 @@ enum GameFreePlayQuota {
             preferredStyle: .alert
         )
         alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "progate_unlock_pro"), style: .default) { _ in
-            AppStoreProFeatureGate.shared.presentPurchasePage()
+            AppStoreProFeatureGate.shared.presentPurchasePage(origin: .gate(.paidCore))
         })
         alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "progate_not_now"), style: .cancel))
         UIViewController.currentActive()?.present(alert, animated: true)
+        let presentation: AnalyticsEvent.Presentation = alert.presentingViewController == nil ? .silent : .alert
+        AnalyticsService.shared.gate(.paidCore, presentation: presentation, core: core)
         return false
     }
 
@@ -101,6 +103,10 @@ enum GameFreePlayQuota {
     /// order as the tie-breaker, independent of StoreKit entitlement updates.
     nonisolated static func preferredDefaultCore(in cores: [EmuCoreInfoItem]) -> EmuCoreInfoItem? {
         cores.first(where: isFreeCore) ?? cores.first
+    }
+
+    nonisolated static func freeCoreId(forPlatform platformId: String) -> String? {
+        freeCoreByPlatform[platformId]
     }
 
     nonisolated static func isFreeCore(_ core: EmuCoreInfoItem) -> Bool {

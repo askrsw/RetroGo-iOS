@@ -448,6 +448,7 @@ extension GameStateListViewController: UITableViewDataSource, UITableViewDelegat
     private func loadState(_ item: RetroRomGameStateItem) {
         let str: String
         if RetroArchX.shared().loadState(from: item.statePath) {
+            AnalyticsService.shared.mark(\.used_save_state)
             str = String(format: Bundle.localizedString(forKey: "gamestate_state_loaded"), item.itemName)
         } else {
             str = String(format: Bundle.localizedString(forKey: "gamestate_state_load_failed"), item.itemName)

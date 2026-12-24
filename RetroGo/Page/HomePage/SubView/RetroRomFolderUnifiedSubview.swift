@@ -24,9 +24,39 @@
 //
 
 import UIKit
+import Combine
 import SnapKit
 import ObjcHelper
 import RACoordinator
+
+private final class RetroRomUnifiedSectionHeaderView: UICollectionReusableView {
+    static let reuseIdentifier = "RetroRomUnifiedSectionHeaderView"
+
+    private let titleLabel = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        titleLabel.textColor = .secondaryLabel
+        titleLabel.numberOfLines = 1
+        addSubview(titleLabel)
+        titleLabel.snp.makeConstraints { make in
+            make.leading.equalToSuperview().offset(16)
+            make.trailing.equalToSuperview().inset(16)
+            make.top.equalToSuperview().offset(10)
+            make.bottom.equalToSuperview().inset(4)
+        }
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(title: String?) {
+        titleLabel.text = title
+    }
+}
 
 /// Unified `RetroRomFolderSubview` that can render as either an icon grid
 /// (iOS Files-like) or a list, selected at init via `Style`. Merges the
@@ -34,10 +64,9 @@ import RACoordinator
 /// `RetroRomFolderListSubview` — see those files for per-mode design notes.
 ///
 /// Differences encapsulated by `Style`:
-/// - layout: width-adaptive flow grid vs compositional list (`.plain`)
+/// - layout: width-adaptive compositional grid vs compositional list (`.plain`)
 /// - cells: `RetroRom{File,Folder}IconViewCell` vs `...ListViewCell`
 /// - drag hover scale: 1.25 (icon) vs 1.05 (list, already full-width)
-/// - `layoutSubviews` width-adaptive recompute: icon only
 final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
 
     // MARK: - Style
@@ -56,6 +85,7 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
     let folderKey: String
 
     var couldShowEmptyTip: Bool {
+        if SampleLibrary.shared.enabled { return false }
         let folderCount = RetroRomPersistence.shared.getFolderCount() ?? 0
         let romCount    = RetroRomPersistence.shared.getRomFileCount() ?? 0
         return folderCount + romCount == 0
@@ -64,21 +94,39 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
     // MARK: - State
 
     private var items: [RetroRomBaseItem] = []
+    private var folderItems: [RetroRomFolderItem] = []
+    private var fileItems: [RetroRomFileItem] = []
     private var itemsByKey: [String: RetroRomBaseItem] = [:]
+    private var isUsingLargeCard: Bool = false
+    private var lastShownSectionHeaders: Bool = false
 
-    private enum Section: Hashable { case main }
+    private enum Section: Hashable {
+        case main
+        case folders
+        case files
+
+        var localizedTitle: String? {
+            switch self {
+            case .main:    return nil
+            case .folders: return Bundle.localizedString(forKey: "homepage_section_folders")
+            case .files:   return Bundle.localizedString(forKey: "homepage_section_games")
+            }
+        }
+    }
+
+    private var shouldShowSectionHeaders: Bool {
+        style == .icon && !folderItems.isEmpty && !fileItems.isEmpty
+    }
+
     private typealias DataSource = UICollectionViewDiffableDataSource<Section, String>
     private typealias Snapshot   = NSDiffableDataSourceSnapshot<Section, String>
 
     // MARK: - Views
 
-    private let collectionView: UICollectionView
+    let collectionView: UICollectionView
     private var dataSource: DataSource!
 
-    /// Icon mode only: cached itemSize from the last layout pass, used to
-    /// skip redundant `setCollectionViewLayout` swaps when bounds change
-    /// without crossing a column-count threshold.
-    private var lastItemSize: CGSize = .zero
+    private var gridSubscription: AnyCancellable?
 
     private weak var blankInteractionHost: UIView?
 
@@ -116,22 +164,13 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
     init(folderKey: String, style: Style) {
         self.folderKey = folderKey
         self.style = style
-
-        switch style {
-        case .icon:
-            self.collectionView = UICollectionView(
-                frame: .zero,
-                collectionViewLayout: UICollectionViewFlowLayout()
-            )
-        case .list:
-            var listConfig = UICollectionLayoutListConfiguration(appearance: .plain)
-            listConfig.backgroundColor = .systemBackground
-            listConfig.headerMode = .none
-            let layout = UICollectionViewCompositionalLayout.list(using: listConfig)
-            self.collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
-        }
+        self.collectionView = UICollectionView(frame: .zero, collectionViewLayout: UICollectionViewLayout())
 
         super.init(frame: .zero)
+        if style == .icon {
+            let folder = displayFolder
+            self.isUsingLargeCard = RetroRomGridLayoutCalculator.usesLargeCard(for: folder)
+        }
         configCollectionView()
         configDataSource()
         loadInitialItems()
@@ -139,19 +178,6 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    // MARK: - Layout
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        // List layout is static; only the icon grid needs width-adaptive
-        // recompute.
-        guard style == .icon else { return }
-        let layout = makeFlowLayout(forWidth: bounds.width)
-        guard layout.itemSize != lastItemSize else { return }
-        lastItemSize = layout.itemSize
-        collectionView.setCollectionViewLayout(layout, animated: false)
     }
 }
 
@@ -199,7 +225,7 @@ private extension RetroRomFolderUnifiedSubview {
 
     func isFileCell(_ cell: UICollectionViewCell) -> Bool {
         switch style {
-        case .icon: return cell is RetroRomFileIconViewCell
+        case .icon: return cell is RetroRomFileIconViewCell || cell is RetroRomLargeCardIconViewCell
         case .list: return cell is RetroRomFileListViewCell
         }
     }
@@ -209,7 +235,79 @@ private extension RetroRomFolderUnifiedSubview {
 
 private extension RetroRomFolderUnifiedSubview {
 
+    var displayFolder: RetroRomFolderItem? {
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
+            return SampleLibrary.shared.folder(folderKey)
+        }
+        return RetroRomFileManager.shared.folderItem(key: folderKey)
+    }
+
+    var displayItems: [RetroRomBaseItem] {
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
+            return SampleLibrary.shared.children(folderKey)
+        }
+        var result = displayFolder?.subItems ?? []
+        if folderKey == "root", let sample = SampleLibrary.shared.root { result.append(sample) }
+        return result
+    }
+
     func configCollectionView() {
+        switch style {
+        case .icon:
+            let folder = displayFolder
+            let layout = UICollectionViewCompositionalLayout { [weak self] sectionIndex, environment in
+                let sectionID = self?.dataSource?.sectionIdentifier(for: sectionIndex)
+                let section: NSCollectionLayoutSection
+                if sectionID == .folders {
+                    section = RetroRomGridLayoutCalculator.section(
+                        in: environment,
+                        folder: folder,
+                        aspectRatioOverride: .square,
+                        usesLargeCard: false
+                    )
+                } else {
+                    section = RetroRomGridLayoutCalculator.section(in: environment, folder: folder)
+                }
+
+                if self?.shouldShowSectionHeaders == true {
+                    let headerSize = NSCollectionLayoutSize(
+                        widthDimension: .fractionalWidth(1.0),
+                        heightDimension: .estimated(32)
+                    )
+                    let header = NSCollectionLayoutBoundarySupplementaryItem(
+                        layoutSize: headerSize,
+                        elementKind: UICollectionView.elementKindSectionHeader,
+                        alignment: .top
+                    )
+                    section.boundarySupplementaryItems = [header]
+                    section.contentInsets = .init(top: 4, leading: 0, bottom: 12, trailing: 0)
+                } else {
+                    section.contentInsets = .init(top: 10, leading: 0, bottom: 10, trailing: 0)
+                }
+                return section
+            }
+            collectionView.collectionViewLayout = layout
+            gridSubscription = RetroRomGridLayoutCalculator.observeChanges(for: folder) { [weak self] in
+                guard let self else { return }
+                let newLargeCard = RetroRomGridLayoutCalculator.usesLargeCard(for: folder)
+                if newLargeCard != self.isUsingLargeCard {
+                    self.isUsingLargeCard = newLargeCard
+                    var snap = self.dataSource.snapshot()
+                    let fileKeys = snap.sectionIdentifiers.contains(.files) ? snap.itemIdentifiers(inSection: .files) : []
+                    if !fileKeys.isEmpty {
+                        snap.reloadItems(fileKeys)
+                        self.dataSource.apply(snap, animatingDifferences: false)
+                    }
+                }
+                RetroRomGridLayoutCalculator.refresh(self.collectionView)
+            }
+        case .list:
+            var listConfig = UICollectionLayoutListConfiguration(appearance: .plain)
+            listConfig.backgroundColor = .systemBackground
+            listConfig.headerMode = .none
+            collectionView.collectionViewLayout = UICollectionViewCompositionalLayout.list(using: listConfig)
+        }
+
         collectionView.backgroundColor = .clear
         collectionView.delegate        = self
         collectionView.alwaysBounceVertical = true
@@ -221,6 +319,15 @@ private extension RetroRomFolderUnifiedSubview {
                                 forCellWithReuseIdentifier: style.fileCellID)
         collectionView.register(style.folderCellClass,
                                 forCellWithReuseIdentifier: style.folderCellID)
+        if style == .icon {
+            collectionView.register(RetroRomLargeCardIconViewCell.self,
+                                    forCellWithReuseIdentifier: RetroRomLargeCardIconViewCell.reuseIdentifier)
+            collectionView.register(
+                RetroRomUnifiedSectionHeaderView.self,
+                forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
+                withReuseIdentifier: RetroRomUnifiedSectionHeaderView.reuseIdentifier
+            )
+        }
 
         let blankHost = UIView()
         blankHost.backgroundColor = .clear
@@ -245,6 +352,14 @@ private extension RetroRomFolderUnifiedSubview {
 
             switch item.retroRomType {
             case .file:
+                if self.style == .icon && self.isUsingLargeCard {
+                    let cell = cv.dequeueReusableCell(
+                        withReuseIdentifier: RetroRomLargeCardIconViewCell.reuseIdentifier,
+                        for: indexPath
+                    )
+                    (cell as? RetroRomLargeCardIconViewCell)?.item = item
+                    return cell
+                }
                 let cell = cv.dequeueReusableCell(
                     withReuseIdentifier: self.style.fileCellID,
                     for: indexPath
@@ -264,6 +379,23 @@ private extension RetroRomFolderUnifiedSubview {
                 return UICollectionViewCell()
             }
         }
+
+        if style == .icon {
+            dataSource.supplementaryViewProvider = { [weak self] cv, kind, indexPath in
+                guard kind == UICollectionView.elementKindSectionHeader,
+                      let self,
+                      let section = self.dataSource.sectionIdentifier(for: indexPath.section) else {
+                    return nil
+                }
+                let header = cv.dequeueReusableSupplementaryView(
+                    ofKind: kind,
+                    withReuseIdentifier: RetroRomUnifiedSectionHeaderView.reuseIdentifier,
+                    for: indexPath
+                ) as! RetroRomUnifiedSectionHeaderView
+                header.configure(title: section.localizedTitle)
+                return header
+            }
+        }
     }
 
     /// Routes the `item` assignment through whichever cell base type
@@ -279,7 +411,7 @@ private extension RetroRomFolderUnifiedSubview {
     }
 
     func loadInitialItems() {
-        items = RetroRomFileManager.shared.folderItem(key: folderKey)?.subItems ?? []
+        items = displayItems
         sort()
         rebuildItemsByKey()
         applySnapshot(animated: false)
@@ -291,7 +423,7 @@ private extension RetroRomFolderUnifiedSubview {
 private extension RetroRomFolderUnifiedSubview {
 
     func fullReload(animated: Bool) {
-        items = RetroRomFileManager.shared.folderItem(key: folderKey)?.subItems ?? []
+        items = displayItems
         sort()
         rebuildItemsByKey()
         applySnapshot(animated: animated)
@@ -305,11 +437,36 @@ private extension RetroRomFolderUnifiedSubview {
         }
     }
 
-    func applySnapshot(animated: Bool) {
+    func applySnapshot(animated: Bool, completion: (() -> Void)? = nil) {
+        folderItems = items.compactMap { $0 as? RetroRomFolderItem }
+        fileItems   = items.compactMap { $0 as? RetroRomFileItem }
+
+        let showsHeadersNow = shouldShowSectionHeaders
+        let headersChanged = showsHeadersNow != lastShownSectionHeaders
+        lastShownSectionHeaders = showsHeadersNow
+
         var snap = Snapshot()
-        snap.appendSections([.main])
-        snap.appendItems(items.map { $0.key }, toSection: .main)
-        dataSource.apply(snap, animatingDifferences: animated)
+        switch style {
+        case .icon:
+            if !folderItems.isEmpty {
+                snap.appendSections([.folders])
+                snap.appendItems(folderItems.map { $0.key }, toSection: .folders)
+            }
+            if !fileItems.isEmpty {
+                snap.appendSections([.files])
+                snap.appendItems(fileItems.map { $0.key }, toSection: .files)
+            }
+        case .list:
+            snap.appendSections([.main])
+            snap.appendItems(items.map { $0.key }, toSection: .main)
+        }
+
+        dataSource.apply(snap, animatingDifferences: animated) { [weak self] in
+            if headersChanged {
+                self?.collectionView.collectionViewLayout.invalidateLayout()
+            }
+            completion?()
+        }
     }
 
     func appendImportedItems(_ newItems: [RetroRomBaseItem]) {
@@ -320,20 +477,16 @@ private extension RetroRomFolderUnifiedSubview {
         for item in toAppend {
             itemsByKey[item.key] = item
         }
+        sort()
 
-        var snap = dataSource.snapshot()
-        snap.appendItems(toAppend.map { $0.key }, toSection: .main)
-        dataSource.apply(snap, animatingDifferences: true) { [weak self] in
-            self?.scrollToLastItem(animated: true)
+        let scrollKey = toAppend.last?.key
+        applySnapshot(animated: true) { [weak self] in
+            guard let self, let scrollKey,
+                  let indexPath = self.dataSource.indexPath(for: scrollKey) else { return }
+            self.collectionView.scrollToItem(at: indexPath, at: .bottom, animated: true)
         }
 
         delegate?.subviewDidChangeContent(self)
-    }
-
-    func scrollToLastItem(animated: Bool) {
-        guard !items.isEmpty else { return }
-        let indexPath = IndexPath(item: items.count - 1, section: 0)
-        collectionView.scrollToItem(at: indexPath, at: .bottom, animated: animated)
     }
 }
 
@@ -346,17 +499,39 @@ extension RetroRomFolderUnifiedSubview {
     }
 
     func languageChanged() {
+        // The localized names also determine the order of a name-sorted sample folder.
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix), SampleLibrary.shared.sort != .original {
+            sort()
+            applySnapshot(animated: false)
+        }
         for cell in collectionView.visibleCells {
             switch style {
             case .icon:
                 (cell as? RetroRomBaseIconViewCell)?.updateInfoLabel()
+                (cell as? RetroRomLargeCardIconViewCell)?.updateInfoLabel()
             case .list:
                 (cell as? RetroRomBaseListViewCell)?.updateInfoLabel()
+            }
+        }
+        if style == .icon {
+            for indexPath in collectionView.indexPathsForVisibleSupplementaryElements(ofKind: UICollectionView.elementKindSectionHeader) {
+                guard let header = collectionView.supplementaryView(
+                    forElementKind: UICollectionView.elementKindSectionHeader,
+                    at: indexPath
+                ) as? RetroRomUnifiedSectionHeaderView,
+                      let section = dataSource.sectionIdentifier(for: indexPath.section) else {
+                    continue
+                }
+                header.configure(title: section.localizedTitle)
             }
         }
     }
 
     func sort() {
+        if folderKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
+            items = SampleLibrary.shared.children(folderKey)
+            return
+        }
         switch RetroRomFolderPageState.shared.sortType {
         case .fileNameAsc:  items.sortByFileNameAscFolderFirst()
         case .fileNameDesc: items.sortByFileNameDescFolderFirst()
@@ -365,10 +540,23 @@ extension RetroRomFolderUnifiedSubview {
         case .addDateAsc:   items.sortByCreateDateAscFolderFirst()
         case .playTime:     items.sortByPlayTimeFolderFirst()
         }
+        if folderKey == "root", let index = items.firstIndex(where: { $0.isSample }) {
+            let sample = items.remove(at: index)
+            items.insert(sample, at: 0)
+        }
     }
 
     func applyData(animated: Bool) {
         applySnapshot(animated: animated)
+        for cell in collectionView.visibleCells {
+            switch style {
+            case .icon:
+                (cell as? RetroRomBaseIconViewCell)?.updateInfoLabel()
+                (cell as? RetroRomLargeCardIconViewCell)?.updateInfoLabel()
+            case .list:
+                (cell as? RetroRomBaseListViewCell)?.updateInfoLabel()
+            }
+        }
     }
 }
 
@@ -431,8 +619,7 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDelegate {
                         didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
 
-        guard indexPath.item < items.count else { return }
-        let item = items[indexPath.item]
+        guard let item = resolveItem(at: indexPath) else { return }
 
         Vibration.selection.vibrate()
 
@@ -447,39 +634,13 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDelegate {
                         contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
                         point: CGPoint) -> UIContextMenuConfiguration? {
         guard let indexPath = indexPaths.first,
-              indexPath.item < items.count else { return nil }
-        let item = items[indexPath.item]
+              let item = resolveItem(at: indexPath) else { return nil }
 
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
             [weak self] _ in
             guard let self = self else { return nil }
             return self.delegate?.subview(self, contextMenuForItem: item)
         }
-    }
-}
-
-// MARK: - Adaptive flow layout (icon mode)
-
-private extension RetroRomFolderUnifiedSubview {
-
-    func makeFlowLayout(forWidth width: CGFloat) -> UICollectionViewFlowLayout {
-        let itemWidth: CGFloat
-        if width > 500 {
-            itemWidth = 150
-        } else if width > 400 {
-            itemWidth = (min(width, 430) - 30 - 30 * 3 - 30) / 4
-        } else {
-            itemWidth = (width - 30 - 30 * 2 - 30) / 3
-        }
-        let itemHeight = itemWidth / 256 * 240 + RetroRomBaseIconViewCell.titleHeight
-
-        let layout = UICollectionViewFlowLayout()
-        layout.minimumLineSpacing      = 30
-        layout.minimumInteritemSpacing = 30
-        layout.sectionInset            = UIEdgeInsets(top: 10, left: 30, bottom: 10, right: 30)
-        layout.itemSize                = CGSize(width: max(itemWidth, 1), height: max(itemHeight, 1))
-        layout.scrollDirection         = .vertical
-        return layout
     }
 }
 
@@ -500,7 +661,7 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDragDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         itemsForBeginning session: UIDragSession,
                         at indexPath: IndexPath) -> [UIDragItem] {
-        guard let item = resolveItem(at: indexPath) else { return [] }
+        guard let item = resolveItem(at: indexPath), !item.isSample else { return [] }
         draggingIndexPath = indexPath
 
         let provider = NSItemProvider(object: item.key as NSString)
@@ -523,7 +684,8 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDropDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         dropSessionDidUpdate session: UIDropSession,
                         withDestinationIndexPath destinationIndexPath: IndexPath?) -> UICollectionViewDropProposal {
-        guard session.localDragSession != nil,
+        guard destinationIndexPath.flatMap({ resolveItem(at: $0) })?.isSample != true,
+              session.localDragSession != nil,
               session.items.count == 1 else {
             return UICollectionViewDropProposal(operation: .cancel)
         }

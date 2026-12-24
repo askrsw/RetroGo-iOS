@@ -41,10 +41,10 @@ enum MameLaunchCheck {
     private static var checking = false
 
     /// Call on the main thread; `launch` runs on the main thread.
-    static func run(game: RetroRomFileItem, core: EmuCoreInfoItem, launch: @escaping () -> Void) {
+    static func run(game: RetroRomFileItem, core: EmuCoreInfoItem, launch: @escaping (_ missingBIOS: Bool) -> Void) {
         dispatchPrecondition(condition: .onQueue(.main))
         guard core.coreId == MameImportScreener.mameCoreId, game.fileGroupType == .single else {
-            launch()
+            launch(false)
             return
         }
         // A second tap while checking must not start the game twice.
@@ -61,7 +61,7 @@ enum MameLaunchCheck {
                     // Unrecognized archive: MAME runs it under its own file name.
                     let name = (archiveFileName as NSString).deletingPathExtension
                     MameCheatLibrary.shared.prepareLaunch(romKey: romgameKey, setName: name)
-                    launch()
+                    launch(false)
                     return
                 }
                 // Archive paths come from the Library cache, which lives on the main thread.
@@ -73,10 +73,14 @@ enum MameLaunchCheck {
                         prepareSession(audit, sources: sources, extracted: extracted, core: core)
                         MameCheatLibrary.shared.prepareLaunch(romKey: romgameKey, setName: audit.machine.name)
                         guard audit.needsAttention else {
-                            launch()
+                            launch(false)
                             return
                         }
-                        present(audit, gameName: game.itemName, launch: launch) {
+                        let missingBIOS = audit.problems.contains { problem in
+                            if case .bios = problem.source { return true }
+                            return false
+                        }
+                        present(audit, gameName: game.itemName, launch: { launch(missingBIOS) }) {
                             core.pendingMameSessionLinks = nil
                             core.pendingMameSessionGameName = nil
                             MameCheatLibrary.shared.cancelLaunch()

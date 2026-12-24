@@ -40,6 +40,7 @@ final class RetroRomCoreSelectViewController: UIViewController {
 
     let tableView = UITableView(frame: .zero, style: .insetGrouped)
     let action: Action
+    var launchEntry: AnalyticsEvent.Entry = .library
 
     private(set) lazy var dataSource = { [unowned self] in
         let ds = DataSource(tableView: tableView) { [weak self] tableView, indexPath, core in
@@ -184,12 +185,14 @@ extension RetroRomCoreSelectViewController: UITableViewDelegate {
                 checkCellCheckMark = false
             case .runRomWithItem(let item):
                 dismiss(animated: true) {
-                    RetroArchX.playGame(romItem: item, core: core)
+                    RetroArchX.playGame(romItem: item, core: core, entry: self.launchEntry)
                 }
                 checkCellCheckMark = true
             case .assignCoreForFile(let item):
                 dismiss(animated: true) {
+                    let changed = item.preferCore != core.coreId
                     if item.assignCore(core) {
+                        if changed { AnalyticsService.shared.coreChanged(.game, core: core) }
                         let message = Bundle.localizedString(forKey: "homepage_assign_core_success")
                         AppToastManager.shared.toast(message, context: .ui, level: .success)
                     } else {
@@ -200,7 +203,9 @@ extension RetroRomCoreSelectViewController: UITableViewDelegate {
                 checkCellCheckMark = true
             case .assignCoreForFolder(let item):
                 dismiss(animated: true) {
+                    let changed = item.preferCore != core.coreId
                     if item.assignCore(core) {
+                        if changed { AnalyticsService.shared.coreChanged(.folder, core: core) }
                         let message = Bundle.localizedString(forKey: "homepage_assign_core_success")
                         AppToastManager.shared.toast(message, context: .ui, level: .success)
                     } else {

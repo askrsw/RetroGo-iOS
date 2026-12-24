@@ -108,6 +108,10 @@ final class WelcomeOfferFloatingView: UIControl {
         let formatter = Bundle.localizedString(forKey: "iap_welcome_offer_floating_format")
         label.text = String(format: formatter, AppStoreWelcomeOffer.formattedRemaining(remaining))
         isHidden = false
+        if let window = hostWindow, window.isKeyWindow, window.rootViewController?.presentedViewController == nil,
+           UIApplication.shared.applicationState == .active {
+            AnalyticsService.shared.paywall(.bannerShown, origin: .banner, kind: .proLifetimeWelcome)
+        }
         if !isDragging {
             layoutPill()
         }
@@ -163,7 +167,9 @@ final class WelcomeOfferFloatingView: UIControl {
     @objc
     private func tapAction() {
         Vibration.selection.vibrate()
-        AppStoreProFeatureGate.shared.presentPurchasePage()
+        AnalyticsService.shared.paywall(.bannerShown, origin: .banner, kind: .proLifetimeWelcome)
+        AnalyticsService.shared.paywall(.bannerTap, origin: .banner, kind: .proLifetimeWelcome)
+        AppStoreProFeatureGate.shared.presentPurchasePage(origin: .banner)
     }
 
     @objc

@@ -21,6 +21,7 @@ static const char *const retrogo_log_category_names[RETROGO_LOG_CAT_COUNT] = {
    "Netplay",
    "RetroArch",
    "Core",
+   "Analytics",
 };
 
 static os_log_t retrogo_log_handles[RETROGO_LOG_CAT_COUNT];

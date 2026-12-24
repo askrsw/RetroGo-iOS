@@ -60,6 +60,7 @@ import RACoordinator
 /// but noisy `-[UIContextMenuInteraction updateVisibleMenuWithBlock:]
 /// while no context menu is visible` warning every time a host with this
 /// menu attached is laid out. Eager build sidesteps that.
+@MainActor
 enum RetroRomFileBrowserConfigMenu {
 
     /// Build the menu attached to the options bar-button.
@@ -87,6 +88,13 @@ private extension RetroRomFileBrowserConfigMenu {
         }
 
         sections.append(sortSection(state: state))
+        if state.organizeMode != .tree && state.viewLayout == .icon {
+            sections.append(UIAction(title: Bundle.localizedString(forKey: "library_display_options"),
+                                     image: UIImage(systemName: "rectangle.3.group")) { _ in
+                Vibration.selection.vibrate()
+                state.displayOptionsRequested.send()
+            })
+        }
         sections.append(refreshAction())
         return sections
     }
@@ -134,6 +142,16 @@ private extension RetroRomFileBrowserConfigMenu {
             Vibration.selection.vibrate()
             guard current != mode else { return }
             RetroRomFolderPageState.shared.organizeMode = mode
+            let service = AnalyticsService.shared
+            if current == .tree {
+                service.appearance(.global, .displayMode, RetroRomFolderPageState.shared.viewLayout == .icon ? .icon : .list)
+            }
+            switch mode {
+            case .tree: service.appearance(.global, .displayMode, .tree)
+            case .byCore: service.appearance(.global, .groupMode, .core)
+            case .byFolder: service.appearance(.global, .groupMode, .folder)
+            case .byTag: service.appearance(.global, .groupMode, .tag)
+            }
         }
     }
 }
@@ -168,6 +186,7 @@ private extension RetroRomFileBrowserConfigMenu {
             Vibration.selection.vibrate()
             guard current != layout else { return }
             RetroRomFolderPageState.shared.viewLayout = layout
+            AnalyticsService.shared.appearance(.global, .displayMode, layout == .icon ? .icon : .list)
         }
     }
 }

@@ -166,6 +166,8 @@ final class RetroRomFolderPageState: ObservableObject {
     /// shouldn't auto-refresh.
     let refreshRequested = PassthroughSubject<Void, Never>()
 
+    let displayOptionsRequested = PassthroughSubject<Void, Never>()
+
     /// Fires after a `RetroRomFileManager.moveItem` completes
     /// successfully. The **source** host updates its own UI directly
     /// through `moveItem`'s `onSuccess` callback (cell animates out);

@@ -260,6 +260,7 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.controllerMapping)
         if didRestoreOnExit { showSelectedLayout() }
         didRestoreOnExit = false
         overlayView?.resumeBindingCapture()
@@ -298,7 +299,7 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
         let data = selectedLayout?.data
         if selectedLayoutId != nil && data == nil { selectedLayoutId = nil }
         manager.physicalSourcePressHandler = nil
-        overlayView?.onDirtyChanged = nil
+        overlayView?.onBindingEdited = nil
         skView.presentScene(nil)
         overlayView = nil
         resetBarButton?.isEnabled = false
@@ -324,8 +325,8 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
                   self.navigationController?.visibleViewController === self else { return false }
             return AppStoreProFeatureGate.shared.requirePro(feature: .controllerMapping, presentation: .alert, from: self)
         }
-        scene.onDirtyChanged = { [weak self] dirty in
-            if dirty { self?.persistChanges() }
+        scene.onBindingEdited = { [weak self] change in
+            self?.persistChanges(change)
         }
         skView.presentScene(scene)
         view.setNeedsLayout()
@@ -334,10 +335,37 @@ final class GameControllerInputBindingConfigurator: UITableViewController {
         updateFastForwardMode()
     }
 
-    private func persistChanges() {
+    // Compare the edited port only. Archive bytes and entry order can change
+    // without a remap. User actions are stored by local identifier.
+    private struct Mapping: Hashable {
+        let sourceKind: Int
+        let sourceCode: Int
+        let action: String
+        let kind: Int
+        let codes: [Int]
+        let turbo: Bool
+        let systemAction: Int
+    }
+
+    private static func mappings(_ profile: RAInputBindingProfile?, port: Int) -> Set<Mapping> {
+        let entries = profile?.players.first { $0.port == port }?.entries ?? []
+        return Set(entries.map { entry in
+            let target = entry.target
+            return Mapping(sourceKind: entry.source.sourceKind.rawValue, sourceCode: entry.source.sourceCode,
+                           action: entry.actionId, kind: target.targetKind.rawValue,
+                           codes: target.joypadCodes.map(\.intValue), turbo: target.turboEnabled,
+                           systemAction: target.systemActionCode.rawValue)
+        })
+    }
+
+    private func persistChanges(_ change: AnalyticsEvent.MappingChange?) {
         do {
-            try bindings.savePlayer(manager.exportInputBindingProfileUseLock(true), port: playerIndex, data: selectedLayout?.data)
+            let saved = try bindings.savePlayer(manager.exportInputBindingProfileUseLock(true),
+                                                  port: playerIndex, data: selectedLayout?.data)
             manager.acceptCurrentBindingsUseLock(true)
+            if let change, Self.mappings(saved.previous, port: playerIndex) != Self.mappings(saved.selected, port: playerIndex) {
+                AnalyticsService.shared.use(.controllerMapping, detail: .mapping(change), result: .completed)
+            }
             updateResetButton()
             updateFastForwardMode()
         } catch {

@@ -129,6 +129,8 @@ final class GameConfigViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.gameConfigEdit, detail: .config(session.scope))
+        if session.scope == .global { AnalyticsService.shared.use(.globalGameSettings) }
         attachGamePauseLeaseToPresentation(gamePauseLease)
     }
 

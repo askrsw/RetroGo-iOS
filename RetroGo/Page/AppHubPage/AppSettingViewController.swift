@@ -87,6 +87,8 @@ extension AppSettingViewController {
 
         // game section
         case globalGameSettings
+        case defaultCores
+        case libraryAppearance
         case odrResources
 
         // about
@@ -111,7 +113,50 @@ extension AppSettingViewController {
         tableView.snp.makeConstraints { make in
             make.edges.equalToSuperview()
         }
+        tableView.tableFooterView = makeVersionFooterView()
         return tableView
+    }
+
+    private func makeVersionFooterView() -> UIView {
+        let info = Bundle.main.infoDictionary
+        let version = (info?["CFBundleShortVersionString"] as? String) ?? ""
+        let build = (info?["CFBundleVersion"] as? String) ?? ""
+        let text: String
+        if !version.isEmpty && !build.isEmpty {
+            text = "RetroGo \(version) (\(build))"
+        } else if !version.isEmpty {
+            text = "RetroGo \(version)"
+        } else {
+            text = "RetroGo"
+        }
+
+        let footer = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 48))
+        let label = UILabel()
+        label.text = text
+        label.font = .preferredFont(forTextStyle: .caption1)
+        label.adjustsFontForContentSizeCategory = true
+        label.textColor = .tertiaryLabel
+        label.textAlignment = .center
+        label.isUserInteractionEnabled = true
+        label.addGestureRecognizer(UILongPressGestureRecognizer(target: self, action: #selector(handleVersionLongPress(_:))))
+        footer.addSubview(label)
+        label.snp.makeConstraints { make in
+            make.center.equalToSuperview()
+            make.leading.greaterThanOrEqualToSuperview().offset(16).priority(.high)
+            make.trailing.lessThanOrEqualToSuperview().offset(-16).priority(.high)
+        }
+        return footer
+    }
+
+    @objc private func handleVersionLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        Vibration.selection.vibrate()
+        UIPasteboard.general.string = AnalyticsKeychain.installID.uuidString
+        AppToastManager.shared.toast(
+            Bundle.localizedString(forKey: "appsetting_install_id_copied"),
+            context: .ui,
+            level: .info
+        )
     }
 
     private func configDS() -> DataSource {
@@ -197,6 +242,25 @@ extension AppSettingViewController {
                 cell.textLabel?.text = Bundle.localizedString(forKey: "configpage_global_setting")
                 cell.accessoryType = .disclosureIndicator
                 return cell
+            case .defaultCores:
+                let cell = cellBuilder()
+                cell.accessoryView = nil
+                cell.imageView?.image = IconRender.shared.settingsIcon(
+                    symbol: "cpu.fill",
+                    background: .systemOrange,
+                    size: iconSize
+                )
+                cell.textLabel?.text = Bundle.localizedString(forKey: "appsetting_default_cores")
+                cell.accessoryType = .disclosureIndicator
+                return cell
+            case .libraryAppearance:
+                let cell = cellBuilder()
+                cell.accessoryView = nil
+                cell.imageView?.image = IconRender.shared.settingsIcon(
+                    symbol: "rectangle.3.group.fill", background: .systemIndigo, size: iconSize)
+                cell.textLabel?.text = Bundle.localizedString(forKey: "library_appearance")
+                cell.accessoryType = .disclosureIndicator
+                return cell
             case .odrResources:
                 let cell = cellBuilder()
                 cell.accessoryView = nil
@@ -268,7 +332,7 @@ extension AppSettingViewController {
         }
         snapshot.appendItems(mainItems, toSection: .main)
 
-        let gameItems: [Item] = [.globalGameSettings, .odrResources]
+        let gameItems: [Item] = [.globalGameSettings, .defaultCores, .libraryAppearance, .odrResources]
         snapshot.appendItems(gameItems, toSection: .game)
 
         let aboutItems: [Item] = [.about, .versionHistory, .contactUs, .rattingApp]
@@ -287,7 +351,7 @@ extension AppSettingViewController: UITableViewDelegate {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
         switch item {
         case .language: return true
-        case .globalGameSettings, .odrResources: return true
+        case .globalGameSettings, .defaultCores, .libraryAppearance, .odrResources: return true
         case .about, .versionHistory, .contactUs, .rattingApp: return true
         default: return false
         }
@@ -300,6 +364,11 @@ extension AppSettingViewController: UITableViewDelegate {
         switch item {
         case .language(let key, _): changeLanguage(key: key)
         case .globalGameSettings: showGlobalGameSettings()
+        case .defaultCores: showDefaultCores()
+        case .libraryAppearance:
+            Vibration.selection.vibrate()
+            let controller = RetroRomLibraryAppearanceViewController(scope: .global, showCacheManagement: true)
+            navigationController?.pushViewController(controller, animated: true)
         case .odrResources: showODRResources()
         case .about: showAbout()
         case .versionHistory: showVersionHistory()
@@ -312,6 +381,7 @@ extension AppSettingViewController: UITableViewDelegate {
 
 extension AppSettingViewController {
     private func openAppStoreReview() {
+        AnalyticsService.shared.use(.rateApp)
         let urlString = "itms-apps://itunes.apple.com/app/id\(6758611562)?action=write-review"
         if let url = URL(string: urlString), UIApplication.shared.canOpenURL(url) {
             UIApplication.shared.open(url, options: [:], completionHandler: nil)
@@ -323,6 +393,7 @@ extension AppSettingViewController {
 
         let languageKey = Bundle.currentSimpleLanguageKey()
         if let url = Bundle.main.url(forResource: "version", withExtension: "xml", subdirectory: "Data/xmls/\(languageKey)") {
+            AnalyticsService.shared.use(.versionHistory)
             let title = Bundle.localizedString(forKey: "appsetting_version_history")
             let config = XMLRenderConfig()
             config.mainColor = .mainColor
@@ -339,6 +410,12 @@ extension AppSettingViewController {
         navigationController?.pushViewController(controller, animated: true)
     }
 
+    private func showDefaultCores() {
+        Vibration.selection.vibrate()
+        let controller = PlatformDefaultCoreViewController()
+        navigationController?.pushViewController(controller, animated: true)
+    }
+
     private func showODRResources() {
         Vibration.selection.vibrate()
         let controller = ODRResourceViewController()
@@ -350,6 +427,7 @@ extension AppSettingViewController {
 
         let languageKey = Bundle.currentSimpleLanguageKey()
         if let url = Bundle.main.url(forResource: "about", withExtension: "xml", subdirectory: "Data/xmls/\(languageKey)") {
+            AnalyticsService.shared.use(.about)
             let title = Bundle.localizedString(forKey: "appsetting_about")
             let config = XMLRenderConfig()
             config.mainColor = .mainColor
@@ -574,7 +652,7 @@ extension AppSettingViewController {
     @objc
     private func purchaseAction(_ sender: Any) {
         Vibration.selection.vibrate()
-        let controller = AppStorePurchaseViewController()
+        let controller = AppStorePurchaseViewController(origin: .settings)
         let naviController = UINavigationController(rootViewController: controller)
         present(naviController, animated: true)
     }

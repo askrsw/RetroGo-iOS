@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A2190C0DE202612130000001 /* AnalyticsKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2190C0DE202612130000002 /* AnalyticsKeychain.swift */; };
+		A2190C0DE202612130000011 /* AnalyticsEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2190C0DE202612130000012 /* AnalyticsEvent.swift */; };
+		A2190C0DE202612130000021 /* AppPrivacyConsent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2190C0DE202612130000022 /* AppPrivacyConsent.swift */; };
+		A2190C0DE202612130000031 /* AnalyticsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2190C0DE202612130000032 /* AnalyticsService.swift */; };
+		A2190C0DE202612130000041 /* PrivacyConsentViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2190C0DE202612130000042 /* PrivacyConsentViewController.swift */; };
 		A51620261122000000000001 /* emu.mednafen-pce.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = A51620261122000000000002 /* emu.mednafen-pce.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A51620261122000000000003 /* emu.mednafen-pce-fast.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = A51620261122000000000004 /* emu.mednafen-pce-fast.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A51620261122000000000005 /* emu.mednafen-supergrafx.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = A51620261122000000000006 /* emu.mednafen-supergrafx.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -23,8 +28,20 @@
 		A52320261023000000000002 /* RetroRomPersistence+v11.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261023000000000001 /* RetroRomPersistence+v11.swift */; };
 		A52320261023000000000012 /* GameShaderCompiler.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261023000000000011 /* GameShaderCompiler.swift */; };
 		A52320261121000000000002 /* GameConfigPercentageSliderCell.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261121000000000001 /* GameConfigPercentageSliderCell.swift */; };
+		A52320261212000000000002 /* RetroRomPersistence+v13.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000001 /* RetroRomPersistence+v13.swift */; };
+		A52320261212000000000012 /* RetroRomCoverResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000011 /* RetroRomCoverResolver.swift */; };
+		A52320261212000000000022 /* RetroRomLibraryDisplayPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000021 /* RetroRomLibraryDisplayPreferences.swift */; };
+		A52320261212000000000102 /* RetroRomFolderIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000101 /* RetroRomFolderIconRenderer.swift */; };
+		A52320261212000000000112 /* RetroRomGridLayoutCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000111 /* RetroRomGridLayoutCalculator.swift */; };
+		A52320261212000000000122 /* RetroRomThumbnailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000121 /* RetroRomThumbnailView.swift */; };
+		A52320261212000000000202 /* RetroRomLibraryAppearanceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000201 /* RetroRomLibraryAppearanceViewController.swift */; };
+		A52320261212000000000302 /* RetroRomFolderIconPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000301 /* RetroRomFolderIconPickerViewController.swift */; };
+		A52320261212000000000402 /* RetroRomCoverEditViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000401 /* RetroRomCoverEditViewController.swift */; };
+		A52320261212000000000404 /* RetroRomCoverOnlineSearchViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52320261212000000000403 /* RetroRomCoverOnlineSearchViewController.swift */; };
 		A52420261024000000000002 /* GameShaderFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52420261024000000000001 /* GameShaderFolder.swift */; };
 		A52420261024000000000032 /* GameShaderNoticesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A52420261024000000000031 /* GameShaderNoticesViewController.swift */; };
+		AA09AF022FC31D9A008607E0 /* SampleLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA09AF012FC31D9A008607E0 /* SampleLibrary.swift */; };
+		AA09AF022FC31D9A008607E1 /* FeaturedCoverPickerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA09AF012FC31D9A008607E1 /* FeaturedCoverPickerViewController.swift */; };
 		AB0106A12F8B000000C0FFEE /* RetroGoLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0106A22F8B000000C0FFEE /* RetroGoLogger.swift */; };
 		AB0A1DD52FB71C7800503077 /* GamePauseCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0A1DD42FB71C7800503077 /* GamePauseCoordinator.swift */; };
 		AB0AF4BD2FD9B74400257A18 /* ODRResourceViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0AF4BC2FD9B74400257A18 /* ODRResourceViewController.swift */; };
@@ -62,6 +79,7 @@
 		AB19A02C2FE9000000A1B2C3 /* MameHealthReportViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB19A02D2FE9000000A1B2C3 /* MameHealthReportViewController.swift */; };
 		AB19A0302FE9000000A1B2C3 /* MameSetRepairer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB19A0312FE9000000A1B2C3 /* MameSetRepairer.swift */; };
 		AB1D2A6630C772B3001FCD3A /* emu.fceumm.framework in CopyFiles */ = {isa = PBXBuildFile; fileRef = ABBC8AC22F5E5504007E1669 /* emu.fceumm.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		AB20261213000001004100A9 /* RetroRomAutoCoreDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB20261213000002004100A9 /* RetroRomAutoCoreDetector.swift */; };
 		AB2C32206C7713DE2C6E2066 /* RetroRomPersistence+v8.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2C0243D36005BAD467BBC7 /* RetroRomPersistence+v8.swift */; };
 		AB2C53F9515CDB26AF9105F6 /* MameCheatSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2C60DE96C515967468427C /* MameCheatSession.swift */; };
 		AB2C72D76691A7C247FFA5B9 /* MameCheatLibraryViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB2CCAC3FEC52086E7E512E5 /* MameCheatLibraryViewController.swift */; };
@@ -166,6 +184,8 @@
 		AB9CDD732F70422B002E6A55 /* GamePageOverlayConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9CDD6C2F70422B002E6A55 /* GamePageOverlayConfig.swift */; };
 		AB9E78892FC4BD9A00266281 /* RetroRomFolderTitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9E78882FC4BD9A00266281 /* RetroRomFolderTitleView.swift */; };
 		AB9E788D2FC4E71A00266281 /* RetroRomFolderTreeSubview.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9E788C2FC4E71A00266281 /* RetroRomFolderTreeSubview.swift */; };
+		AB9F10A22F901001004100A9 /* PlatformDefaultCorePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9F10A12F901001004100A9 /* PlatformDefaultCorePreferences.swift */; };
+		AB9F10A42F901001004100A9 /* PlatformDefaultCoreViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9F10A32F901001004100A9 /* PlatformDefaultCoreViewController.swift */; };
 		ABA1E5E72FA4557E00A0F5E1 /* GameConfigControllerSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABA1E5E62FA4557E00A0F5E1 /* GameConfigControllerSelector.swift */; };
 		ABA8F9682FBDB3CF0002B89D /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = ABA8F9672FBDB3CF0002B89D /* Kingfisher */; };
 		ABAF58792FDB127400E8E870 /* GameCheatCatalogBrowserViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABAF58782FDB127400E8E870 /* GameCheatCatalogBrowserViewController.swift */; };
@@ -275,6 +295,8 @@
 		F11700000000000000000212 /* CoreOptionsVisualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11700000000000000000112 /* CoreOptionsVisualView.swift */; };
 		F11700000000000000000213 /* CascadingConfigVisualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11700000000000000000113 /* CascadingConfigVisualView.swift */; };
 		F11800000000000000000201 /* FeatureScreenshotCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11800000000000000000101 /* FeatureScreenshotCapture.swift */; };
+		F11900000000000000000204 /* LibraryStyleGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11900000000000000000104 /* LibraryStyleGuideView.swift */; };
+		F11900000000000000000205 /* LibraryStyleVisualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11900000000000000000105 /* LibraryStyleVisualView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -326,6 +348,11 @@
 
 /* Begin PBXFileReference section */
 		9A25882CA4B54EA9BD32D2B3 /* RetroRomPersistence+v10.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RetroRomPersistence+v10.swift"; sourceTree = "<group>"; };
+		A2190C0DE202612130000002 /* AnalyticsKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsKeychain.swift; sourceTree = "<group>"; };
+		A2190C0DE202612130000012 /* AnalyticsEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsEvent.swift; sourceTree = "<group>"; };
+		A2190C0DE202612130000022 /* AppPrivacyConsent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPrivacyConsent.swift; sourceTree = "<group>"; };
+		A2190C0DE202612130000032 /* AnalyticsService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsService.swift; sourceTree = "<group>"; };
+		A2190C0DE202612130000042 /* PrivacyConsentViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyConsentViewController.swift; sourceTree = "<group>"; };
 		A51620261122000000000002 /* emu.mednafen-pce.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = "emu.mednafen-pce.framework"; sourceTree = "<group>"; };
 		A51620261122000000000004 /* emu.mednafen-pce-fast.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = "emu.mednafen-pce-fast.framework"; sourceTree = "<group>"; };
 		A51620261122000000000006 /* emu.mednafen-supergrafx.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = "emu.mednafen-supergrafx.framework"; sourceTree = "<group>"; };
@@ -342,8 +369,20 @@
 		A52320261023000000000001 /* RetroRomPersistence+v11.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RetroRomPersistence+v11.swift"; sourceTree = "<group>"; };
 		A52320261023000000000011 /* GameShaderCompiler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameShaderCompiler.swift; sourceTree = "<group>"; };
 		A52320261121000000000001 /* GameConfigPercentageSliderCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameConfigPercentageSliderCell.swift; sourceTree = "<group>"; };
+		A52320261212000000000001 /* RetroRomPersistence+v13.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RetroRomPersistence+v13.swift"; sourceTree = "<group>"; };
+		A52320261212000000000011 /* RetroRomCoverResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomCoverResolver.swift; sourceTree = "<group>"; };
+		A52320261212000000000021 /* RetroRomLibraryDisplayPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomLibraryDisplayPreferences.swift; sourceTree = "<group>"; };
+		A52320261212000000000101 /* RetroRomFolderIconRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomFolderIconRenderer.swift; sourceTree = "<group>"; };
+		A52320261212000000000111 /* RetroRomGridLayoutCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomGridLayoutCalculator.swift; sourceTree = "<group>"; };
+		A52320261212000000000121 /* RetroRomThumbnailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomThumbnailView.swift; sourceTree = "<group>"; };
+		A52320261212000000000201 /* RetroRomLibraryAppearanceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomLibraryAppearanceViewController.swift; sourceTree = "<group>"; };
+		A52320261212000000000301 /* RetroRomFolderIconPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomFolderIconPickerViewController.swift; sourceTree = "<group>"; };
+		A52320261212000000000401 /* RetroRomCoverEditViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomCoverEditViewController.swift; sourceTree = "<group>"; };
+		A52320261212000000000403 /* RetroRomCoverOnlineSearchViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomCoverOnlineSearchViewController.swift; sourceTree = "<group>"; };
 		A52420261024000000000001 /* GameShaderFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameShaderFolder.swift; sourceTree = "<group>"; };
 		A52420261024000000000031 /* GameShaderNoticesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameShaderNoticesViewController.swift; sourceTree = "<group>"; };
+		AA09AF012FC31D9A008607E0 /* SampleLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleLibrary.swift; sourceTree = "<group>"; };
+		AA09AF012FC31D9A008607E1 /* FeaturedCoverPickerViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeaturedCoverPickerViewController.swift; sourceTree = "<group>"; };
 		AB0106A22F8B000000C0FFEE /* RetroGoLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroGoLogger.swift; sourceTree = "<group>"; };
 		AB0A1DD42FB71C7800503077 /* GamePauseCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePauseCoordinator.swift; sourceTree = "<group>"; };
 		AB0AF4BC2FD9B74400257A18 /* ODRResourceViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ODRResourceViewController.swift; sourceTree = "<group>"; };
@@ -367,6 +406,7 @@
 		AB19A02B2FE9000000A1B2C3 /* MameHealthReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MameHealthReport.swift; sourceTree = "<group>"; };
 		AB19A02D2FE9000000A1B2C3 /* MameHealthReportViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MameHealthReportViewController.swift; sourceTree = "<group>"; };
 		AB19A0312FE9000000A1B2C3 /* MameSetRepairer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MameSetRepairer.swift; sourceTree = "<group>"; };
+		AB20261213000002004100A9 /* RetroRomAutoCoreDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomAutoCoreDetector.swift; sourceTree = "<group>"; };
 		AB2C0243D36005BAD467BBC7 /* RetroRomPersistence+v8.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RetroRomPersistence+v8.swift"; sourceTree = "<group>"; };
 		AB2C055A34283EA05508F3CD /* MameCheatListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MameCheatListViewController.swift; sourceTree = "<group>"; };
 		AB2C0E34EF14E8654F612713 /* MameCheatLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MameCheatLibrary.swift; sourceTree = "<group>"; };
@@ -470,6 +510,8 @@
 		AB9CDD6C2F70422B002E6A55 /* GamePageOverlayConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamePageOverlayConfig.swift; sourceTree = "<group>"; };
 		AB9E78882FC4BD9A00266281 /* RetroRomFolderTitleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomFolderTitleView.swift; sourceTree = "<group>"; };
 		AB9E788C2FC4E71A00266281 /* RetroRomFolderTreeSubview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RetroRomFolderTreeSubview.swift; sourceTree = "<group>"; };
+		AB9F10A12F901001004100A9 /* PlatformDefaultCorePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformDefaultCorePreferences.swift; sourceTree = "<group>"; };
+		AB9F10A32F901001004100A9 /* PlatformDefaultCoreViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlatformDefaultCoreViewController.swift; sourceTree = "<group>"; };
 		ABA1E5E62FA4557E00A0F5E1 /* GameConfigControllerSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameConfigControllerSelector.swift; sourceTree = "<group>"; };
 		ABAF58782FDB127400E8E870 /* GameCheatCatalogBrowserViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCheatCatalogBrowserViewController.swift; sourceTree = "<group>"; };
 		ABAF587A2FDB128500E8E870 /* GameCheatCatalogGameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCheatCatalogGameViewController.swift; sourceTree = "<group>"; };
@@ -591,6 +633,8 @@
 		F11700000000000000000112 /* CoreOptionsVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreOptionsVisualView.swift; sourceTree = "<group>"; };
 		F11700000000000000000113 /* CascadingConfigVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CascadingConfigVisualView.swift; sourceTree = "<group>"; };
 		F11800000000000000000101 /* FeatureScreenshotCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeatureScreenshotCapture.swift; sourceTree = "<group>"; };
+		F11900000000000000000104 /* LibraryStyleGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStyleGuideView.swift; sourceTree = "<group>"; };
+		F11900000000000000000105 /* LibraryStyleVisualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryStyleVisualView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -742,6 +786,8 @@
 				AB55BC732F3B8A9800569A84 /* AppToastManager.swift */,
 				AB55BC752F3B8AEB00569A84 /* AppConfig.swift */,
 				AB55BC772F3B8B4200569A84 /* AppSettings.swift */,
+				A2190C0DE202612130000022 /* AppPrivacyConsent.swift */,
+				A2190C0DE202612130000032 /* AnalyticsService.swift */,
 				ABC0BDCD2FAF831A004A6A40 /* AppStorePurchaseManager.swift */,
 				AB38A12D2FB519D4009E3915 /* AppStoreProFeatureGate.swift */,
 				AB38A1F12FC0000000000002 /* AppStoreWelcomeOffer.swift */,
@@ -794,6 +840,8 @@
 				AB7C3A712F8042A6004C872A /* Store */,
 				ABDAD2A42F3BBAE6004100A9 /* SystemDocumentBrowser.swift */,
 				AB8FDDD62FC31D9A008607E0 /* RetroRomFolderHostViewController.swift */,
+				AA09AF012FC31D9A008607E0 /* SampleLibrary.swift */,
+				AA09AF012FC31D9A008607E1 /* FeaturedCoverPickerViewController.swift */,
 				AB8FDE012FC31D9A008607E0 /* RetroRomRecentsViewController.swift */,
 			);
 			path = HomePage;
@@ -878,6 +926,7 @@
 				AC0F1A012FF9000000F1A001 /* RetroRomPersistence+v9.swift */,
 				9A25882CA4B54EA9BD32D2B3 /* RetroRomPersistence+v10.swift */,
 				A52320261023000000000001 /* RetroRomPersistence+v11.swift */,
+				A52320261212000000000001 /* RetroRomPersistence+v13.swift */,
 			);
 			path = Store;
 			sourceTree = "<group>";
@@ -933,6 +982,8 @@
 				AB55BC632F3B803F00569A84 /* DefaultKeys.swift */,
 				AB55BC652F3B806600569A84 /* DeviceConfig.swift */,
 				AB0106A22F8B000000C0FFEE /* RetroGoLogger.swift */,
+				A2190C0DE202612130000002 /* AnalyticsKeychain.swift */,
+				A2190C0DE202612130000012 /* AnalyticsEvent.swift */,
 				AB55BC672F3B80C300569A84 /* NotificationNames.swift */,
 				AB55BC692F3B80D700569A84 /* Vibration.swift */,
 				AB55BC6B2F3B84D500569A84 /* IconRender.swift */,
@@ -1141,7 +1192,10 @@
 				ABDAD25B2F3BAA99004100A9 /* RetroRomFileManager.swift */,
 				ABDAD2542F3BAA1E004100A9 /* RetroRomFolderImportor.swift */,
 				ABDAD2562F3BAA39004100A9 /* RetroRomFileImportor.swift */,
+				AB20261213000002004100A9 /* RetroRomAutoCoreDetector.swift */,
 				ABDAD25D2F3BAB65004100A9 /* RetroRomCoreManager.swift */,
+				A52320261212000000000011 /* RetroRomCoverResolver.swift */,
+				A52320261212000000000021 /* RetroRomLibraryDisplayPreferences.swift */,
 				AB8FDDDF2FC38C9E008607E0 /* RetroRomFolderPageState.swift */,
 				AB5D01812F813F8000C7081D /* RetroRomImportGroupBuilder.swift */,
 				AB5A7B042FA1C00000E5A7B0 /* RetroRomMdsCueSheet.swift */,
@@ -1156,6 +1210,13 @@
 				ABB6F6E92FC0D73600A13412 /* RetroRomFileBrowserConfigMenu.swift */,
 				AB7A8B032FC15D1200000A68 /* RetroRomImportSheetViewController.swift */,
 				ABDAD2622F3BABB1004100A9 /* RetroRomActivityView.swift */,
+				A52320261212000000000101 /* RetroRomFolderIconRenderer.swift */,
+				A52320261212000000000111 /* RetroRomGridLayoutCalculator.swift */,
+				A52320261212000000000121 /* RetroRomThumbnailView.swift */,
+				A52320261212000000000201 /* RetroRomLibraryAppearanceViewController.swift */,
+				A52320261212000000000301 /* RetroRomFolderIconPickerViewController.swift */,
+				A52320261212000000000401 /* RetroRomCoverEditViewController.swift */,
+				A52320261212000000000403 /* RetroRomCoverOnlineSearchViewController.swift */,
 				AB8B7EBF2F4D4A7F00A56A64 /* RetroRomLocationSelector.swift */,
 				AB69E2FD2F4EB4D800C532EE /* RetroRomEmptyTipView.swift */,
 				AB7A8B112FC2314900000A68 /* RetroRomItemTraversal.swift */,
@@ -1193,10 +1254,13 @@
 			isa = PBXGroup;
 			children = (
 				ABDAD2A22F3BBABA004100A9 /* AppSettingViewController.swift */,
+				AB9F10A12F901001004100A9 /* PlatformDefaultCorePreferences.swift */,
+				AB9F10A32F901001004100A9 /* PlatformDefaultCoreViewController.swift */,
 				ABBDE0202F860005004A6469 /* WhatsNewViewController.swift */,
 				ABB2F0762FB09F95006A40C0 /* AppStorePurchaseViewController.swift */,
 				AB38A1F12FC0000000000003 /* WelcomeOfferFloatingView.swift */,
 				ABB6F6E72FC0C58D00A13412 /* AppWelcomeViewController.swift */,
+				A2190C0DE202612130000042 /* PrivacyConsentViewController.swift */,
 				AB0AF4BC2FD9B74400257A18 /* ODRResourceViewController.swift */,
 			);
 			path = AppHubPage;
@@ -1343,6 +1407,7 @@
 				F11700000000000000000302 /* Visuals */,
 				F11700000000000000000003 /* RetroGoFeatureCoreGridCell.swift */,
 				F11700000000000000000104 /* RetroGoFeatureCardView.swift */,
+				F11900000000000000000104 /* LibraryStyleGuideView.swift */,
 			);
 			path = View;
 			sourceTree = "<group>";
@@ -1359,6 +1424,7 @@
 			isa = PBXGroup;
 			children = (
 				F11700000000000000000105 /* RetroGoFeatureVisualRegistry.swift */,
+				F11900000000000000000105 /* LibraryStyleVisualView.swift */,
 				F11700000000000000000106 /* GamepadRemappingVisualView.swift */,
 				F11700000000000000000107 /* CustomOverlayLayoutVisualView.swift */,
 				F11700000000000000000108 /* ArcadeMahjongVisualView.swift */,
@@ -1521,6 +1587,8 @@
 				AB7720692F3B2EB3004F5B75 /* MyApplication.swift in Sources */,
 				ABF60F852FC5F911006C5B5A /* RetroRomFolderSectionedDataSource.swift in Sources */,
 				AB55BC782F3B8B4300569A84 /* AppSettings.swift in Sources */,
+				A2190C0DE202612130000021 /* AppPrivacyConsent.swift in Sources */,
+				A2190C0DE202612130000031 /* AnalyticsService.swift in Sources */,
 				AB70DD922FBCF69200277B74 /* DiscoverPlatformViewController.swift in Sources */,
 				F1170000000000000000000A /* RetroGoFeaturesViewController.swift in Sources */,
 				F1170000000000000000000D /* RetroGoFeatureCoreGridCell.swift in Sources */,
@@ -1528,7 +1596,9 @@
 				F11700000000000000000202 /* RetroGoFeatureListViewController.swift in Sources */,
 				F11700000000000000000203 /* RetroGoFeatureDetailViewController.swift in Sources */,
 				F11700000000000000000204 /* RetroGoFeatureCardView.swift in Sources */,
+				F11900000000000000000204 /* LibraryStyleGuideView.swift in Sources */,
 				F11700000000000000000205 /* RetroGoFeatureVisualRegistry.swift in Sources */,
+				F11900000000000000000205 /* LibraryStyleVisualView.swift in Sources */,
 				F11700000000000000000206 /* GamepadRemappingVisualView.swift in Sources */,
 				F11700000000000000000207 /* CustomOverlayLayoutVisualView.swift in Sources */,
 				F11700000000000000000208 /* ArcadeMahjongVisualView.swift in Sources */,
@@ -1560,6 +1630,8 @@
 				AB55BC712F3B8A6900569A84 /* UIColor+Extension.swift in Sources */,
 				ABCDEF022FD9000000000001 /* RAGameEntry+DisplayName.swift in Sources */,
 				ABDAD2A32F3BBABC004100A9 /* AppSettingViewController.swift in Sources */,
+				AB9F10A22F901001004100A9 /* PlatformDefaultCorePreferences.swift in Sources */,
+				AB9F10A42F901001004100A9 /* PlatformDefaultCoreViewController.swift in Sources */,
 				ABDAD27A2F3BB45E004100A9 /* RetroRomListViewCell.swift in Sources */,
 				AB38A12E2FB519D4009E3915 /* AppStoreProFeatureGate.swift in Sources */,
 				AB38A1F02FC0000000000002 /* AppStoreWelcomeOffer.swift in Sources */,
@@ -1585,12 +1657,22 @@
 				ABAF58792FDB127400E8E870 /* GameCheatCatalogBrowserViewController.swift in Sources */,
 				ABD88AB32F94A27C00C37012 /* GameConfigDescView.swift in Sources */,
 				ABDAD2712F3BB11C004100A9 /* RetroRomFileTagSelector.swift in Sources */,
+				AB20261213000001004100A9 /* RetroRomAutoCoreDetector.swift in Sources */,
 				ABDAD25E2F3BAB67004100A9 /* RetroRomCoreManager.swift in Sources */,
+				A52320261212000000000012 /* RetroRomCoverResolver.swift in Sources */,
+				A52320261212000000000022 /* RetroRomLibraryDisplayPreferences.swift in Sources */,
 				ABDAD2752F3BB163004100A9 /* RetroRomIconViewCell.swift in Sources */,
 				ABD88AB52F94A40E00C37012 /* CGPath+Extension.swift in Sources */,
 				AB4DCCD82FA2547E004691BD /* GameControllerInputBindingConfigurator.swift in Sources */,
 				AC1411000000000000000001 /* GameLayoutInputBindingStore.swift in Sources */,
 				ABDAD2632F3BABB2004100A9 /* RetroRomActivityView.swift in Sources */,
+				A52320261212000000000102 /* RetroRomFolderIconRenderer.swift in Sources */,
+				A52320261212000000000112 /* RetroRomGridLayoutCalculator.swift in Sources */,
+				A52320261212000000000122 /* RetroRomThumbnailView.swift in Sources */,
+				A52320261212000000000202 /* RetroRomLibraryAppearanceViewController.swift in Sources */,
+				A52320261212000000000302 /* RetroRomFolderIconPickerViewController.swift in Sources */,
+				A52320261212000000000402 /* RetroRomCoverEditViewController.swift in Sources */,
+				A52320261212000000000404 /* RetroRomCoverOnlineSearchViewController.swift in Sources */,
 				AB462F122F9286A7006ABEDD /* RetroRomPersistence+v3.swift in Sources */,
 				ABDAD2522F3BA9D7004100A9 /* RetroRomGameStateItem.swift in Sources */,
 				AB7C3A702F80049C004C872A /* RetroRomPersistence.swift in Sources */,
@@ -1633,6 +1715,7 @@
 				AC0F1A022FF9000000F1A001 /* RetroRomPersistence+v9.swift in Sources */,
 				C8864B4831E948E3AC1D7943 /* RetroRomPersistence+v10.swift in Sources */,
 				A52320261023000000000002 /* RetroRomPersistence+v11.swift in Sources */,
+				A52320261212000000000002 /* RetroRomPersistence+v13.swift in Sources */,
 				AB2CC16E6B788A3F13425E40 /* MameCheatDefinition.swift in Sources */,
 				AB2CEB5B5E02F2A4E604B28B /* MameCheatLibrary.swift in Sources */,
 				AB2C72D76691A7C247FFA5B9 /* MameCheatLibraryViewController.swift in Sources */,
@@ -1644,14 +1727,19 @@
 				ABDAD2822F3BB558004100A9 /* RetroRomCoreFirmwareFooterView.swift in Sources */,
 				AB55BC662F3B806800569A84 /* DeviceConfig.swift in Sources */,
 				AB0106A12F8B000000C0FFEE /* RetroGoLogger.swift in Sources */,
+				A2190C0DE202612130000001 /* AnalyticsKeychain.swift in Sources */,
+				A2190C0DE202612130000011 /* AnalyticsEvent.swift in Sources */,
 				ABDAD2552F3BAA1F004100A9 /* RetroRomFolderImportor.swift in Sources */,
 				AB3D70402F7D53260008A6AA /* GameOverlayThumbStick.swift in Sources */,
 				AB3D70442F7D57760008A6AA /* GameOverlayActionButton.swift in Sources */,
 				AB94AACC2FBDAF350046B830 /* GameCoverService.swift in Sources */,
 				AB8FDDD72FC31D9A008607E0 /* RetroRomFolderHostViewController.swift in Sources */,
+				AA09AF022FC31D9A008607E0 /* SampleLibrary.swift in Sources */,
+				AA09AF022FC31D9A008607E1 /* FeaturedCoverPickerViewController.swift in Sources */,
 				AB8FDE022FC31D9A008607E0 /* RetroRomRecentsViewController.swift in Sources */,
 				AB55BC682F3B80C500569A84 /* NotificationNames.swift in Sources */,
 				ABB6F6E82FC0C58D00A13412 /* AppWelcomeViewController.swift in Sources */,
+				A2190C0DE202612130000041 /* PrivacyConsentViewController.swift in Sources */,
 				AB69E2FE2F4EB4D800C532EE /* RetroRomEmptyTipView.swift in Sources */,
 				AB55BC8A2F3BA0B500569A84 /* RetroRomFolderItem.swift in Sources */,
 				ABAF587B2FDB128500E8E870 /* GameCheatCatalogGameViewController.swift in Sources */,
@@ -1771,7 +1859,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 31;
 				DEVELOPMENT_TEAM = V97V429S7F;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1802,7 +1890,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.18.0;
+				MARKETING_VERSION = 1.19.0;
 				OTHER_SWIFT_FLAGS = "";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -1828,7 +1916,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 31;
 				DEVELOPMENT_TEAM = V97V429S7F;
 				FRAMEWORK_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1859,7 +1947,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.18.0;
+				MARKETING_VERSION = 1.19.0;
 				OTHER_SWIFT_FLAGS = "";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";

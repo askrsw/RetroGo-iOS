@@ -69,15 +69,15 @@ def main():
                       "CFBundleShortVersionString": "0.289.0", "CFBundleVersion": "1",
                       "CFBundleInfoDictionaryVersion": "6.0", "MinimumOSVersion": "15.0",
                       "CFBundleSupportedPlatforms": ["iPhoneOS"]}, f)
-    (framework / "core.info").write_text(f'''display_name = "Arcade (MAME - RetroGo)"
+    (framework / "core.info").write_text(f'''display_name = "Classic Arcade (MAME)"
 authors = "MAME Team"
 supported_extensions = "zip|7z"
 corename = "MAME"
 license = "GPLv2"
 display_version = "0.289-{args.profile}"
 categories = "Emulator"
-manufacturer = "Arcade"
-systemname = "Arcade"
+manufacturer = "Capcom, SNK, Sega, Konami, Taito"
+systemname = "Classic Retro Arcade Game Systems"
 systemid = "mame"
 supports_no_game = "false"
 savestate = "true"
@@ -92,7 +92,7 @@ hw_render = "false"
 needs_fullpath = "true"
 disk_control = "false"
 database = "MAME"
-description = "MAME 0.289 reduced RetroGo build ({args.profile}); only the selected driver families are included. Not every compiled set is verified to run."
+description = "A retro arcade game core based on MAME 0.289, tailored specifically for classic retro arcade game systems (such as SNK Neo Geo, Capcom CPS1/CPS2, Sega, Konami, and Taito)."
 ''')
     if PRIVACY_INFO.is_file():
         shutil.copy2(PRIVACY_INFO, framework)

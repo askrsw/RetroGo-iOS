@@ -30,6 +30,15 @@ import SafariServices
 
 final class AppStorePurchaseViewController: UIViewController {
     private var gamePauseLease: GamePauseCoordinator.Lease?
+    fileprivate let origin: AnalyticsEvent.Origin
+    private var recordedView = false
+
+    init(origin: AnalyticsEvent.Origin = .other) {
+        self.origin = origin
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     // MARK: UI
     let scrollView    = UIScrollView()
@@ -78,6 +87,10 @@ final class AppStorePurchaseViewController: UIViewController {
     override func viewDidDisappear(_ animated: Bool) {
         super.viewDidDisappear(animated)
         if isClosingOrBeingDismissedFromGamePauseContext() {
+            if recordedView {
+                planSectionView.record(.dismiss)
+                recordedView = false
+            }
             gamePauseLease?.release()
             gamePauseLease = nil
         }
@@ -85,6 +98,10 @@ final class AppStorePurchaseViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if !recordedView {
+            recordedView = true
+            planSectionView.record(.view)
+        }
         attachGamePauseLeaseToPresentation(gamePauseLease)
     }
 
@@ -222,7 +239,7 @@ private extension AppStorePurchaseViewController {
 
         Task { @MainActor in
             do {
-                try await purchaseManager.restorePurchases()
+                try await purchaseManager.restorePurchases(origin: origin)
                 AppToastManager.shared.toast(Bundle.localizedString(forKey: "iap_purchases_restored"), context: .ui, level: .success)
             } catch {
                 AppToastManager.shared.toast(error.localizedDescription, context: .ui, level: .warning)
@@ -963,12 +980,20 @@ fileprivate final class PlanSectionView: UIStackView {
         addArrangedSubview(emptyStateLabel)
     }
 
+    func record(_ action: AnalyticsEvent.Action) {
+        guard let holder else { return }
+        let info = selectedKind.flatMap { productInfoByKind[$0] }
+        AnalyticsService.shared.paywall(action, origin: holder.origin, kind: selectedKind,
+                                        trial: info?.hasFreeTrial == true && info?.isEligibleForIntroOffer == true)
+    }
+
     private func selectPlan(kind: AppStoreProductKind) {
         guard !purchaseManager.flowState.isLoading else { return }
         guard productInfoByKind[kind] != nil        else { return }
         Vibration.selection.vibrate()
         selectedKind = kind
         userPickedPlan = true
+        record(.selectPlan)
         renderPlans()
         updateUIFromState()
     }
@@ -990,9 +1015,10 @@ fileprivate final class PlanSectionView: UIStackView {
             return
         }
         Vibration.selection.vibrate()
+        let origin = holder?.origin ?? .other
         Task { @MainActor in
             do {
-                let result = try await purchaseManager.purchase(selectedKind)
+                let result = try await purchaseManager.purchase(selectedKind, origin: origin)
                 switch result {
                 case .success:
                     AppToastManager.shared.toast(Bundle.localizedString(forKey: "iap_purchase_successful"), context: .ui, level: .success)

@@ -62,13 +62,21 @@ final class GameCoverService {
 
     // MARK: - Kingfisher image cache
 
-    private let imageCache: ImageCache = {
+    private var imageCache: ImageCache { Self.sharedImageCache }
+    nonisolated private static let sharedImageCache: ImageCache = {
         let c = ImageCache(name: "RetroGoGameCovers")
-        c.diskStorage.config.sizeLimit        = 200 * 1024 * 1024  // 200 MB
-        c.diskStorage.config.expiration       = .days(30)
+        c.diskStorage.config.sizeLimit        = UInt(RetroRomLibraryDisplayPreferences.persistedCoverCacheSizeLimit.bytes)
+        c.diskStorage.config.expiration       = .never
         c.memoryStorage.config.totalCostLimit =  40 * 1024 * 1024  //  40 MB
         return c
     }()
+
+    func applyDiskCacheSizeLimit(_ limit: CoverCacheSizeLimit) {
+        imageCache.diskStorage.config.sizeLimit = UInt(limit.bytes)
+        if limit.bytes > 0 {
+            imageCache.cleanExpiredDiskCache()
+        }
+    }
 
     // MARK: - File-list in-memory cache (rdbName → [String])
     //
@@ -76,6 +84,7 @@ final class GameCoverService {
     // The underlying txt files are the persistent store (7-day TTL).
 
     private var fileListMemoryCache: [String: [String]] = [:]
+    private var lastRefresh: [String: UUID] = [:]
 
     // MARK: - Match result cache (imgKey → matched CDN filename)
     //
@@ -106,11 +115,10 @@ final class GameCoverService {
     private let fileListCacheDir: URL = {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         let dir = caches.appendingPathComponent("RetroGoCoversFileLists", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
 
-    private let fileListTTL: TimeInterval = 7 * 24 * 3600   // 7 days
+    private let fileListTTL: TimeInterval = 30 * 24 * 3600  // 30 days
 
     // MARK: - Public: quick-checks (no I/O)
 
@@ -149,7 +157,11 @@ final class GameCoverService {
     /// Kingfisher automatically promotes a disk hit into the memory cache, so
     /// subsequent calls for the same key become zero-latency synchronous hits.
     func localCachedImage(for game: RAGameEntry, platform: RAPlatformItem) async -> UIImage? {
-        let imgKey = Self.imageCacheKey(gameName: game.name, rdbName: platform.rdbName)
+        await localCachedImage(gameName: game.name, rdbName: platform.rdbName)
+    }
+
+    func localCachedImage(gameName: String, rdbName: String) async -> UIImage? {
+        let imgKey = Self.imageCacheKey(gameName: gameName, rdbName: rdbName)
 
         // Memory hit — synchronous, return immediately.
         if let mem = imageCache.retrieveImageInMemoryCache(forKey: imgKey, options: nil) {
@@ -193,11 +205,9 @@ final class GameCoverService {
     // MARK: - Cache management
 
     func clearCache(completion: (@MainActor @Sendable () -> Void)? = nil) {
-        imageCache.clearCache {
-            guard let completion else { return }
-            Task { @MainActor in completion() }
-        }
+        RetroRomThumbnailView.clearPreviews()
         fileListMemoryCache.removeAll()
+        lastRefresh.removeAll()
         matchCache.removeAll()
         matchCachePersistTask?.cancel()
         // Cancel any in-flight file-list fetches so their MainActor.run completions
@@ -208,18 +218,40 @@ final class GameCoverService {
         // can take non-trivial time.
         let dirToRemove  = fileListCacheDir
         let fileToRemove = matchCacheFile
-        Task.detached(priority: .utility) {
+        let cleanup = Task.detached(priority: .utility) {
             try? FileManager.default.removeItem(at: dirToRemove)
             try? FileManager.default.removeItem(at: fileToRemove)
             try? FileManager.default.createDirectory(at: dirToRemove,
                                                       withIntermediateDirectories: true)
+            _ = RetroRomPersistence.shared.resetUnmatchedAutoCovers()
+        }
+        imageCache.clearCache {
+            Task { @MainActor in
+                await cleanup.value
+                RetroRomThumbnailView.clearPreviews()
+                NotificationCenter.default.post(name: .gameCoverCacheDidClear, object: nil)
+                completion?()
+            }
         }
     }
 
     func diskCacheSize(completion: @escaping (Int64) -> Void) {
+        let directory = fileListCacheDir
+        let matches = matchCacheFile
+        let metadataSize = Task.detached(priority: .utility) {
+            let files = try? FileManager.default.contentsOfDirectory(at: directory,
+                                                                    includingPropertiesForKeys: [.fileSizeKey])
+            return ((files ?? []) + [matches]).reduce(Int64(0)) { bytes, url in
+                let values = try? url.resourceValues(forKeys: [.fileSizeKey])
+                return bytes + Int64(values?.fileSize ?? 0)
+            }
+        }
         imageCache.calculateDiskStorageSize { result in
             let bytes = (try? result.get()).map { Int64($0) } ?? 0
-            Task { @MainActor in completion(bytes) }
+            Task { @MainActor in
+                let metadataBytes = await metadataSize.value
+                completion(bytes + metadataBytes)
+            }
         }
     }
 
@@ -287,94 +319,145 @@ final class GameCoverService {
         }
     }
 
-    /// Runs entirely on a background thread: reads/fetches file list, fuzzy-matches,
-    /// then downloads the image via Kingfisher (using the stable `imgKey`).
-    private func fetchAndLoad(gameName:   String,
-                               rdbName:   String,
-                               imgKey:    String,
-                               into imageView: UIImageView,
-                               completion: (@Sendable (UIImage?) -> Void)?) {
-
-        // ── Resolve the file-list Task on the main actor ────────────────────
-        // Concurrent calls for the same platform share one network request.
-        // All three branches produce a Task<[String], Never> that the detached
-        // task below awaits; the actual network fetch (if needed) runs inside
-        // that task on the background thread.
-        let fileListTask: Task<[String], Never>
-        if let mem = fileListMemoryCache[rdbName], !mem.isEmpty {
-            // Already loaded this session — wrap in a completed Task.
-            fileListTask = Task { mem }
-        } else if let inflight = fileListInFlight[rdbName] {
-            // Another fetchAndLoad for this platform is already fetching — reuse it.
-            fileListTask = inflight
-        } else {
-            // First request for this platform in this session.
-            let cacheFile = fileListCacheDir.appendingPathComponent(
-                                Self.fileListCacheFileName(for: rdbName))
-            let listURL   = Self.fileListDirectoryURL(for: rdbName)
-            let ttl       = fileListTTL
-            let newTask   = Task.detached(priority: .userInitiated) {
-                await Self.fetchFileList(cacheFile: cacheFile, listURL: listURL, ttl: ttl)
+    private func fetchAndLoad(gameName: String,
+                              rdbName: String,
+                              imgKey: String,
+                              into imageView: UIImageView,
+                              completion: (@Sendable (UIImage?) -> Void)?) {
+        Task { [weak imageView] in
+            guard let filename = await matchedFilename(gameName: gameName, rdbName: rdbName),
+                  !filename.isEmpty, let imageView else {
+                completion?(nil)
+                return
             }
-            fileListInFlight[rdbName] = newTask
-            fileListTask = newTask
+            downloadCover(filename: filename, rdbName: rdbName, imgKey: imgKey,
+                          into: imageView, completion: completion)
         }
+    }
 
-        let imageCache = self.imageCache
+    /// Fetches (or returns cached) Libretro Named_Boxarts `.png` filename list for a platform.
+    func fetchFileList(for rdbName: String, refresh: Bool = false) async -> [String] {
+        if !refresh, let cached = fileListMemoryCache[rdbName] {
+            return cached
+        }
+        if let task = fileListInFlight[rdbName] {
+            let files = await task.value
+            return task.isCancelled ? [] : files
+        }
+        let cacheFile = fileListCacheDir.appendingPathComponent(Self.fileListCacheFileName(for: rdbName))
+        let listURL = Self.fileListDirectoryURL(for: rdbName)
+        let ttl = refresh ? 0 : fileListTTL
+        let targetRdbName = rdbName
+        let task = Task.detached(priority: Task.currentPriority) {
+            await Self.fetchFileList(rdbName: targetRdbName, cacheFile: cacheFile, listURL: listURL, ttl: ttl)
+        }
+        fileListInFlight[rdbName] = task
+        let files = await task.value
+        guard !task.isCancelled else { return [] }
+        fileListInFlight.removeValue(forKey: rdbName)
+        if !files.isEmpty { fileListMemoryCache[rdbName] = files }
+        return files
+    }
 
-        Task.detached(priority: .userInitiated) {
-            // 1. Await file list (instant from memory, or from the shared network task).
-            let fileList = await fileListTask.value
+    /// nil means the directory was unavailable. An empty string is a confirmed miss.
+    /// A new library attempt (including a manual reset) may retry a cached miss.
+    func matchedFilename(gameName: String, rdbName: String, retryMiss: Bool = false,
+                         refreshID: UUID? = nil) async -> String? {
+        let key = Self.imageCacheKey(gameName: gameName, rdbName: rdbName)
+        if refreshID == nil, let cached = matchCache[key], !cached.isEmpty || !retryMiss { return cached }
 
-            // 2. Populate memory cache and remove the in-flight entry.
-            await MainActor.run { [fileList] in
-                if !fileList.isEmpty,
-                   GameCoverService.shared.fileListMemoryCache[rdbName] == nil {
-                    GameCoverService.shared.fileListMemoryCache[rdbName] = fileList
-                }
-                GameCoverService.shared.fileListInFlight.removeValue(forKey: rdbName)
+        // Refresh once per platform for an explicit retry, even in a large batch.
+        let refresh = refreshID != nil && lastRefresh[rdbName] != refreshID
+        if refresh { lastRefresh[rdbName] = refreshID }
+        if refreshID != nil && !refresh && fileListMemoryCache[rdbName] == nil && fileListInFlight[rdbName] == nil {
+            return nil
+        }
+        let files = await fetchFileList(for: rdbName, refresh: refresh)
+        guard !files.isEmpty, !Task.isCancelled else { return nil }
+        let filename = await Task.detached(priority: Task.currentPriority) {
+            Self.findBestMatch(for: gameName, in: files) ?? ""
+        }.value
+        guard !Task.isCancelled else { return nil }
+        if !filename.isEmpty || matchCache[key]?.isEmpty != false {
+            matchCache[key] = filename
+            scheduleMatchCachePersist()
+        }
+        return filename
+    }
+
+    /// Downloads (or retrieves from cache) a cover image for an exact `(rdbName, filename)` pair.
+    @concurrent
+    nonisolated static func downloadCoverImage(rdbName: String, filename: String) async -> UIImage? {
+        let key = "cover_file|\(rdbName)|\(filename)"
+        let cache = sharedImageCache
+        if let image = try? await cache.retrieveImage(forKey: key).image { return image }
+        guard !Task.isCancelled else { return nil }
+        let urls = orderedCoverURLs(rdbName: rdbName, filename: filename)
+        guard let primaryURL = urls.first else { return nil }
+        let resource = KF.ImageResource(downloadURL: primaryURL, cacheKey: key)
+        var options: KingfisherOptionsInfo = [
+            .targetCache(cache),
+            .backgroundDecode,
+            .retryStrategy(PrimaryFailureObserver()),
+            .cacheSerializer(JPEGCoverCacheSerializer.shared),
+        ]
+        if urls.count > 1 {
+            options.append(.alternativeSources(urls.dropFirst().map {
+                .network(KF.ImageResource(downloadURL: $0, cacheKey: key))
+            }))
+        }
+        let started = ProcessInfo.processInfo.systemUptime
+        do {
+            let result = try await KingfisherManager.shared.retrieveImage(
+                with: resource, options: options
+            )
+            Self.recordLoad(result, since: started)
+            return result.image
+        } catch {
+            if Task.isCancelled || (error as? KingfisherError)?.isTaskCancelled == true {
+                return nil
             }
+            RetroGoLogger.database.notice("Cover download failed: rdb=\(rdbName, privacy: .public) file=\(filename, privacy: .public) error=\(error.localizedDescription)")
+            return nil
+        }
+    }
 
-            // 3. Levenshtein fuzzy match — CPU-bound, background thread.
-            let matchedFile = Self.findBestMatch(for: gameName, in: fileList)
-
-            // 4. Persist match result.
-            //    Only when file list is non-empty — an empty list means a network
-            //    failure, not a confirmed "no cover"; leave absent so we retry.
-            if !fileList.isEmpty {
-                await MainActor.run { [matchedFile] in
-                    GameCoverService.shared.matchCache[imgKey] = matchedFile ?? ""
-                    GameCoverService.shared.scheduleMatchCachePersist()
-                }
+    /// Return the image without touching a view, so the caller can check reuse before displaying it.
+    @concurrent
+    nonisolated static func libraryImage(gameName: String, rdbName: String) async -> UIImage? {
+        let key = imageCacheKey(gameName: gameName, rdbName: rdbName)
+        let cache = sharedImageCache
+        if let image = try? await cache.retrieveImage(forKey: key).image { return image }
+        guard !Task.isCancelled,
+              let filename = await shared.matchedFilename(gameName: gameName, rdbName: rdbName),
+              !filename.isEmpty else { return nil }
+        let urls = orderedCoverURLs(rdbName: rdbName, filename: filename)
+        guard let primaryURL = urls.first else { return nil }
+        let resource = KF.ImageResource(downloadURL: primaryURL, cacheKey: key)
+        var options: KingfisherOptionsInfo = [
+            .targetCache(cache),
+            .backgroundDecode,
+            .retryStrategy(PrimaryFailureObserver()),
+            .cacheSerializer(JPEGCoverCacheSerializer.shared),
+        ]
+        if urls.count > 1 {
+            options.append(.alternativeSources(urls.dropFirst().map {
+                .network(KF.ImageResource(downloadURL: $0, cacheKey: key))
+            }))
+        }
+        let started = ProcessInfo.processInfo.systemUptime
+        do {
+            let result = try await KingfisherManager.shared.retrieveImage(
+                with: resource, options: options
+            )
+            Self.recordLoad(result, since: started)
+            return result.image
+        } catch {
+            if Task.isCancelled || (error as? KingfisherError)?.isTaskCancelled == true {
+                return nil
             }
-
-            guard let matchedFile else {
-                await MainActor.run { completion?(nil) }
-                return
-            }
-
-            // 5. Build CDN URL from matched filename.
-            guard let url = Self.coverURL(rdbName: rdbName, filename: matchedFile) else {
-                await MainActor.run { completion?(nil) }
-                return
-            }
-
-            // 6. Kingfisher download + cache under the stable key.
-            //    Capture imageView weakly — if the VC was dismissed while we were
-            //    matching, skip the download (matchCache is already populated, so
-            //    the next visit will use downloadCover directly).
-            await MainActor.run { [weak imageView] in
-                guard let imageView else { return }
-                let resource = KF.ImageResource(downloadURL: url, cacheKey: imgKey)
-                let options: KingfisherOptionsInfo = [
-                    .targetCache(imageCache),
-                    .transition(.fade(0.2)),
-                    .cacheOriginalImage,
-                ]
-                imageView.kf.setImage(with: resource, options: options) { result in
-                    completion?(try? result.get().image)
-                }
-            }
+            RetroGoLogger.database.notice("Cover download failed: rdb=\(rdbName, privacy: .public) file=\(filename, privacy: .public) error=\(error.localizedDescription)")
+            return nil
         }
     }
 
@@ -387,18 +470,32 @@ final class GameCoverService {
                                 imgKey:   String,
                                 into imageView: UIImageView,
                                 completion: (@Sendable (UIImage?) -> Void)?) {
-        guard let url = Self.coverURL(rdbName: rdbName, filename: filename) else {
+        let urls = Self.orderedCoverURLs(rdbName: rdbName, filename: filename)
+        guard let primaryURL = urls.first else {
             completion?(nil)
             return
         }
-        let resource = KF.ImageResource(downloadURL: url, cacheKey: imgKey)
-        let options: KingfisherOptionsInfo = [
+        let resource = KF.ImageResource(downloadURL: primaryURL, cacheKey: imgKey)
+        var options: KingfisherOptionsInfo = [
             .targetCache(imageCache),
             .transition(.fade(0.2)),
-            .cacheOriginalImage,
+            .retryStrategy(PrimaryFailureObserver()),
+            .cacheSerializer(JPEGCoverCacheSerializer.shared),
         ]
+        if urls.count > 1 {
+            options.append(.alternativeSources(urls.dropFirst().map {
+                .network(KF.ImageResource(downloadURL: $0, cacheKey: imgKey))
+            }))
+        }
+        let started = ProcessInfo.processInfo.systemUptime
         imageView.kf.setImage(with: resource, options: options) { result in
-            completion?(try? result.get().image)
+            switch result {
+            case .success(let value):
+                Self.recordLoad(value, since: started)
+                completion?(value.image)
+            case .failure:
+                completion?(nil)
+            }
         }
     }
 
@@ -455,7 +552,8 @@ final class GameCoverService {
 
     /// Loads the filename list from disk cache if fresh, otherwise fetches from CDN.
     /// Must be called from a background thread (does synchronous disk I/O).
-    nonisolated private static func fetchFileList(cacheFile: URL,
+    nonisolated private static func fetchFileList(rdbName:   String,
+                                                  cacheFile: URL,
                                                   listURL:   URL?,
                                                   ttl:       TimeInterval) async -> [String] {
         // ── Disk cache ──────────────────────────────────────────────────────
@@ -469,23 +567,96 @@ final class GameCoverService {
             if !files.isEmpty { return files }
         }
 
-        // ── Network fetch ────────────────────────────────────────────────────
-        guard let url = listURL else { return [] }
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            guard let html = String(data: data, encoding: .utf8) else { return [] }
-            let files = parseFileList(from: html)
-
-            // Only write to disk if we got a real non-empty list.
-            // An empty result (404, wrong path, network issue) must NOT be
-            // cached — otherwise it permanently blocks future retries.
-            if !files.isEmpty {
-                try? files.joined(separator: "\n").write(
-                    to: cacheFile, atomically: true, encoding: .utf8)
+        // ── Primary network fetch (thumbnails.libretro.com) ─────────────────
+        var files: [String] = []
+        if !isPrimaryCDNUnavailable(), let url = listURL {
+            do {
+                let (data, response) = try await URLSession.shared.data(from: url)
+                if let http = response as? HTTPURLResponse, http.statusCode != 200 {
+                    recordPrimaryResponse(status: http.statusCode)
+                    RetroGoLogger.database.notice("Cover file list HTTP \(http.statusCode, privacy: .public) from \(url.absoluteString, privacy: .public)")
+                } else if let html = String(data: data, encoding: .utf8) {
+                    files = parseFileList(from: html)
+                    if !files.isEmpty { recordPrimaryResponse(status: 200) }
+                    if files.isEmpty {
+                        recordPrimaryFailure()
+                        RetroGoLogger.database.notice("Cover file list empty from \(url.absoluteString, privacy: .public)")
+                    }
+                }
+            } catch {
+                recordPrimaryTransportError(error)
+                RetroGoLogger.database.error("Cover file list fetch failed from \(url.absoluteString, privacy: .public): \(error.localizedDescription)")
             }
+        }
+
+        // ── Fallback network fetch (GitHub libretro-thumbnails) ─────────────
+        if files.isEmpty {
+            files = await fetchFileListFromGitHub(rdbName: rdbName)
+        }
+
+        // Only write to disk if we got a real non-empty list.
+        // An empty result (404, wrong path, network issue) must NOT be
+        // cached — otherwise it permanently blocks future retries.
+        if !files.isEmpty {
+            try? fm.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? files.joined(separator: "\n").write(
+                to: cacheFile, atomically: true, encoding: .utf8)
+        }
+        return files
+    }
+
+    nonisolated private static func githubRepoName(for rdbName: String) -> String {
+        rdbName.replacingOccurrences(of: " ", with: "_")
+    }
+
+    nonisolated private static func fetchFileListFromGitHub(rdbName: String) async -> [String] {
+        let repo = githubRepoName(for: rdbName)
+        guard let encodedRepo = repo.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let rootURL = URL(string: "https://api.github.com/repos/libretro-thumbnails/\(encodedRepo)/git/trees/master")
+        else { return [] }
+
+        struct GitTreeResponse: Decodable {
+            struct Entry: Decodable {
+                let path: String
+                let sha: String
+                let type: String
+            }
+            let tree: [Entry]
+        }
+
+        do {
+            var rootReq = URLRequest(url: rootURL)
+            rootReq.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            rootReq.setValue("RetroGo-iOS", forHTTPHeaderField: "User-Agent")
+            let (rootData, rootResp) = try await URLSession.shared.data(for: rootReq)
+            if let http = rootResp as? HTTPURLResponse, http.statusCode != 200 {
+                RetroGoLogger.database.notice("Cover GitHub root tree HTTP \(http.statusCode, privacy: .public) for \(repo, privacy: .public)")
+                return []
+            }
+            let rootTree = try JSONDecoder().decode(GitTreeResponse.self, from: rootData)
+            guard let boxarts = rootTree.tree.first(where: { $0.path == "Named_Boxarts" && $0.type == "tree" }),
+                  let boxartsURL = URL(string: "https://api.github.com/repos/libretro-thumbnails/\(encodedRepo)/git/trees/\(boxarts.sha)")
+            else {
+                RetroGoLogger.database.notice("Cover GitHub Named_Boxarts tree missing for \(repo, privacy: .public)")
+                return []
+            }
+
+            var boxartsReq = URLRequest(url: boxartsURL)
+            boxartsReq.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            boxartsReq.setValue("RetroGo-iOS", forHTTPHeaderField: "User-Agent")
+            let (boxartsData, boxartsResp) = try await URLSession.shared.data(for: boxartsReq)
+            if let http = boxartsResp as? HTTPURLResponse, http.statusCode != 200 {
+                RetroGoLogger.database.notice("Cover GitHub boxarts tree HTTP \(http.statusCode, privacy: .public) for \(repo, privacy: .public)")
+                return []
+            }
+            let boxartsTree = try JSONDecoder().decode(GitTreeResponse.self, from: boxartsData)
+            let files = boxartsTree.tree.compactMap { entry -> String? in
+                entry.type == "blob" && entry.path.hasSuffix(".png") ? entry.path : nil
+            }
+            RetroGoLogger.database.info("Cover file list fetched from GitHub fallback: repo=\(repo, privacy: .public) count=\(files.count, privacy: .public)")
             return files
         } catch {
-            RetroGoLogger.database.error("Cover: failed to fetch file list from \(url.absoluteString, privacy: .public): \(error.localizedDescription)")
+            RetroGoLogger.database.error("Cover GitHub fallback failed for \(repo, privacy: .public): \(error.localizedDescription)")
             return []
         }
     }
@@ -518,7 +689,86 @@ final class GameCoverService {
         }
     }
 
+    // MARK: - Primary CDN circuit breaker
+
+    private struct PrimaryFailureObserver: RetryStrategy {
+        nonisolated func retry(context: RetryContext, retryHandler: @escaping @Sendable (RetryDecision) -> Void) {
+            // Kingfisher carries the initial retry context across alternative sources.
+            defer { retryHandler(.stop) }
+            guard context.retriedCount == 0, context.source.url?.host == "thumbnails.libretro.com",
+                  !context.error.isTaskCancelled else { return }
+            switch context.error {
+            case .responseError(reason: .invalidHTTPStatusCode(let response)):
+                GameCoverService.recordPrimaryResponse(status: response.statusCode)
+            case .responseError(reason: .URLSessionError(let error)):
+                GameCoverService.recordPrimaryTransportError(error)
+            default: break
+            }
+        }
+    }
+
+    nonisolated private static let primaryHealth = OSAllocatedUnfairLock(initialState: (failures: 0, until: Date?.none))
+
+    nonisolated private static func isPrimaryCDNUnavailable() -> Bool {
+        primaryHealth.withLock { state in
+            guard let until = state.until else { return false }
+            if Date() < until { return true }
+            state.until = nil
+            return false
+        }
+    }
+
+    nonisolated private static func recordPrimaryResponse(status: Int) {
+        if status >= 500 || status == 408 || status == 429 {
+            recordPrimaryFailure()
+        } else {
+            // Even a missing file means the server responded.
+            primaryHealth.withLock { $0.failures = 0 }
+        }
+    }
+
+    nonisolated private static func recordPrimaryTransportError(_ error: Error) {
+        guard let error = error as? URLError else { return }
+        switch error.code {
+        case .timedOut, .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
+            recordPrimaryFailure()
+        default: break
+        }
+    }
+
+    nonisolated private static func recordLoad(_ result: RetrieveImageResult, since start: TimeInterval) {
+        guard result.cacheType == .none else { return }
+        if result.source.url?.host == "thumbnails.libretro.com" { recordPrimaryResponse(status: 200) }
+        let elapsed = ProcessInfo.processInfo.systemUptime - start
+        AnalyticsService.covers.loaded(host: result.source.url?.host, milliseconds: Int(elapsed * 1000))
+    }
+
+    nonisolated private static func recordPrimaryFailure() {
+        let tripped = primaryHealth.withLock { state in
+            guard state.until == nil else { return false }
+            state.failures += 1
+            guard state.failures >= 3 else { return false }
+            state = (0, Date().addingTimeInterval(600))
+            return true
+        }
+        if tripped { AnalyticsService.covers.circuitTripped() }
+    }
+
     // MARK: - URL construction  (nonisolated — pure, no state)
+
+    nonisolated private static func orderedCoverURLs(rdbName: String, filename: String) -> [URL] {
+        var urls: [URL] = []
+        if !isPrimaryCDNUnavailable(), let primary = coverURL(rdbName: rdbName, filename: filename) {
+            urls.append(primary)
+        }
+        if let github = githubCoverURL(rdbName: rdbName, filename: filename) {
+            urls.append(github)
+        }
+        if let jsdelivr = jsdelivrCoverURL(rdbName: rdbName, filename: filename) {
+            urls.append(jsdelivr)
+        }
+        return urls
+    }
 
     nonisolated private static func coverURL(rdbName: String, filename: String) -> URL? {
         guard
@@ -526,6 +776,24 @@ final class GameCoverService {
             let f = filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
         else { return nil }
         return URL(string: "https://thumbnails.libretro.com/\(p)/Named_Boxarts/\(f)")
+    }
+
+    nonisolated private static func githubCoverURL(rdbName: String, filename: String) -> URL? {
+        let repo = githubRepoName(for: rdbName)
+        guard
+            let r = repo.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+            let f = filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
+        else { return nil }
+        return URL(string: "https://raw.githubusercontent.com/libretro-thumbnails/\(r)/master/Named_Boxarts/\(f)")
+    }
+
+    nonisolated private static func jsdelivrCoverURL(rdbName: String, filename: String) -> URL? {
+        let repo = githubRepoName(for: rdbName)
+        guard
+            let r = repo.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+            let f = filename.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
+        else { return nil }
+        return URL(string: "https://cdn.jsdelivr.net/gh/libretro-thumbnails/\(r)@master/Named_Boxarts/\(f)")
     }
 
     // MARK: - Fuzzy matching  (nonisolated — CPU-bound, no state)
@@ -599,4 +867,35 @@ final class GameCoverService {
         }
         return prev[b.count]
     }
+}
+
+private struct JPEGCoverCacheSerializer: CacheSerializer {
+    static let shared = JPEGCoverCacheSerializer()
+    private static let compressionQuality: CGFloat = 0.75
+
+    func data(with image: KFCrossPlatformImage, original: Data?) -> Data? {
+        let encoded = image.jpegData(compressionQuality: Self.compressionQuality)
+        if let original, Self.isJPEG(original) {
+            if let encoded {
+                return original.count <= encoded.count ? original : encoded
+            }
+            return original
+        }
+        return encoded ?? DefaultCacheSerializer.default.data(with: image, original: original)
+    }
+
+    func image(with data: Data, options: KingfisherParsedOptionsInfo) -> KFCrossPlatformImage? {
+        DefaultCacheSerializer.default.image(with: data, options: options)
+    }
+
+    private static func isJPEG(_ data: Data) -> Bool {
+        data.count >= 3
+            && data[data.startIndex] == 0xFF
+            && data[data.startIndex + 1] == 0xD8
+            && data[data.startIndex + 2] == 0xFF
+    }
+}
+
+extension Notification.Name {
+    static let gameCoverCacheDidClear = Notification.Name("RetroGo.gameCoverCacheDidClear")
 }

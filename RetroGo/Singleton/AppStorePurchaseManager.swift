@@ -337,11 +337,35 @@ final class AppStorePurchaseManager: ObservableObject {
         return makeProductInfo(kind: kind, product: product)
     }
 
-    func purchase(_ kind: AppStoreProductKind) async throws -> AppStorePurchaseResult {
+    private func analyticsCode(_ error: Error) -> AnalyticsEvent.ErrorCode {
+        if let failure = error as? AppStorePurchaseError {
+            switch failure {
+            case .invalidProductID, .productNotLoaded: return .unavailable
+            case .verificationFailed: return .verification
+            case .purchaseNotActive, .noActiveEntitlements: return .inactive
+            case .operationInProgress: return .busy
+            case .unknown: return .unknown
+            }
+        }
+        if error is URLError { return .network }
+        if let storeError = error as? StoreKitError {
+            if case .networkError = storeError { return .network }
+            return .store
+        }
+        return .unknown
+    }
+
+    func purchase(_ kind: AppStoreProductKind, origin: AnalyticsEvent.Origin = .other) async throws -> AppStorePurchaseResult {
         guard !flowState.isLoading else {
             throw AppStorePurchaseError.operationInProgress
         }
 
+        let info = productInfo(for: kind)
+        let trial = info?.hasFreeTrial == true && info?.isEligibleForIntroOffer == true
+        func record(_ action: AnalyticsEvent.Action, error: AnalyticsEvent.ErrorCode? = nil) {
+            AnalyticsService.shared.paywall(action, origin: origin, kind: kind, trial: trial, error: error)
+        }
+        record(.startPurchase)
         setFlowState(.purchasing(kind))
 
         do {
@@ -379,6 +403,7 @@ final class AppStorePurchaseManager: ObservableObject {
                 await transaction.finish()
                 await refreshEntitlements()
                 setFlowState(.purchased(kind))
+                record(.purchaseSuccess)
                 return .success
 
             case .pending:
@@ -387,6 +412,7 @@ final class AppStorePurchaseManager: ObservableObject {
 
             case .userCancelled:
                 setFlowState(.cancelled)
+                record(.purchaseCancelled)
                 return .userCancelled
 
             @unknown default:
@@ -395,11 +421,16 @@ final class AppStorePurchaseManager: ObservableObject {
             }
         } catch {
             setFlowState(.failed(error.localizedDescription))
+            if let storeError = error as? StoreKitError, case .userCancelled = storeError {
+                record(.purchaseCancelled)
+            } else {
+                record(.purchaseFailed, error: analyticsCode(error))
+            }
             throw error
         }
     }
 
-    func restorePurchases() async throws {
+    func restorePurchases(origin: AnalyticsEvent.Origin = .other) async throws {
         guard !flowState.isLoading else {
             throw AppStorePurchaseError.operationInProgress
         }
@@ -415,8 +446,15 @@ final class AppStorePurchaseManager: ObservableObject {
             }
 
             setFlowState(.restored)
+            AnalyticsService.shared.paywall(.restoreSuccess, origin: origin, kind: activeProEntitlement?.kind,
+                                            trial: activeProEntitlement?.isInFreeTrial == true)
         } catch {
             setFlowState(.failed(error.localizedDescription))
+            if let failure = error as? AppStorePurchaseError, case .noActiveEntitlements = failure {
+                AnalyticsService.shared.paywall(.restoreEmpty, origin: origin)
+            } else {
+                AnalyticsService.shared.paywall(.restoreFailed, origin: origin, error: analyticsCode(error))
+            }
             throw error
         }
     }

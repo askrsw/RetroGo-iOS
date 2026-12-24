@@ -35,7 +35,7 @@ final class RetroRomPersistence {
     }
 
     var currentVersion: Int {
-        12
+        13
     }
 
     // MARK: - Rom File and Rom Folder Stuff
@@ -121,7 +121,7 @@ final class RetroRomPersistence {
                     createAt: row[Self.createAt],
                     updateAt: row[Self.updateAt],
                     preferCore: row[Self.preferCore],
-                    preferIcon: row[Self.preferIcon],
+                    coverInfo: Self.decode(row[Self.coverInfo]),
                     fileSize: row[Self.fileSize],
                     sha256: row[Self.sha256],
                     crc32: row[Self.crc32],
@@ -171,7 +171,7 @@ final class RetroRomPersistence {
                         createAt: row[Self.createAt],
                         updateAt: row[Self.updateAt],
                         preferCore: row[Self.preferCore],
-                        preferIcon: row[Self.preferIcon],
+                        coverInfo: Self.decode(row[Self.coverInfo]),
                         fileSize: row[Self.fileSize],
                         sha256: row[Self.sha256],
                         crc32: row[Self.crc32],
@@ -225,7 +225,7 @@ final class RetroRomPersistence {
                     createAt: row[Self.createAt],
                     updateAt: row[Self.updateAt],
                     preferCore: row[Self.preferCore],
-                    preferIcon: row[Self.preferIcon],
+                    displayConfig: Self.decode(row[Self.displayConfig]),
                     subFolderKeys: parseSubFolderKeys(row[Self.folderChildrenText]),
                     subFileKeys: parseSubFileKeys(row[Self.fileChildrenText]),
                 )
@@ -270,7 +270,7 @@ final class RetroRomPersistence {
                         createAt: row[Self.createAt],
                         updateAt: row[Self.updateAt],
                         preferCore: row[Self.preferCore],
-                        preferIcon: row[Self.preferIcon],
+                        displayConfig: Self.decode(row[Self.displayConfig]),
                         subFolderKeys: parseSubFolderKeys(row[Self.folderChildrenText]),
                         subFileKeys: parseSubFileKeys(row[Self.fileChildrenText])
                     )
@@ -301,7 +301,7 @@ final class RetroRomPersistence {
                     createAt: row[Self.createAt],
                     updateAt: row[Self.updateAt],
                     preferCore: row[Self.preferCore],
-                    preferIcon: row[Self.preferIcon],
+                    coverInfo: Self.decode(row[Self.coverInfo]),
                     fileSize: row[Self.fileSize],
                     sha256: row[Self.sha256],
                     crc32: row[Self.crc32],
@@ -339,7 +339,7 @@ final class RetroRomPersistence {
                     createAt: row[Self.createAt],
                     updateAt: row[Self.updateAt],
                     preferCore: row[Self.preferCore],
-                    preferIcon: row[Self.preferIcon],
+                    coverInfo: Self.decode(row[Self.coverInfo]),
                     fileSize: row[Self.fileSize],
                     sha256: row[Self.sha256],
                     crc32: row[Self.crc32],
@@ -465,7 +465,7 @@ final class RetroRomPersistence {
                     createAt: row[Self.createAt],
                     updateAt: row[Self.updateAt],
                     preferCore: row[Self.preferCore],
-                    preferIcon: row[Self.preferIcon],
+                    displayConfig: Self.decode(row[Self.displayConfig]),
                     subFolderKeys: parseSubFolderKeys(row[Self.folderChildrenText]),
                     subFileKeys: parseSubFileKeys(row[Self.fileChildrenText]),
                 )
@@ -495,7 +495,7 @@ final class RetroRomPersistence {
                     createAt: row[Self.createAt],
                     updateAt: row[Self.updateAt],
                     preferCore: row[Self.preferCore],
-                    preferIcon: row[Self.preferIcon],
+                    displayConfig: Self.decode(row[Self.displayConfig]),
                     subFolderKeys: parseSubFolderKeys(row[Self.folderChildrenText]),
                     subFileKeys: parseSubFileKeys(row[Self.fileChildrenText]),
                 )
@@ -590,6 +590,115 @@ final class RetroRomPersistence {
         } catch {
             // No fatalError here: the caller rolls the file move back.
             RetroGoLogger.library.error("Failed to replace file of \(key, privacy: .public): \(String(describing: error))")
+            return false
+        }
+    }
+
+    /// Background cover lookups must avoid the UI item cache and the children aggregates.
+    func coverLocation(for game: RetroRomFileItem) throws -> (path: String, coreID: String?)? {
+        var names: [String] = []
+        var parent = game.parent
+        var coreID = game.preferCore
+        var visited = Set<String>()
+        let folders = Self.romFolderTable.select(Self.rawName, Self.parent, Self.preferCore)
+        while true {
+            guard visited.insert(parent).inserted,
+                  let row = try Self.sqlite.pluck(folders.filter(Self.key == parent)) else { return nil }
+            coreID = coreID ?? row[Self.preferCore]
+            if RetroRomFolderItem.isRootFolder(key: parent) { break }
+            names.append(row[Self.rawName])
+            parent = row[Self.parent]
+        }
+        let directory = AppConfig.shared.romFolderPath + names.reversed().map { $0 + "/" }.joined()
+        let path = directory + game.baseName + (game.fileGroupType == .single ? "" : "/")
+        return (path, coreID)
+    }
+
+    fileprivate static func encode<T: Encodable>(_ value: T?) -> String? {
+        guard let value, let data = try? JSONEncoder().encode(value) else { return nil }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    // The old, unused icon column may contain a non-JSON string.
+    private static func decode<T: Decodable>(_ text: String?) -> T? {
+        guard let text else { return nil }
+        return try? JSONDecoder().decode(T.self, from: Data(text.utf8))
+    }
+
+    func updateFolderDisplayConfig(key: String, config: RetroRomFolderDisplayConfig?) -> Bool {
+        do {
+            let folder = Self.romFolderTable.filter(Self.key == key)
+            let value = config?.isEmpty == true ? nil : Self.encode(config)
+            return try Self.sqlite.run(folder.update(Self.displayConfig <- value)) == 1
+        } catch {
+            RetroGoLogger.database.error("Failed to save folder display config: \(String(describing: error))")
+            return false
+        }
+    }
+
+    func updateGameCoverInfo(key: String, info: RetroRomCoverInfo?) -> Bool {
+        do {
+            let game = Self.romGameTable.filter(Self.key == key)
+            return try Self.sqlite.run(game.update(Self.coverInfo <- Self.encode(info))) == 1
+        } catch {
+            RetroGoLogger.database.error("Failed to save game cover info: \(String(describing: error))")
+            return false
+        }
+    }
+
+    /// Do not overwrite a manual edit made while the directory request was in flight.
+    func saveAutomaticCover(key: String, original: RetroRomCoverInfo?, info: RetroRomCoverInfo) -> Bool {
+        do {
+            let db = Self.sqlite
+            let game = Self.romGameTable.filter(Self.key == key)
+            var saved = false
+            try db.transaction {
+                guard let row = try db.pluck(game.select(Self.coverInfo)),
+                      Self.decode(row[Self.coverInfo]) == original else { return }
+                saved = try db.run(game.update(Self.coverInfo <- Self.encode(info))) == 1
+            }
+            return saved
+        } catch {
+            RetroGoLogger.database.error("Failed to save automatic cover: \(String(describing: error))")
+            return false
+        }
+    }
+
+    func missingAutomaticCoverKeys() throws -> [String] {
+        let query = Self.romGameTable.select(Self.key, Self.coverInfo)
+        return try Self.sqlite.prepare(query).compactMap { row in
+            let info: RetroRomCoverInfo? = Self.decode(row[Self.coverInfo])
+            guard info?.hasMatch != true, info?.customFileName == nil,
+                  info?.preferSnapshotOnly != true else { return nil }
+            return row[Self.key]
+        }
+    }
+
+    func resetUnmatchedAutoCovers() -> Bool {
+        do {
+            let db = Self.sqlite
+            var keys: [String] = []
+            try db.transaction {
+                let query = Self.romGameTable.select(Self.key, Self.coverInfo).filter(Self.coverInfo != nil)
+                var updates: [(String, RetroRomCoverInfo)] = []
+                for row in try db.prepare(query) {
+                    guard var info: RetroRomCoverInfo = Self.decode(row[Self.coverInfo]),
+                          info.autoMatchAttempted, !info.hasMatch else { continue }
+                    info.autoMatchAttempted = false
+                    updates.append((row[Self.key], info))
+                }
+                for (key, info) in updates {
+                    let game = Self.romGameTable.filter(Self.key == key)
+                    try db.run(game.update(Self.coverInfo <- Self.encode(info)))
+                    keys.append(key)
+                }
+            }
+            DispatchQueue.main.async { [keys] in
+                RetroRomFileManager.shared.resetCachedUnmatchedCovers(keys: keys)
+            }
+            return true
+        } catch {
+            RetroGoLogger.database.error("Failed to reset unmatched covers: \(String(describing: error))")
             return false
         }
     }
@@ -1236,7 +1345,8 @@ extension RetroRomPersistence {
     static let fileChildrenText = SQLite.Expression<String?>("file_children")
     static let fileKeys   = SQLite.Expression<String?>("file_keys")
     static let preferCore = SQLite.Expression<String?>("prefer_core")
-    static let preferIcon = SQLite.Expression<String?>("prefer_icon")
+    static let displayConfig = SQLite.Expression<String?>("display_config")
+    static let coverInfo = SQLite.Expression<String?>("cover_info")
     static let isHidden   = SQLite.Expression<Bool>("is_hidden")
 
     static let entryFileKey    = SQLite.Expression<String>("entry_file_key")
@@ -1283,99 +1393,46 @@ extension RetroRomPersistence {
 
             switch version {
                 case 0:
-                    try databaseV12(db: db)
-                    return true
+                    try databaseV13(db: db)
                 case 1:
                     try migrationV1ToV2(db: db)
-                    try migrationV2ToV3(db: db)
-                    try migrationV3ToV4(db: db)
-                    try migrationV4ToV5(db: db)
-                    try migrationV5ToV6(db: db)
-                    try migrationV6ToV7(db: db)
-                    try migrationV7ToV8(db: db)
-                    try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 2:
                     try migrationV2ToV3(db: db)
-                    try migrationV3ToV4(db: db)
-                    try migrationV4ToV5(db: db)
-                    try migrationV5ToV6(db: db)
-                    try migrationV6ToV7(db: db)
-                    try migrationV7ToV8(db: db)
-                    try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 3:
                     try migrationV3ToV4(db: db)
-                    try migrationV4ToV5(db: db)
-                    try migrationV5ToV6(db: db)
-                    try migrationV6ToV7(db: db)
-                    try migrationV7ToV8(db: db)
-                    try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 4:
                     try migrationV4ToV5(db: db)
-                    try migrationV5ToV6(db: db)
-                    try migrationV6ToV7(db: db)
-                    try migrationV7ToV8(db: db)
-                    try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 5:
                     try migrationV5ToV6(db: db)
-                    try migrationV6ToV7(db: db)
-                    try migrationV7ToV8(db: db)
-                    try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 6:
                     try migrationV6ToV7(db: db)
-                    try migrationV7ToV8(db: db)
-                    try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 7:
                     try migrationV7ToV8(db: db)
-                    try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 8:
                     try migrationV8ToV9(db: db)
-                    try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 9:
                     try migrationV9ToV10(db: db)
-                    try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 10:
                     try migrationV10ToV11(db: db)
-                    try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
                 case 11:
                     try migrationV11ToV12(db: db)
-                    return true
+                    fallthrough
+                case 12:
+                    try migrationV12ToV13(db: db)
                 default:
-                    return true
+                    break
             }
+            return true
         } catch {
         #if DEBUG
             let errMsg = "\(error)"
@@ -1397,7 +1454,7 @@ extension RetroRomFolderItem {
             RetroRomPersistence.createAt <- createAt,
             RetroRomPersistence.updateAt <- updateAt,
             RetroRomPersistence.preferCore <- preferCore,
-            RetroRomPersistence.preferIcon <- preferIcon,
+            RetroRomPersistence.displayConfig <- RetroRomPersistence.encode(displayConfig?.isEmpty == true ? nil : displayConfig),
         )
     }
 }
@@ -1430,7 +1487,7 @@ extension RetroRomFileItem {
             RetroRomPersistence.lastPlayAt <- lastPlayAt,
             RetroRomPersistence.playTime   <- playTime,
             RetroRomPersistence.preferCore <- preferCore,
-            RetroRomPersistence.preferIcon <- preferIcon,
+            RetroRomPersistence.coverInfo <- RetroRomPersistence.encode(coverInfo),
             RetroRomPersistence.fileGroupType <- fileGroupType,
         )
     }

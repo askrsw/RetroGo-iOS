@@ -28,6 +28,7 @@ import SnapKit
 import Combine
 import ObjcHelper
 import RACoordinator
+import os
 
 // MARK: - Time bucket
 
@@ -191,8 +192,10 @@ final class RetroRomRecentsViewController: UIViewController {
     private var itemsByKey: [String: RetroRomFileItem] = [:]
     private var bucketedKeys: [(RetroRomRecentBucket, [String])] = []
     private var viewLayout: RetroRomViewLayout = RetroRomFolderPageState.shared.viewLayout
+    private var isUsingLargeCard: Bool = RetroRomGridLayoutCalculator.usesLargeCardForRecents()
     private var cancellables = Set<AnyCancellable>()
     private var needsReloadOnAppear = false
+    private var isDetectingCoreForLaunch = false
 
     // MARK: - Views
 
@@ -200,7 +203,6 @@ final class RetroRomRecentsViewController: UIViewController {
     private var dataSource: DataSource!
     private var configBarButton: UIBarButtonItem?
     private let emptyView = RetroRomRecentsEmptyView()
-    private var lastLayoutWidth: CGFloat = 0
 
     // MARK: - Lifecycle
 
@@ -231,14 +233,6 @@ final class RetroRomRecentsViewController: UIViewController {
         // Refresh thumbnails / play-time / sort-driven subtitles after returning
         // from gameplay or from Library sort-type changes.
         reloadData(animated: false, reloadAll: shouldReloadAll)
-    }
-
-    override func viewDidLayoutSubviews() {
-        super.viewDidLayoutSubviews()
-        if viewLayout == .icon, abs(view.bounds.width - lastLayoutWidth) > 0.5 {
-            lastLayoutWidth = view.bounds.width
-            collectionView.setCollectionViewLayout(makeLayout(for: viewLayout), animated: false)
-        }
     }
 
     /// Smoothly scrolls back to the top (re-expanding the large title) if scrolled down.
@@ -287,7 +281,9 @@ private extension RetroRomRecentsViewController {
             state: current == .icon ? .on : .off
         ) { _ in
             Vibration.selection.vibrate()
+            guard current != .icon else { return }
             RetroRomFolderPageState.shared.viewLayout = .icon
+            AnalyticsService.shared.appearance(.recents, .displayMode, .icon)
         }
 
         let listAction = UIAction(
@@ -296,10 +292,25 @@ private extension RetroRomRecentsViewController {
             state: current == .list ? .on : .off
         ) { _ in
             Vibration.selection.vibrate()
+            guard current != .list else { return }
             RetroRomFolderPageState.shared.viewLayout = .list
+            AnalyticsService.shared.appearance(.recents, .displayMode, .list)
         }
 
-        return UIMenu(title: "", children: [iconAction, listAction])
+        let layoutMenu = UIMenu(options: .displayInline, children: [iconAction, listAction])
+        var children: [UIMenuElement] = [layoutMenu]
+        if current == .icon {
+            let appearanceAction = UIAction(
+                title: Bundle.localizedString(forKey: "library_display_options"),
+                image: UIImage(systemName: "rectangle.3.group")
+            ) { [weak self] _ in
+                Vibration.selection.vibrate()
+                let controller = RetroRomLibraryAppearanceViewController(scope: .recents)
+                self?.present(controller.makeSheet(), animated: true)
+            }
+            children.append(appearanceAction)
+        }
+        return UIMenu(title: "", children: children)
     }
 
     func refreshConfigMenu() {
@@ -313,6 +324,7 @@ private extension RetroRomRecentsViewController {
         collectionView.delegate = self
 
         collectionView.register(RetroRomFileIconViewCell.self, forCellWithReuseIdentifier: "RetroRomFileIconViewCell")
+        collectionView.register(RetroRomLargeCardIconViewCell.self, forCellWithReuseIdentifier: RetroRomLargeCardIconViewCell.reuseIdentifier)
         collectionView.register(RetroRomFileListViewCell.self, forCellWithReuseIdentifier: "RetroRomFileListViewCell")
         collectionView.register(
             RetroRomRecentsSectionHeaderView.self,
@@ -330,11 +342,19 @@ private extension RetroRomRecentsViewController {
             let item = self.itemsByKey[key]
             switch self.viewLayout {
             case .icon:
+                if self.isUsingLargeCard {
+                    let cell = collectionView.dequeueReusableCell(withReuseIdentifier: RetroRomLargeCardIconViewCell.reuseIdentifier, for: indexPath) as! RetroRomLargeCardIconViewCell
+                    cell.useRecentsDisplayConfig = true
+                    cell.item = item
+                    return cell
+                }
                 let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "RetroRomFileIconViewCell", for: indexPath) as! RetroRomFileIconViewCell
+                cell.useRecentsDisplayConfig = true
                 cell.item = item
                 return cell
             case .list:
                 let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "RetroRomFileListViewCell", for: indexPath) as! RetroRomFileListViewCell
+                cell.useRecentsDisplayConfig = true
                 cell.item = item
                 return cell
             }
@@ -378,27 +398,7 @@ private extension RetroRomRecentsViewController {
 
     func makeIconLayout() -> UICollectionViewCompositionalLayout {
         return UICollectionViewCompositionalLayout { _, environment in
-            let width = max(environment.container.effectiveContentSize.width, 1)
-            let columnCount = Self.computeIconColumnCount(forWidth: width)
-            let itemSize = Self.computeIconItemSize(forWidth: width, columnCount: columnCount)
-
-            let item = NSCollectionLayoutItem(layoutSize: NSCollectionLayoutSize(
-                widthDimension: .absolute(itemSize.width),
-                heightDimension: .fractionalHeight(1.0)
-            ))
-            let group = NSCollectionLayoutGroup.horizontal(
-                layoutSize: NSCollectionLayoutSize(
-                    widthDimension: .fractionalWidth(1.0),
-                    heightDimension: .absolute(itemSize.height)
-                ),
-                repeatingSubitem: item,
-                count: columnCount
-            )
-            group.interItemSpacing = .fixed(30)
-            group.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 30, bottom: 0, trailing: 30)
-
-            let section = NSCollectionLayoutSection(group: group)
-            section.interGroupSpacing = 10
+            let section = RetroRomGridLayoutCalculator.recentsSection(in: environment)
             section.contentInsets = NSDirectionalEdgeInsets(top: 6, leading: 0, bottom: 16, trailing: 0)
 
             let headerSize = NSCollectionLayoutSize(
@@ -418,32 +418,6 @@ private extension RetroRomRecentsViewController {
         }
     }
 
-    private static func computeIconColumnCount(forWidth width: CGFloat) -> Int {
-        // Keep icon size consistent with portrait (~90-100pt wide, 30pt spacing)
-        // while filling the full available width in landscape and on iPad.
-        if width > 500 {
-            let spacing: CGFloat = 30
-            let targetItemWidth: CGFloat = 95
-            return max(4, Int((width - spacing) / (targetItemWidth + spacing)))
-        }
-        if width > 400 { return 4 }
-        return 3
-    }
-
-    private static func computeIconItemSize(forWidth width: CGFloat, columnCount: Int) -> CGSize {
-        let itemWidth: CGFloat
-        switch columnCount {
-        case ...3:
-            itemWidth = (width - 30 - 30 * 2 - 30) / 3
-        case 4:
-            itemWidth = (min(width, 430) - 30 - 30 * 3 - 30) / 4
-        default:
-            itemWidth = (width - 30 - 30 * CGFloat(columnCount - 1) - 30) / CGFloat(columnCount)
-        }
-        let itemHeight = itemWidth / 256 * 240 + RetroRomBaseIconViewCell.titleHeight
-        return CGSize(width: max(itemWidth, 1), height: max(itemHeight, 1))
-    }
-
     func makeListLayout() -> UICollectionViewCompositionalLayout {
         var config = UICollectionLayoutListConfiguration(appearance: .plain)
         config.showsSeparators = true
@@ -460,6 +434,19 @@ private extension RetroRomRecentsViewController {
     func observeStateChanges() {
         let state = RetroRomFolderPageState.shared
 
+        RetroRomGridLayoutCalculator.observeRecentsChanges { [weak self] in
+            guard let self else { return }
+            let newLargeCard = RetroRomGridLayoutCalculator.usesLargeCardForRecents()
+            let largeCardChanged = newLargeCard != self.isUsingLargeCard
+            self.isUsingLargeCard = newLargeCard
+            guard self.viewLayout == .icon else { return }
+            if largeCardChanged {
+                self.applySnapshot(animated: false, reloadAllItems: true)
+            }
+            RetroRomGridLayoutCalculator.refresh(self.collectionView)
+        }
+        .store(in: &cancellables)
+
         state.$viewLayout
             .dropFirst()
             .removeDuplicates()
@@ -468,7 +455,6 @@ private extension RetroRomRecentsViewController {
                 guard let self else { return }
                 self.viewLayout = newLayout
                 self.refreshConfigMenu()
-                self.lastLayoutWidth = self.view.bounds.width
                 self.collectionView.setCollectionViewLayout(self.makeLayout(for: newLayout), animated: false)
                 self.applySnapshot(animated: false, reloadAllItems: true)
             }
@@ -644,12 +630,40 @@ private extension RetroRomRecentsViewController {
     func launchGame(_ file: RetroRomFileItem) {
         guard RetroArchX.shared().canRunOnThisDevice() else { return }
         if let core = RetroRomCoreManager.shared.getRunningCore(file) {
-            RetroArchX.playGame(romItem: file, core: core)
-        } else {
-            let picker = RetroRomCoreSelectViewController(action: .runRomWithItem(item: file))
-            let nav    = UINavigationController(rootViewController: picker)
-            present(nav, animated: true)
+            RetroArchX.playGame(romItem: file, core: core, entry: .recents)
+            return
         }
+
+        guard let entryPath = file.entryPath,
+              RetroRomAutoCoreDetector.isAmbiguousFile(file) else {
+            presentCorePicker(for: file)
+            return
+        }
+
+        guard !isDetectingCoreForLaunch else { return }
+        isDetectingCoreForLaunch = true
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let detected = RetroRomAutoCoreDetector.detectCore(atPath: entryPath)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isDetectingCoreForLaunch = false
+                if let core = detected {
+                    _ = file.assignCore(core)
+                    RetroGoLogger.library.info("Auto-detected core \(core.coreId, privacy: .public) before launch for \(file.rawName)")
+                    RetroArchX.playGame(romItem: file, core: core, entry: .recents)
+                } else {
+                    self.presentCorePicker(for: file)
+                }
+            }
+        }
+    }
+
+    func presentCorePicker(for file: RetroRomFileItem) {
+        let picker = RetroRomCoreSelectViewController(action: .runRomWithItem(item: file))
+        picker.launchEntry = .recents
+        let nav    = UINavigationController(rootViewController: picker)
+        present(nav, animated: true)
     }
 
     func makeContextMenu(for file: RetroRomFileItem) -> UIMenu {
@@ -689,6 +703,15 @@ private extension RetroRomRecentsViewController {
         ) { [weak self] _ in
             Vibration.selection.vibrate()
             (self?.tabBarController as? RetroGoTabBarController)?.revealFileInLibrary(file)
+        }
+
+        let coverArtAction = UIAction(
+            title: Bundle.localizedString(forKey: "library_game_info_title"),
+            image: UIImage(systemName: "info.circle")
+        ) { [weak self] _ in
+            Vibration.selection.vibrate()
+            let controller = RetroRomCoverEditViewController(item: file, fromRecents: true)
+            self?.present(controller.makeSheet(), animated: true)
         }
 
         let renameAction = UIAction(
@@ -736,6 +759,7 @@ private extension RetroRomRecentsViewController {
         ])
 
         let editMenu = UIMenu(options: .displayInline, children: [
+            coverArtAction,
             renameAction,
             tagAction,
             removeFromRecentsAction

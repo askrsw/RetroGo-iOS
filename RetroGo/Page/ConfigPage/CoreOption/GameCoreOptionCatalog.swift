@@ -201,9 +201,10 @@ final class GameCoreOptionSession {
     private let inherited: [String: String]
     private let save: ([String: String]) throws -> Void
     var onSaveError: ((Error) -> Void)?
+    var onValueChanged: (() -> Void)?
     /// Set only for the running game's own config session: pushes the resolved
     /// value of changed live options (restartRequired == false) to the core.
-    var liveApply: ((_ key: String, _ value: String) -> Void)?
+    var liveApply: ((_ key: String, _ value: String) -> Bool)?
 
     init(catalog: GameCoreOptionCatalog, overrides: [String: String], inherited: [String: String],
          save: @escaping ([String: String]) throws -> Void) {
@@ -248,13 +249,18 @@ final class GameCoreOptionSession {
 
     private func persist(_ updated: [String: String], affected: [GameCoreOptionCatalog.Option]) -> Bool {
         do {
+            let previous = affected.map(value(for:))
             try save(updated)
             selections = updated
-            if let liveApply {
-                for option in affected where !option.restartRequired {
-                    liveApply(option.key, value(for: option))
-                }
+            var changed = false
+            for (option, oldValue) in zip(affected, previous) {
+                let current = value(for: option)
+                // Keep applying all live options as before. A rejected live
+                // update does not count as an effective change.
+                if !option.restartRequired, let liveApply, !liveApply(option.key, current) { continue }
+                if oldValue != current { changed = true }
             }
+            if changed { onValueChanged?() }
             return true
         } catch {
             onSaveError?(error)

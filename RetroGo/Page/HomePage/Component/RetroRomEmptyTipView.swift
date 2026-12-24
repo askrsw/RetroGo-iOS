@@ -146,7 +146,7 @@ final class RetroRomEmptyTipView: UIView {
             make.trailing.lessThanOrEqualToSuperview().offset(-40)
         }
 
-        // Legal disclaimer — close enough to the button (48pt) to read as
+        // Legal disclaimer — close enough to the button (20pt) to read as
         // its footer, not a separate orphaned element. Pinning bottom to
         // the container is what gives the container its intrinsic height.
         legalLabel.font = UIFont.systemFont(ofSize: 12, weight: .regular)
@@ -157,7 +157,7 @@ final class RetroRomEmptyTipView: UIView {
         container.addSubview(legalLabel)
         legalLabel.snp.makeConstraints { make in
             make.leading.trailing.equalToSuperview().inset(32)
-            make.top.equalTo(importButton.snp.bottom).offset(48)
+            make.top.equalTo(importButton.snp.bottom).offset(20)
             make.bottom.equalToSuperview()
         }
     }

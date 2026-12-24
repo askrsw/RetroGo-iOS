@@ -24,20 +24,53 @@
 //
 
 import UIKit
+import Combine
 import ObjcHelper
 import RACoordinator
 import os
 
+struct RetroRomFolderDisplayConfig: Codable, Equatable {
+    var iconPriority: IconDisplayPriority?
+    var coverAspectRatio: CoverAspectRatio?
+    var gridColumnDensity: GridColumnDensity?
+    var folderSymbolName: String?
+
+    var isEmpty: Bool {
+        iconPriority == nil && coverAspectRatio == nil && gridColumnDensity == nil && folderSymbolName == nil
+    }
+}
+
 final class RetroRomFolderItem: RetroRomBaseItem {
+    @Published private(set) var displayConfig: RetroRomFolderDisplayConfig?
     private(set) var subFolderKeys: Set<String>
     private(set) var subFileKeys: Set<String>
 
     var expand: Bool = false
 
-    init(key: String, rawName: String, showName: String? = nil, parent: String, createAt: Date, updateAt: Date, preferCore: String? = nil, preferIcon: String? = nil, subFolderKeys: Set<String> = [], subFileKeys: Set<String> = []) {
+    init(key: String, rawName: String, showName: String? = nil, parent: String, createAt: Date, updateAt: Date, preferCore: String? = nil, displayConfig: RetroRomFolderDisplayConfig? = nil, subFolderKeys: Set<String> = [], subFileKeys: Set<String> = []) {
+        self.displayConfig = displayConfig
         self.subFolderKeys = subFolderKeys
         self.subFileKeys   = subFileKeys
-        super.init(key: key, rawName: rawName, showName: showName, parent: parent, createAt: createAt, updateAt: updateAt, preferCore: preferCore, preferIcon: preferIcon)
+        super.init(key: key, rawName: rawName, showName: showName, parent: parent, createAt: createAt, updateAt: updateAt, preferCore: preferCore)
+    }
+
+    @MainActor
+    func applySampleConfig(_ config: RetroRomFolderDisplayConfig) {
+        guard isSample else { return }
+        displayConfig = config
+        pulseImage.toggle()
+    }
+
+    @MainActor
+    func updateDisplayConfig(_ config: RetroRomFolderDisplayConfig?) -> Bool {
+        if isSample {
+            return SampleLibrary.shared.update(self, config: config ?? RetroRomFolderDisplayConfig())
+        }
+        let value = config?.isEmpty == true ? nil : config
+        guard RetroRomPersistence.shared.updateFolderDisplayConfig(key: key, config: value) else { return false }
+        displayConfig = value
+        pulseImage.toggle()
+        return true
     }
 
     var isRoot: Bool {
@@ -110,6 +143,7 @@ final class RetroRomFolderItem: RetroRomBaseItem {
     }
 
     override func delete(path: String, indicatorView: RetroRomActivityView) -> Bool {
+        guard !isSample else { return false }
         let filePath = (path.count > 0 ? path + "/" : "") + itemName
         for item in subItems {
             if !item.delete(path: filePath, indicatorView: indicatorView) {

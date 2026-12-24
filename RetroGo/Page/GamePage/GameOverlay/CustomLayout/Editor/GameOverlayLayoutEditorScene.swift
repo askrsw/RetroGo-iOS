@@ -54,6 +54,40 @@ final class GameOverlayLayoutEditorScene: SKScene, GameOverlaySceneLayouting {
     private(set) var layoutData: GameOverlayLayoutData
     private let initialLayoutData: GameOverlayLayoutData
     var hasCustomChanges: Bool { layoutData != initialLayoutData }
+
+    // New combos and macros get a free position in BOTH orientations.
+    // Exclude that automatic placement when detecting manual moves.
+    private var automaticPositions: [Bool: [String: GamePageOverlayInsets]] = [:]
+
+    var savedCapabilities: Set<AnalyticsEvent.LayoutChange> {
+        var result = Set<AnalyticsEvent.LayoutChange>()
+        let combos = layoutData.combos ?? []
+        if combos.contains(where: { $0.binds.count > 1 }) || macroDefinitions.contains(where: { $0.isValid }) {
+            result.insert(.comboButton)
+        }
+        if combos.contains(where: { $0.turbo && !$0.binds.isEmpty }) {
+            result.insert(.turboButton)
+        }
+        let extensionIDs = Set(combos.map(\.id) + macroDefinitions.map(\.id))
+        for portrait in [true, false] {
+            guard let orientation = layoutData.orientation(portrait: portrait) else { continue }
+            let original = initialLayoutData.orientation(portrait: portrait)
+            for (id, item) in orientation.elements {
+                if item.hidden == true { result.insert(.hideButton) }
+                let baseline = extensionIDs.contains(id)
+                    ? automaticPositions[portrait]?[id] ?? original?.elements[id]?.layout : nil
+                if (item.layout != nil && item.layout != baseline) || (item.scale ?? 1) != 1 {
+                    result.insert(.positionLayout)
+                }
+            }
+            if orientation.groups.values.contains(where: {
+                $0.offsetX != 0 || $0.offsetY != 0 || ($0.scale ?? 1) != 1 || $0.fan?.isDefault == false
+            }) || orientation.slots?.contains(where: { $0.key != $0.value }) == true {
+                result.insert(.positionLayout)
+            }
+        }
+        return result
+    }
     /// Session-only: automatic placement in the other orientation does not count as review.
     private(set) var editedOrientations: Set<Bool> = []
     var macroDefinitions: [GameOverlayMacro] { layoutData.macros ?? [] }
@@ -953,6 +987,7 @@ private extension GameOverlayLayoutEditorScene {
         var orientation = data.orientation(portrait: portrait) ?? GameOverlayLayoutData.Orientation()
         var custom = orientation.elements[id] ?? GameOverlayLayoutData.Element()
         custom.layout = resolver.plainInsets(for: rect)
+        automaticPositions[portrait, default: [:]][id] = custom.layout
         custom.hidden = false
         orientation.elements[id] = custom
         var result = data

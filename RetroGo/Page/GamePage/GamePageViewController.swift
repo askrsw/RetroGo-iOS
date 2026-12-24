@@ -53,6 +53,7 @@ final class GamePageViewController: RAGameViewController {
 
     let romItem: RetroRomFileItem?
     let romUrl: URL?
+    let initialState: RetroRomGameStateItem?
     let startTime: Date
     let configSession: GameConfigSession
     /// The single cheat session for this game run (parallels `configSession`).
@@ -66,6 +67,8 @@ final class GamePageViewController: RAGameViewController {
     private(set) var startDate: Date?
 
     private var myLoadingView: GamePageLoadingView?
+    fileprivate var analyticsEntry: AnalyticsEvent.Entry = .other
+    fileprivate var missingBIOS = false
     private var loaded = false
     private var closeRequested = false
     private var closeFinished = false
@@ -77,6 +80,7 @@ final class GamePageViewController: RAGameViewController {
     init(romUrl: URL?, core: EmuCoreInfoItem) {
         self.romItem   = nil
         self.romUrl    = romUrl
+        self.initialState = nil
         self.startTime = Date()
         self.configSession = GameConfigSession(scope: .core, core: core, game: nil)
         self.cheatSession = nil
@@ -96,9 +100,10 @@ final class GamePageViewController: RAGameViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(gameRumbleEnabledChanged), name: .gameRumbleEnabledChanged, object: nil)
     }
 
-    init(romItem: RetroRomFileItem, core: EmuCoreInfoItem) {
+    init(romItem: RetroRomFileItem, core: EmuCoreInfoItem, initialState: RetroRomGameStateItem? = nil) {
         let configSession = GameConfigSession(scope: .game, core: core, game: romItem)
         self.romItem   = romItem
+        self.initialState = initialState
         let entryPath = romItem.entryPath!
         if RetroRomMdsCueSheet.isNeeded(entryPath: entryPath, core: core),
            let cuePath = RetroRomMdsCueSheet.make(mdsPath: entryPath, key: romItem.key) {
@@ -182,6 +187,7 @@ final class GamePageViewController: RAGameViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(updateVideoStretch), name: .stretchVideoToFillChanged, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(updateGameAudioVolume), name: .gameAudioVolumeChanged, object: nil)
 
+        AnalyticsService.shared.setInActiveGame(true)
         myOverlayView.isUserInteractionEnabled = false
         AppStoreProFeatureGate.resetFastForwardNotice()
         configSession.configRetroArch()
@@ -192,6 +198,14 @@ final class GamePageViewController: RAGameViewController {
         // teardown) completes. A dismissed page must never leave an orphan core.
         RetroArchX.shared().start(romUrl?.path(percentEncoded: false), core: core) { [self] success in
             guard success, !closeRequested else {
+                if !closeRequested {
+                    MainActor.assumeIsolated {
+                        let reason: AnalyticsEvent.Failure = missingBIOS ? .missingBIOS :
+                            (romUrl == nil ? .coreLoad : .romLoad)
+                        AnalyticsService.shared.beginGame(core: core, entry: analyticsEntry,
+                                                          cover: hasAnalyticsCover, failure: reason)
+                    }
+                }
                 finishClosing()
                 return
             }
@@ -205,6 +219,7 @@ final class GamePageViewController: RAGameViewController {
             }
             myOverlayView.isUserInteractionEnabled = true
             MainActor.assumeIsolated {
+                beginAnalyticsSegment()
                 updateVideoStretch()
                 if let id = pauseSessionID {
                     GameShaderRuntime.shared.begin(settings: configSession, id: id)
@@ -217,11 +232,20 @@ final class GamePageViewController: RAGameViewController {
 
             startDate = Date()
 
-            if AppSettings.shared.autoSaveLoadState, let coreId = RetroArchX.shared().currentCoreItem?.coreId {
+            if let initialState = self.initialState {
+                let loaded = RetroArchX.shared().loadState(from: initialState.statePath)
+                if loaded { MainActor.assumeIsolated { AnalyticsService.shared.mark(\.used_save_state) } }
+                let key = loaded ? "gamestate_state_loaded" : "gamestate_state_load_failed"
+                let str = String(format: Bundle.localizedString(forKey: key), initialState.itemName)
+                let msg = EmuInGameMessage(message: str, title: nil, type: loaded ? .info : .error, duration: 3.5, priority: 0)
+                self.inGameInfoView.showMessage(msg)
+            } else if AppSettings.shared.autoSaveLoadState, let coreId = RetroArchX.shared().currentCoreItem?.coreId {
                 let name = RetroRomGameStateItem.getAutoSaveStateName(romItem: romItem)
                 let stateFolder = AppConfig.shared.statesFolder + coreId
                 let autoPath = "\(stateFolder)/\(name).state"
-                RetroArchX.shared().loadState(from: autoPath)
+                if RetroArchX.shared().loadState(from: autoPath) {
+                    MainActor.assumeIsolated { AnalyticsService.shared.mark(\.used_save_state) }
+                }
             }
 
             // Rebuild the engine cheat snapshot after the core starts. This must
@@ -514,6 +538,7 @@ final class GamePageViewController: RAGameViewController {
     func closeGame() {
         guard !closeRequested else { return }
         let wasReady = loaded
+        if wasReady { AnalyticsService.shared.finishGame() }
         closeRequested = true
         endPauseSession()
         myToolbarView.closeButton.isEnabled = false
@@ -545,6 +570,7 @@ final class GamePageViewController: RAGameViewController {
         guard !closeFinished else { return }
         closeRequested = true
         closeFinished = true
+        AnalyticsService.shared.setInActiveGame(false)
         endPauseSession()
         myLoadingView?.uninstall()
         myLoadingView = nil
@@ -619,9 +645,28 @@ extension GamePageViewController {
         }
     }
 
+    private var hasAnalyticsCover: Bool {
+        guard let info = romItem?.coverInfo, !info.preferSnapshotOnly else { return false }
+        return info.customFileName?.isEmpty == false || info.hasMatch
+    }
+
+    private func beginAnalyticsSegment() {
+        let analytics = AnalyticsService.shared
+        guard analytics.isConfigured else { return }
+        analytics.beginGame(core: core, entry: analyticsEntry, cover: hasAnalyticsCover)
+        if GamePauseCoordinator.shared.isHoldingPause { analytics.pauseGame(true) }
+        if cheatSession?.hasActiveCheat == true || mameCheatSession?.hasActiveCheat == true {
+            analytics.mark(\.used_cheats)
+        }
+        if RANetplayCoordinator.shared.isNetplayEnabled { analytics.mark(\.used_netplay) }
+        if GameShaderRuntime.shared.applied.preset != nil { analytics.mark(\.used_shader) }
+        if myOverlayView.usesCustomLayout { analytics.mark(\.used_custom_overlay) }
+    }
+
     @objc
     private func appWillBecomeActive() {
         if Self.instance == self, isGameReady {
+            beginAnalyticsSegment()
             if self.startDate == nil {
                 startDate = Date()
             }
@@ -693,36 +738,43 @@ extension RetroArchX {
     static func playGame(romUrl: URL?, core: EmuCoreInfoItem) {
         guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
         guard MainActor.assumeIsolated({ GameFreePlayQuota.allowLaunch(core: core) }) else { return }
-        CoreBiosLaunchCheck.run(core: core) {
+        CoreBiosLaunchCheck.run(core: core) { missingBIOS in
             guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
             guard let currentViewController = UIViewController.currentActive() else {
                 return
             }
             let controller = GamePageViewController(romUrl: romUrl, core: core)
+            controller.analyticsEntry = romUrl == nil ? .other : .library
+            controller.missingBIOS = missingBIOS
             controller.modalPresentationStyle = .fullScreen
             currentViewController.present(controller, animated: true)
             controller.verifyPresentationWasAccepted()
         }
     }
 
-    static func playGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem) {
+    static func playGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem, initialState: RetroRomGameStateItem? = nil,
+                         entry: AnalyticsEvent.Entry = .library) {
         guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
         guard MainActor.assumeIsolated({ GameFreePlayQuota.allowLaunch(core: core) }) else { return }
         // Cores that need a BIOS are checked for it, MAME sets for missing files.
-        CoreBiosLaunchCheck.run(core: core) {
-            MameLaunchCheck.run(game: romItem, core: core) {
-                presentGame(romItem: romItem, core: core)
+        CoreBiosLaunchCheck.run(core: core) { missingBIOS in
+            MameLaunchCheck.run(game: romItem, core: core) { missingMameBIOS in
+                presentGame(romItem: romItem, core: core, initialState: initialState,
+                            entry: initialState == nil ? entry : .saveState, missingBIOS: missingBIOS || missingMameBIOS)
             }
         }
     }
 
-    private static func presentGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem) {
+    private static func presentGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem, initialState: RetroRomGameStateItem?,
+                                    entry: AnalyticsEvent.Entry, missingBIOS: Bool) {
         guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
         guard let currentViewController = UIViewController.currentActive() else {
             return
         }
 
-        let controller = GamePageViewController(romItem: romItem, core: core)
+        let controller = GamePageViewController(romItem: romItem, core: core, initialState: initialState)
+        controller.analyticsEntry = entry
+        controller.missingBIOS = missingBIOS
         controller.modalPresentationStyle = .fullScreen
         currentViewController.present(controller, animated: true)
         controller.verifyPresentationWasAccepted()

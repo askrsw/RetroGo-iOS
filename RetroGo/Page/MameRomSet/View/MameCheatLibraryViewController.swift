@@ -67,6 +67,11 @@ final class MameCheatLibraryViewController: UIViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.cheatBrowse)
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground

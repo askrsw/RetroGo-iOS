@@ -1,0 +1,1488 @@
+{
+  "schemaVersion": 1,
+  "kind": "sampleLibrary",
+  "playable": false,
+  "onlineCoverPolicy": "onFolderOpen",
+  "root": {
+    "id": "collection",
+    "name": { "zh": "我的收藏馆", "en": "My Collection" },
+    "displayConfig": {
+      "folderSymbolName": "star.fill",
+      "iconPriority": "coverFirst",
+      "coverAspectRatio": "square",
+      "gridColumnDensity": "medium"
+    },
+    "folders": [
+      {
+        "id": "nes",
+        "name": { "zh": "红白机时光", "en": "NES Classics" },
+        "displayConfig": {
+          "folderSymbolName": "gamecontroller.fill",
+          "iconPriority": "coverFirst",
+          "coverAspectRatio": "portrait",
+          "gridColumnDensity": "large"
+        },
+        "folders": [],
+        "games": [
+          {
+            "id": "nes_01",
+            "name": { "zh": "超级马力欧兄弟", "en": "Super Mario Bros." },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Super Mario Bros. (World)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 40976,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_02",
+            "name": { "zh": "星之卡比 梦之泉物语", "en": "Kirby's Adventure" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Kirby's Adventure (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 786448,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_03",
+            "name": { "zh": "气球大战", "en": "Balloon Fight" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Balloon Fight (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 24592,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_04",
+            "name": { "zh": "洛克人 2", "en": "Mega Man 2" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Mega Man 2 (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 262160,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_05",
+            "name": { "zh": "恶魔城", "en": "Castlevania" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Castlevania (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_06",
+            "name": { "zh": "银河战士", "en": "Metroid" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Metroid (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_07",
+            "name": { "zh": "魂斗罗", "en": "Contra" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Contra (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_08",
+            "name": { "zh": "超级马力欧兄弟 3", "en": "Super Mario Bros. 3" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Super Mario Bros. 3 (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 393232,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_09",
+            "name": { "zh": "塞尔达传说", "en": "The Legend of Zelda" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Legend of Zelda, The (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_10",
+            "name": { "zh": "钢铁冰球", "en": "Blades of Steel" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Blades of Steel (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_11",
+            "name": { "zh": "唐老鸭历险记", "en": "DuckTales" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "DuckTales (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_12",
+            "name": { "zh": "双截龙 II", "en": "Double Dragon II: The Revenge" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Double Dragon II - The Revenge (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 262160,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_13",
+            "name": { "zh": "敲冰块", "en": "Ice Climber" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Ice Climber (USA, Europe, Korea) (En)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 24592,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_14",
+            "name": { "zh": "炸弹人", "en": "Bomberman" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Bomberman (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 24592,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_15",
+            "name": { "zh": "忍者龙剑传", "en": "Ninja Gaiden" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Ninja Gaiden (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 262160,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_16",
+            "name": { "zh": "宇宙巡航机", "en": "Gradius" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Gradius (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 65552,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_17",
+            "name": { "zh": "拳无虚发", "en": "Punch-Out!!" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Punch-Out!! (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 262160,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_18",
+            "name": { "zh": "泡泡龙", "en": "Bubble Bobble" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Bubble Bobble (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 163856,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_19",
+            "name": { "zh": "热血物语", "en": "River City Ransom" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "River City Ransom (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 262160,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_20",
+            "name": { "zh": "赤色要塞", "en": "Jackal" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Jackal (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_21",
+            "name": { "zh": "最终幻想", "en": "Final Fantasy" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Final Fantasy (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 262160,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_22",
+            "name": { "zh": "光之神话", "en": "Kid Icarus" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Kid Icarus (USA, Europe)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 131088,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_23",
+            "name": { "zh": "大金刚", "en": "Donkey Kong" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Donkey Kong (World) (Rev 1)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 24592,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nes_24",
+            "name": { "zh": "超级魂斗罗", "en": "Super C" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo Entertainment System",
+              "gameName": "Super C (USA)"
+            },
+            "coreId": "fceumm",
+            "fileSize": 262160,
+            "sizeSource": "gamerdb"
+          }
+        ]
+      },
+      {
+        "id": "space",
+        "name": { "zh": "星际挑战", "en": "Space Adventures" },
+        "displayConfig": {
+          "folderSymbolName": "airplane",
+          "iconPriority": "coverFirst",
+          "coverAspectRatio": "landscape",
+          "gridColumnDensity": "large"
+        },
+        "folders": [],
+        "games": [
+          {
+            "id": "art_10",
+            "name": { "zh": "雷鸣峡谷", "en": "Thunder Canyon" },
+            "cover": {
+              "source": "local",
+              "asset": "10_thunder_canyon"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 2097152,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_11",
+            "name": { "zh": "星尘信使", "en": "Stardust Courier" },
+            "cover": {
+              "source": "local",
+              "asset": "11_stardust_courier"
+            },
+            "coreId": "mgba",
+            "fileSize": 4194304,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_12",
+            "name": { "zh": "极光基地", "en": "Aurora Outpost" },
+            "cover": {
+              "source": "local",
+              "asset": "12_aurora_outpost"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 3145728,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_40",
+            "name": { "zh": "土星弯道", "en": "Saturn Drift" },
+            "cover": {
+              "source": "local",
+              "asset": "40_saturn_drift"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_41",
+            "name": { "zh": "失重维修站", "en": "Zero Gravity Garage" },
+            "cover": {
+              "source": "local",
+              "asset": "41_zero_gravity_garage"
+            },
+            "coreId": "mgba",
+            "fileSize": 8388608,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_42",
+            "name": { "zh": "冰月穿梭", "en": "Ice Moon Run" },
+            "cover": {
+              "source": "local",
+              "asset": "42_ice_moon_run"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 2097152,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_43",
+            "name": { "zh": "星云灯塔", "en": "Nebula Beacon" },
+            "cover": {
+              "source": "local",
+              "asset": "43_nebula_beacon"
+            },
+            "coreId": "mgba",
+            "fileSize": 4194304,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_44",
+            "name": { "zh": "彗星矿工", "en": "Comet Miners" },
+            "cover": {
+              "source": "local",
+              "asset": "44_comet_miners"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 3145728,
+            "sizeSource": "estimated"
+          }
+        ]
+      },
+      {
+        "id": "adventure",
+        "name": { "zh": "奇幻冒险", "en": "Fantasy & Adventure" },
+        "displayConfig": {
+          "folderSymbolName": "cat.fill",
+          "iconPriority": "coverFirst",
+          "coverAspectRatio": "square",
+          "gridColumnDensity": "large"
+        },
+        "folders": [
+          {
+            "id": "expeditions",
+            "name": { "zh": "秘境探险", "en": "Lost Worlds" },
+            "displayConfig": {
+              "folderSymbolName": "eye.fill",
+              "iconPriority": "coverFirst",
+              "coverAspectRatio": "landscape",
+              "gridColumnDensity": "large"
+            },
+            "folders": [],
+            "games": [
+              {
+                "id": "art_25",
+                "name": { "zh": "黄金海盗船", "en": "Golden Corsair" },
+                "cover": {
+                  "source": "local",
+                  "asset": "25_golden_corsair"
+                },
+                "coreId": "mgba",
+                "fileSize": 8388608,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_26",
+                "name": { "zh": "恐龙火山岛", "en": "Volcano Island" },
+                "cover": {
+                  "source": "local",
+                  "asset": "26_volcano_island"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 2097152,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_27",
+                "name": { "zh": "暗夜忍者", "en": "Night Ninja" },
+                "cover": {
+                  "source": "local",
+                  "asset": "27_night_ninja"
+                },
+                "coreId": "mgba",
+                "fileSize": 4194304,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_28",
+                "name": { "zh": "西部荒野", "en": "Wild Frontier" },
+                "cover": {
+                  "source": "local",
+                  "asset": "28_wild_frontier"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 3145728,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_50",
+                "name": { "zh": "冰川遗迹", "en": "Glacier Ruins" },
+                "cover": {
+                  "source": "local",
+                  "asset": "50_glacier_ruins"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 2097152,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_51",
+                "name": { "zh": "深海寻踪", "en": "Abyssal Trail" },
+                "cover": {
+                  "source": "local",
+                  "asset": "51_abyssal_trail"
+                },
+                "coreId": "mgba",
+                "fileSize": 4194304,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_52",
+                "name": { "zh": "沙丘谜城", "en": "Dune Citadel" },
+                "cover": {
+                  "source": "local",
+                  "asset": "52_dune_citadel"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 3145728,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_53",
+                "name": { "zh": "林间吊桥", "en": "Canopy Crossing" },
+                "cover": {
+                  "source": "local",
+                  "asset": "53_canopy_crossing"
+                },
+                "coreId": "gambatte",
+                "fileSize": 524288,
+                "sizeSource": "estimated"
+              }
+            ]
+          },
+          {
+            "id": "fantasy",
+            "name": { "zh": "幻想之旅", "en": "Enchanted Worlds" },
+            "displayConfig": {
+              "folderSymbolName": "sailboat.fill",
+              "iconPriority": "coverFirst",
+              "coverAspectRatio": "portrait",
+              "gridColumnDensity": "large"
+            },
+            "folders": [],
+            "games": [
+              {
+                "id": "art_13",
+                "name": { "zh": "龙眠花谷", "en": "Dragonblossom Valley" },
+                "cover": {
+                  "source": "local",
+                  "asset": "13_dragonblossom_valley"
+                },
+                "coreId": "gambatte",
+                "fileSize": 524288,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_14",
+                "name": { "zh": "月夜灵狐", "en": "Moonfox" },
+                "cover": {
+                  "source": "local",
+                  "asset": "14_moonfox"
+                },
+                "coreId": "mgba",
+                "fileSize": 16777216,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_15",
+                "name": { "zh": "云海列车", "en": "Cloud Express" },
+                "cover": {
+                  "source": "local",
+                  "asset": "15_cloud_express"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 1048576,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_29",
+                "name": { "zh": "荣耀骑士", "en": "Knight of Honor" },
+                "cover": {
+                  "source": "local",
+                  "asset": "29_knight_of_honor"
+                },
+                "coreId": "gambatte",
+                "fileSize": 524288,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_54",
+                "name": { "zh": "星灯法师", "en": "Starlight Mage" },
+                "cover": {
+                  "source": "local",
+                  "asset": "54_starlight_mage"
+                },
+                "coreId": "mgba",
+                "fileSize": 16777216,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_55",
+                "name": { "zh": "浮岛风帆", "en": "Skyward Sails" },
+                "cover": {
+                  "source": "local",
+                  "asset": "55_skyward_sails"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 1048576,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_56",
+                "name": { "zh": "雪原鹿王", "en": "Frostbound Stag" },
+                "cover": {
+                  "source": "local",
+                  "asset": "56_frostbound_stag"
+                },
+                "coreId": "melondsds",
+                "fileSize": 33554432,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_57",
+                "name": { "zh": "蘑菇之塔", "en": "Mushroom Spire" },
+                "cover": {
+                  "source": "local",
+                  "asset": "57_mushroom_spire"
+                },
+                "coreId": "mgba",
+                "fileSize": 8388608,
+                "sizeSource": "estimated"
+              }
+            ]
+          }
+        ],
+        "games": [
+          {
+            "id": "art_58",
+            "name": { "zh": "灵猫奇旅", "en": "Mystic Whiskers" },
+            "cover": {
+              "source": "local",
+              "asset": "58_mystic_whiskers"
+            },
+            "coreId": "mgba",
+            "fileSize": 8388608,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_59",
+            "name": { "zh": "天空岛", "en": "Sky Island" },
+            "cover": {
+              "source": "local",
+              "asset": "59_sky_island"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 3145728,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_60",
+            "name": { "zh": "地牢游侠", "en": "Dungeon Ranger" },
+            "cover": {
+              "source": "local",
+              "asset": "60_dungeon_ranger"
+            },
+            "coreId": "mgba",
+            "fileSize": 4194304,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_61",
+            "name": { "zh": "冰境地牢", "en": "Frostkeep" },
+            "cover": {
+              "source": "local",
+              "asset": "61_frostkeep"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_62",
+            "name": { "zh": "沙海巨鲸", "en": "Dune Whale" },
+            "cover": {
+              "source": "local",
+              "asset": "62_dune_whale"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 4194304,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_63",
+            "name": { "zh": "竹林小侠", "en": "Bamboo Dash" },
+            "cover": {
+              "source": "local",
+              "asset": "63_bamboo_dash"
+            },
+            "coreId": "mgba",
+            "fileSize": 16777216,
+            "sizeSource": "estimated"
+          }
+        ]
+      },
+      {
+        "id": "puzzles",
+        "name": { "zh": "益智小品", "en": "Puzzle Picks" },
+        "displayConfig": {
+          "folderSymbolName": "puzzlepiece.fill",
+          "iconPriority": "coverFirst",
+          "coverAspectRatio": "square",
+          "gridColumnDensity": "large"
+        },
+        "folders": [],
+        "games": [
+          {
+            "id": "art_16",
+            "name": { "zh": "晶石迷阵", "en": "Crystal Maze" },
+            "cover": {
+              "source": "local",
+              "asset": "16_crystal_maze"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_17",
+            "name": { "zh": "齿轮奇境", "en": "Clockwork Wonders" },
+            "cover": {
+              "source": "local",
+              "asset": "17_clockwork_wonders"
+            },
+            "coreId": "mgba",
+            "fileSize": 8388608,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_18",
+            "name": { "zh": "糖果方舟", "en": "Candy Ark" },
+            "cover": {
+              "source": "local",
+              "asset": "18_candy_ark"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 2097152,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_45",
+            "name": { "zh": "镜光折射", "en": "Prism Shift" },
+            "cover": {
+              "source": "local",
+              "asset": "45_prism_shift"
+            },
+            "coreId": "gambatte",
+            "fileSize": 524288,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_46",
+            "name": { "zh": "方块港湾", "en": "Block Harbor" },
+            "cover": {
+              "source": "local",
+              "asset": "46_block_harbor"
+            },
+            "coreId": "mgba",
+            "fileSize": 16777216,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_47",
+            "name": { "zh": "磁力工坊", "en": "Magnet Works" },
+            "cover": {
+              "source": "local",
+              "asset": "47_magnet_works"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 1048576,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_48",
+            "name": { "zh": "纸片森林", "en": "Paperwood" },
+            "cover": {
+              "source": "local",
+              "asset": "48_paperwood"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_49",
+            "name": { "zh": "泡泡星球", "en": "Bubble Orbit" },
+            "cover": {
+              "source": "local",
+              "asset": "49_bubble_orbit"
+            },
+            "coreId": "mgba",
+            "fileSize": 8388608,
+            "sizeSource": "estimated"
+          }
+        ]
+      },
+      {
+        "id": "pocket",
+        "name": { "zh": "口袋世界", "en": "Pocket Worlds" },
+        "displayConfig": {
+          "folderSymbolName": "dpad.fill",
+          "iconPriority": "coverFirst",
+          "coverAspectRatio": "square",
+          "gridColumnDensity": "large"
+        },
+        "folders": [
+          {
+            "id": "sports",
+            "name": { "zh": "迷你运动会", "en": "Pocket Sports" },
+            "displayConfig": {
+              "folderSymbolName": "figure.indoor.soccer",
+              "iconPriority": "coverFirst",
+              "coverAspectRatio": "landscape",
+              "gridColumnDensity": "large"
+            },
+            "folders": [],
+            "games": [
+              {
+                "id": "art_22",
+                "name": { "zh": "碧浪飞帆", "en": "Emerald Regatta" },
+                "cover": {
+                  "source": "local",
+                  "asset": "22_emerald_regatta"
+                },
+                "coreId": "mgba",
+                "fileSize": 16777216,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_23",
+                "name": { "zh": "沙海拉力", "en": "Dune Rally" },
+                "cover": {
+                  "source": "local",
+                  "asset": "23_dune_rally"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 1048576,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_24",
+                "name": { "zh": "绿茵旋风", "en": "Stadium Strikers" },
+                "cover": {
+                  "source": "local",
+                  "asset": "24_stadium_strikers"
+                },
+                "coreId": "melondsds",
+                "fileSize": 33554432,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_30",
+                "name": { "zh": "极限飞轮", "en": "Summit Sprint" },
+                "cover": {
+                  "source": "local",
+                  "asset": "30_summit_sprint"
+                },
+                "coreId": "mgba",
+                "fileSize": 16777216,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_31",
+                "name": { "zh": "网球决胜局", "en": "Match Point" },
+                "cover": {
+                  "source": "local",
+                  "asset": "31_match_point"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 1048576,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_32",
+                "name": { "zh": "浪尖追风", "en": "Wave Rider" },
+                "cover": {
+                  "source": "local",
+                  "asset": "32_wave_rider"
+                },
+                "coreId": "melondsds",
+                "fileSize": 33554432,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_33",
+                "name": { "zh": "街角滑板", "en": "Sidewalk Jam" },
+                "cover": {
+                  "source": "local",
+                  "asset": "33_sidewalk_jam"
+                },
+                "coreId": "mgba",
+                "fileSize": 8388608,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_34",
+                "name": { "zh": "冰上对决", "en": "Ice Clash" },
+                "cover": {
+                  "source": "local",
+                  "asset": "34_ice_clash"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 2097152,
+                "sizeSource": "estimated"
+              }
+            ],
+            "fallbackSymbolName": "figure.soccer"
+          },
+          {
+            "id": "cozy",
+            "name": { "zh": "悠闲时光", "en": "Cozy Days" },
+            "displayConfig": {
+              "folderSymbolName": "figure.2.and.child.holdinghands",
+              "iconPriority": "coverFirst",
+              "coverAspectRatio": "square",
+              "gridColumnDensity": "large"
+            },
+            "folders": [],
+            "games": [
+              {
+                "id": "art_19",
+                "name": { "zh": "荷塘小侠", "en": "Lotus Leap" },
+                "cover": {
+                  "source": "local",
+                  "asset": "19_lotus_leap"
+                },
+                "coreId": "mgba",
+                "fileSize": 4194304,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_20",
+                "name": { "zh": "口袋农场", "en": "Pocket Farm" },
+                "cover": {
+                  "source": "local",
+                  "asset": "20_pocket_farm"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 3145728,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_21",
+                "name": { "zh": "风之邮局", "en": "Wind Post" },
+                "cover": {
+                  "source": "local",
+                  "asset": "21_wind_post"
+                },
+                "coreId": "gambatte",
+                "fileSize": 524288,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_35",
+                "name": { "zh": "雨巷茶屋", "en": "Rainy Tea House" },
+                "cover": {
+                  "source": "local",
+                  "asset": "35_rainy_tea_house"
+                },
+                "coreId": "mgba",
+                "fileSize": 4194304,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_36",
+                "name": { "zh": "云朵烘焙坊", "en": "Cloud Bakery" },
+                "cover": {
+                  "source": "local",
+                  "asset": "36_cloud_bakery"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 3145728,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_37",
+                "name": { "zh": "夏夜萤火", "en": "Firefly Summer" },
+                "cover": {
+                  "source": "local",
+                  "asset": "37_firefly_summer"
+                },
+                "coreId": "gambatte",
+                "fileSize": 524288,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_38",
+                "name": { "zh": "小岛慢车", "en": "Island Tram" },
+                "cover": {
+                  "source": "local",
+                  "asset": "38_island_tram"
+                },
+                "coreId": "mgba",
+                "fileSize": 16777216,
+                "sizeSource": "estimated"
+              },
+              {
+                "id": "art_39",
+                "name": { "zh": "围炉小屋", "en": "Fireside Cottage" },
+                "cover": {
+                  "source": "local",
+                  "asset": "39_fireside_cottage"
+                },
+                "coreId": "mesen-s",
+                "fileSize": 1048576,
+                "sizeSource": "estimated"
+              }
+            ]
+          }
+        ],
+        "games": [
+          {
+            "id": "art_64",
+            "name": { "zh": "微型城市", "en": "Tiny Metropolis" },
+            "cover": {
+              "source": "local",
+              "asset": "64_tiny_metropolis"
+            },
+            "coreId": "gambatte",
+            "fileSize": 524288,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_65",
+            "name": { "zh": "跳跳少女", "en": "Jump Jet" },
+            "cover": {
+              "source": "local",
+              "asset": "65_jump_jet"
+            },
+            "coreId": "mgba",
+            "fileSize": 4194304,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_66",
+            "name": { "zh": "口袋黑客", "en": "Pocket Hacker" },
+            "cover": {
+              "source": "local",
+              "asset": "66_pocket_hacker"
+            },
+            "coreId": "gambatte",
+            "fileSize": 1048576,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_67",
+            "name": { "zh": "节奏大陆", "en": "Rhythm Isles" },
+            "cover": {
+              "source": "local",
+              "asset": "67_rhythm_isles"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_68",
+            "name": { "zh": "弹珠工坊", "en": "Marble Works" },
+            "cover": {
+              "source": "local",
+              "asset": "68_marble_works"
+            },
+            "coreId": "mesen-s",
+            "fileSize": 2097152,
+            "sizeSource": "estimated"
+          },
+          {
+            "id": "art_69",
+            "name": { "zh": "星夜快递", "en": "Midnight Delivery" },
+            "cover": {
+              "source": "local",
+              "asset": "69_midnight_delivery"
+            },
+            "coreId": "mgba",
+            "fileSize": 8388608,
+            "sizeSource": "estimated"
+          }
+        ]
+      },
+      {
+        "id": "nds",
+        "name": { "zh": "双屏记忆", "en": "DS Classics" },
+        "displayConfig": {
+          "folderSymbolName": "rectangle.fill.on.rectangle.fill",
+          "iconPriority": "coverFirst",
+          "coverAspectRatio": "square",
+          "gridColumnDensity": "large"
+        },
+        "folders": [],
+        "games": [
+          {
+            "id": "nds_01",
+            "name": { "zh": "马力欧卡丁车 DS", "en": "Mario Kart DS" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Mario Kart DS (USA, Australia) (En,Fr,De,Es,It)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_02",
+            "name": { "zh": "动物森友会", "en": "Animal Crossing - Wild World" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Animal Crossing - Wild World (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_03",
+            "name": { "zh": "耀西岛 DS", "en": "Yoshi's Island DS" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Yoshi's Island DS (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_04",
+            "name": { "zh": "俄罗斯方块 DS", "en": "Tetris DS" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Tetris DS (USA, Australia)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 16777216,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_05",
+            "name": { "zh": "逆转裁判", "en": "Phoenix Wright - Ace Attorney" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Phoenix Wright - Ace Attorney (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_06",
+            "name": { "zh": "雷顿教授与不可思议的小镇", "en": "Professor Layton and the Curious Village" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Professor Layton and the Curious Village (USA, Australia)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_07",
+            "name": { "zh": "索尼克冲刺", "en": "Sonic Rush" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Sonic Rush (USA) (En,Ja,Fr,De,Es,It)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_08",
+            "name": { "zh": "星之卡比 超究极豪华版", "en": "Kirby Super Star Ultra" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Kirby Super Star Ultra (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 134217728,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_09",
+            "name": { "zh": "新超级马力欧兄弟", "en": "New Super Mario Bros." },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "New Super Mario Bros. (USA, Australia)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_10",
+            "name": { "zh": "料理妈妈", "en": "Cooking Mama" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Cooking Mama (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_11",
+            "name": { "zh": "塞尔达传说 幻影沙漏", "en": "The Legend of Zelda: Phantom Hourglass" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Legend of Zelda, The - Phantom Hourglass (USA) (En,Fr,Es)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_12",
+            "name": { "zh": "节奏天国", "en": "Rhythm Heaven" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Rhythm Heaven (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 134217728,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_13",
+            "name": { "zh": "超级马力欧 64 DS", "en": "Super Mario 64 DS" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Super Mario 64 DS (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 16777216,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_14",
+            "name": { "zh": "恶魔城 苍月十字架", "en": "Castlevania: Dawn of Sorrow" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Castlevania - Dawn of Sorrow (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_15",
+            "name": { "zh": "马力欧派对 DS", "en": "Mario Party DS" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Mario Party DS (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_16",
+            "name": { "zh": "洛克人 ZX", "en": "Mega Man ZX" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Mega Man ZX (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_17",
+            "name": { "zh": "高级战争 双重打击", "en": "Advance Wars: Dual Strike" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Advance Wars - Dual Strike (USA, Australia)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_18",
+            "name": { "zh": "精英节拍特工", "en": "Elite Beat Agents" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Elite Beat Agents (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 134217728,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_19",
+            "name": { "zh": "时空之轮", "en": "Chrono Trigger" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Chrono Trigger (USA) (En,Fr)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 134217728,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_20",
+            "name": { "zh": "摸摸瓦力欧", "en": "WarioWare: Touched!" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "WarioWare - Touched! (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_21",
+            "name": { "zh": "绘图方块 DS", "en": "Picross DS" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Picross DS (USA) (En,Fr,Es)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 33554432,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_22",
+            "name": { "zh": "勇者斗恶龙 IX", "en": "Dragon Quest IX: Sentinels of the Starry Skies" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Dragon Quest IX - Sentinels of the Starry Skies (USA) (En,Fr,Es)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 268435456,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_23",
+            "name": { "zh": "索尼克冲刺大冒险", "en": "Sonic Rush Adventure" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Sonic Rush Adventure (USA) (En,Ja,Fr,De,Es,It)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          },
+          {
+            "id": "nds_24",
+            "name": { "zh": "触摸！卡比", "en": "Kirby: Canvas Curse" },
+            "cover": {
+              "source": "online",
+              "rdbName": "Nintendo - Nintendo DS",
+              "gameName": "Kirby - Canvas Curse (USA)"
+            },
+            "coreId": "melondsds",
+            "fileSize": 67108864,
+            "sizeSource": "gamerdb"
+          }
+        ]
+      }
+    ],
+    "games": [
+      {
+        "id": "art_05",
+        "name": { "zh": "丛林奇遇", "en": "Jungle Quest" },
+        "cover": {
+          "source": "local",
+          "asset": "05_jungle_quest"
+        },
+        "coreId": "gambatte",
+        "fileSize": 524288,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_03",
+        "name": { "zh": "红叶武士", "en": "Crimson Samurai" },
+        "cover": {
+          "source": "local",
+          "asset": "03_crimson_samurai"
+        },
+        "coreId": "mgba",
+        "fileSize": 4194304,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_06",
+        "name": { "zh": "街头扣篮", "en": "Street Dunk" },
+        "cover": {
+          "source": "local",
+          "asset": "06_street_dunk"
+        },
+        "coreId": "mgba",
+        "fileSize": 16777216,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_01",
+        "name": { "zh": "落日狂飙", "en": "Sunset Circuit" },
+        "cover": {
+          "source": "local",
+          "asset": "01_sunset_circuit"
+        },
+        "coreId": "mgba",
+        "fileSize": 8388608,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_08",
+        "name": { "zh": "赛博机甲 X", "en": "Cyber Mech X" },
+        "cover": {
+          "source": "local",
+          "asset": "08_cyber_mech_x"
+        },
+        "coreId": "melondsds",
+        "fileSize": 33554432,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_07",
+        "name": { "zh": "珊瑚秘境", "en": "Coral Cove" },
+        "cover": {
+          "source": "local",
+          "asset": "07_coral_cove"
+        },
+        "coreId": "mesen-s",
+        "fileSize": 1048576,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_02",
+        "name": { "zh": "星际巡航 III", "en": "Star Patrol III" },
+        "cover": {
+          "source": "local",
+          "asset": "02_star_patrol_iii"
+        },
+        "coreId": "mesen-s",
+        "fileSize": 2097152,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_09",
+        "name": { "zh": "雪山竞速", "en": "Alpine Rush" },
+        "cover": {
+          "source": "local",
+          "asset": "09_alpine_rush"
+        },
+        "coreId": "mgba",
+        "fileSize": 8388608,
+        "sizeSource": "estimated"
+      },
+      {
+        "id": "art_04",
+        "name": { "zh": "月下古堡 IV", "en": "Moonlit Keep IV" },
+        "cover": {
+          "source": "local",
+          "asset": "04_moonlit_keep_iv"
+        },
+        "coreId": "mesen-s",
+        "fileSize": 3145728,
+        "sizeSource": "estimated"
+      }
+    ]
+  }
+}

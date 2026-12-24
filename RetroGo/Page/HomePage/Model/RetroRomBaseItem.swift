@@ -40,7 +40,6 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     let createAt: Date
     private(set) var updateAt: Date
     private(set) var preferCore:String?
-    private(set) var preferIcon: String?
 
     @objc
     dynamic var pulseText: Bool = false
@@ -48,7 +47,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     @objc
     dynamic var pulseImage: Bool = false
 
-    init(key: String, rawName: String, showName: String?, parent: String, createAt: Date, updateAt: Date, preferCore: String?, preferIcon: String?) {
+    init(key: String, rawName: String, showName: String?, parent: String, createAt: Date, updateAt: Date, preferCore: String?) {
         self.key      = key
         self.rawName  = rawName
         self.showName = showName
@@ -56,7 +55,6 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
         self.createAt = createAt
         self.updateAt = updateAt
         self.preferCore = preferCore
-        self.preferIcon = preferIcon
     }
 
     var playedTime: Int? {
@@ -77,6 +75,13 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
         } else {
             return showName ?? rawName
         }
+    }
+
+    @MainActor var libraryTitle: String {
+        guard let file = self as? RetroRomFileItem,
+              !file.isSample, showName == nil,
+              !RetroRomLibraryDisplayPreferences.shared.showExtensions else { return itemName }
+        return (rawName as NSString).deletingPathExtension
     }
 
     var itemPageTitle: String {
@@ -118,7 +123,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     var parentFolderItem: RetroRomFolderItem? {
-        RetroRomFileManager.shared.folderItem(key: parent)
+        isSample ? nil : RetroRomFileManager.shared.folderItem(key: parent)
     }
 
     // Name of the file (or folder) within its parent directory
@@ -152,6 +157,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     /// MAME set); roms.db must already hold the new name.
     func updateRawNameAfterFileReplacement(_ name: String) {
         rawName = name
+        _latinFileName = nil
         pulseText = !pulseText
     }
 
@@ -163,6 +169,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     func updateShowName(_ name: String) -> Bool {
+        guard !isSample else { return false }
         if RetroRomPersistence.shared.updateShowName(name, key: key, isFolder: isFolder) {
             showName = name
             pulseText = !pulseText
@@ -177,6 +184,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     func moveToFolder(_ folder: String) -> Bool {
+        guard !isSample, !folder.hasPrefix(Self.samplePrefix) else { return false }
         if RetroRomPersistence.shared.updateItemParent(folder, key: key, isFolder: isFolder) {
             let parentFolderItem = self.parentFolderItem
             if self.isFile {
@@ -192,6 +200,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     func assignCore(_ core: EmuCoreInfoItem) -> Bool {
+        guard !isSample else { return false }
         guard preferCore != core.coreId else { return true }
 
         let result: Bool

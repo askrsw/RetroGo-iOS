@@ -41,10 +41,10 @@ enum CoreBiosLaunchCheck {
     }
 
     /// Call on the main thread; `launch` runs on the main thread.
-    static func run(core: EmuCoreInfoItem, launch: @escaping () -> Void) {
+    static func run(core: EmuCoreInfoItem, launch: @escaping (_ missingBIOS: Bool) -> Void) {
         dispatchPrecondition(condition: .onQueue(.main))
         guard readiness(for: core) == false else {
-            launch()
+            launch(false)
             return
         }
         let required = (core.firmwares ?? []).filter { !$0.optional }
@@ -65,7 +65,7 @@ enum CoreBiosLaunchCheck {
                                       message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "cancel"), style: .cancel))
         alert.addAction(UIAlertAction(title: Bundle.localizedString(forKey: "bios_check_launch_anyway"), style: .default) { _ in
-            launch()
+            launch(true)
         })
         UIViewController.currentActive()?.present(alert, animated: true)
     }

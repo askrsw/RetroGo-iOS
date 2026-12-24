@@ -51,9 +51,6 @@ final class SystemDocumentBrowser: UIDocumentBrowserViewController {
         additionalTrailingNavigationBarButtonItems = [
             UIBarButtonItem(image: UIImage(named: "Icon_symbol"), style: .plain, target: self, action: #selector(settingsAction)),
         ]
-
-        WhatsNewViewController.showIfNeeded()
-        AppWelcomeViewController.showIfNeeded()
     }
 }
 

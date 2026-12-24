@@ -1,0 +1,187 @@
+{
+  "id": "library_style",
+  "order": 1,
+  "visualKey": "library_style",
+  "featured": true,
+  "category": "library",
+  "iconSymbol": "rectangle.grid.2x2.fill",
+  "accentHex": "#53ACFF",
+  "eyebrow": {
+    "zh": "游戏库 · 封面与布局",
+    "en": "LIBRARY · COVERS & LAYOUTS"
+  },
+  "shortTitle": {
+    "zh": "游戏库外观",
+    "en": "Library Style"
+  },
+  "title": {
+    "zh": "打造属于你的游戏收藏馆",
+    "en": "Make Your Game Library Your Own"
+  },
+  "subtitle": {
+    "zh": "自动匹配游戏封面，给文件夹换上图标，再为每一组收藏挑选合适的布局。",
+    "en": "Auto-match covers and customize folder icons and layouts."
+  },
+  "detailHeadline": {
+    "zh": "在游戏库看封面，在「最近」看截图",
+    "en": "Browse by cover. Pick up where you left off."
+  },
+  "detailSummary": {
+    "zh": "给「奇幻冒险」配一只猫，把「迷你运动会」排成两列横版大卡片。翻看收藏时，你可以优先看封面。回到「最近」，依然能看到上次游玩的画面。",
+    "en": "Give Fantasy & Adventure a cat icon, or show off the races in Pocket Sports with wide covers. Your Library can show cover art while Recents shows the last screen you saw in each game."
+  },
+  "exampleHeight": 380,
+  "examples": [
+    {
+      "guideStep": 1,
+      "image": {
+        "zh": "feature_library_style_settings_zh",
+        "en": "feature_library_style_settings_en"
+      },
+      "caption": {
+        "zh": "在「游戏库外观」中选择优先显示的图片，再设定默认封面比例和网格列数。",
+        "en": "Choose whether covers or screenshots come first, then set the default shape and spacing."
+      }
+    },
+    {
+      "guideStep": 1,
+      "image": {
+        "zh": "feature_library_style_home_zh",
+        "en": "feature_library_style_home_en"
+      },
+      "caption": {
+        "zh": "用图标区分收藏，用封面找游戏。",
+        "en": "Spot a folder by its icon and a game by its cover."
+      }
+    },
+    {
+      "guideStep": 2,
+      "image": {
+        "zh": "feature_library_style_details_zh",
+        "en": "feature_library_style_details_en"
+      },
+      "caption": {
+        "zh": "长按游戏，打开「游戏详情」。这里可以换封面，也能查看当前图片的来源。",
+        "en": "Game Info shows the current cover and where it came from."
+      }
+    },
+    {
+      "guideStep": 2,
+      "image": {
+        "zh": "feature_library_style_covers_zh",
+        "en": "feature_library_style_covers_en"
+      },
+      "caption": {
+        "zh": "从「精选封面」挑一张喜欢的插画，给自己的游戏换个样子。",
+        "en": "Choose an illustration from Featured Covers to give a game a new look."
+      }
+    },
+    {
+      "guideStep": 3,
+      "image": {
+        "zh": "feature_library_style_icons_zh",
+        "en": "feature_library_style_icons_en"
+      },
+      "caption": {
+        "zh": "长按文件夹，选「设置图标」。给冒险游戏选一只猫，给益智游戏选一块拼图。",
+        "en": "Try a cat for adventures or a puzzle piece for brainteasers."
+      }
+    },
+    {
+      "guideStep": 3,
+      "image": {
+        "zh": "feature_library_style_adventure_zh",
+        "en": "feature_library_style_adventure_en"
+      },
+      "caption": {
+        "zh": "打开「奇幻冒险」，两个子文件夹和六款游戏排在一起。",
+        "en": "Fantasy & Adventure keeps two subfolders above six games."
+      }
+    },
+    {
+      "guideStep": 4,
+      "image": {
+        "zh": "feature_library_style_folder_zh",
+        "en": "feature_library_style_folder_en"
+      },
+      "caption": {
+        "zh": "在「文件夹外观」中为「奇幻冒险」选用正方形封面和宽松布局。",
+        "en": "Enchanted Worlds uses Portrait (3:4) covers and a Spacious grid."
+      }
+    },
+    {
+      "guideStep": 4,
+      "image": {
+        "zh": "feature_library_style_landscape_zh",
+        "en": "feature_library_style_landscape_en"
+      },
+      "caption": {
+        "zh": "横版 4:3，适合展示海上的帆船和沙地上的赛车。",
+        "en": "The wide 4:3 layout gives sailboats and rally cars room to move."
+      }
+    },
+    {
+      "guideStep": 4,
+      "image": {
+        "zh": "feature_library_style_portrait_zh",
+        "en": "feature_library_style_portrait_en"
+      },
+      "caption": {
+        "zh": "竖版 3:4，适合「幻想之旅」里腾空的龙和穿过云海的列车。",
+        "en": "Tall 3:4 covers show the dragon in flight and the train climbing through the clouds."
+      }
+    },
+    {
+      "guideStep": 5,
+      "image": {
+        "zh": "feature_library_style_recents_setting_zh",
+        "en": "feature_library_style_recents_setting_en"
+      },
+      "caption": {
+        "zh": "在「最近外观」中选用横版（4:3）和宽松布局，游戏库的布局保持不变。",
+        "en": "Choose Landscape (4:3) and Spacious in Recents Appearance without changing your Library layout."
+      }
+    },
+    {
+      "guideStep": 5,
+      "image": {
+        "zh": "feature_library_style_recents_zh",
+        "en": "feature_library_style_recents_en"
+      },
+      "caption": {
+        "zh": "「最近」默认优先显示游戏截图。看一眼棋盘，就知道上次玩到了哪儿。",
+        "en": "Recents shows screenshots by default, so you can recognize the last level you played."
+      }
+    }
+  ],
+  "steps": {
+    "zh": [
+      "在游戏库首页切换到「图标」视图，点右上角的调节按钮，选择「显示样式」。选中「游戏封面优先」，就能优先看到 RetroGo 自动匹配到的封面。",
+      "没匹配到，或想换一张？长按游戏，打开「游戏详情」，从「精选封面」或相册里挑选，也可以在线搜索英文游戏名。",
+      "长按文件夹，选择「设置图标」。挑一个图案，预览效果后点右上角的勾保存。",
+      "在「游戏库外观」中设置默认封面比例和网格列数。要单独调整某个文件夹，长按它，选择「文件夹外观」。",
+      "打开「最近」，在「图标」视图中点右上角的调节按钮，选择「显示样式」。这里可以独立调整图片优先级、封面比例和网格列数。"
+    ],
+    "en": [
+      "In Library, switch to Icon view. Tap the sliders in the top right, then choose Display Options. Select Prefer Game Covers to show matching cover art when available.",
+      "To replace a cover or add a missing one, touch and hold a game and choose Game Info. Pick an image from Featured Covers or Photos, or tap Search Online and enter the game’s English title.",
+      "Touch and hold a folder and choose Set Icon. Pick a symbol, preview it on the folder, then tap the checkmark to save.",
+      "Set the default cover shape and grid density in Library Appearance. To give one folder a different layout, touch and hold it and choose Folder Appearance.",
+      "In Recents, switch to Icon view, tap the sliders in the top right, and choose Display Options. You can change the image priority, cover shape, and grid density here without changing your Library."
+    ]
+  },
+  "tips": {
+    "zh": [
+      "游戏多时，试试「紧凑」，一屏能看见更多收藏。想看清封面细节，选「宽松」。",
+      "手动指定的封面会优先显示。想重新按页面偏好显示图片，在「游戏详情」中选择「恢复默认」。"
+    ],
+    "en": [
+      "Choose Compact to see more games at once, or Spacious for a closer look at the artwork.",
+      "A cover you choose takes priority. To use your display preferences again, open Game Info and tap Restore Default."
+    ]
+  },
+  "note": {
+    "zh": "在「我的收藏馆」里试着换封面、改图标、调布局。示例不含可运行的游戏，移除后也不会影响你的游戏和存档。",
+    "en": "Try new covers, icons, and layouts in My Collection. This sample library contains no playable games. Removing it won’t affect your games or saves."
+  }
+}

@@ -45,6 +45,7 @@ enum RetroGoFeatureCategory: String, Decodable, CaseIterable, Hashable {
 }
 
 struct RetroGoFeatureExample: Decodable, Hashable {
+    let guideStep: Int?
     let image: [String: String]
     let caption: [String: String]?
 
@@ -167,6 +168,11 @@ struct RetroGoFeatureItem: Decodable, Hashable {
 enum RetroGoFeatureCatalog {
     /// Loads every per-feature JSON file under `Data/jsons/feature`, sorted by `(order, id)`.
     static func loadAll() -> [RetroGoFeatureItem] {
+        let language = Bundle.currentSimpleLanguageKey()
+        return bundledItems.filter { $0.title[language] != nil || $0.title["en"] != nil }
+    }
+
+    private static let bundledItems: [RetroGoFeatureItem] = {
         guard let urls = Bundle.main.urls(
             forResourcesWithExtension: "json",
             subdirectory: "Data/jsons/feature"
@@ -192,7 +198,7 @@ enum RetroGoFeatureCatalog {
             if lo != ro { return lo < ro }
             return lhs.id < rhs.id
         }
-    }
+    }()
 }
 
 private extension UIColor {

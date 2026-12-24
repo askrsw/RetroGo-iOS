@@ -90,6 +90,7 @@ final class MameCheatListViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.cheatBrowse)
         attachGamePauseLeaseToPresentation(gamePauseLease)
     }
 

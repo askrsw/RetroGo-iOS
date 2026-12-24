@@ -115,6 +115,8 @@ struct RetroGoFeatureVisualView: View {
 
     var body: some View {
         switch item.visualKey {
+        case "library_style":
+            LibraryStyleVisualView(style: style)
         case "gamepad_remapping":
             GamepadRemappingVisualView(style: style)
         case "custom_overlay_layout":

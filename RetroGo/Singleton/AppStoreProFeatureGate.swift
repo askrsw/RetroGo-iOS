@@ -40,6 +40,19 @@ enum AppStoreProFeature {
     case overlayLayoutEditing
     case overlayLayoutSelection
 
+    var analyticsFeature: AnalyticsEvent.Feature {
+        switch self {
+        case .cheats: .cheats
+        case .fastForward: .fastForward
+        case .manualSaveSlot: .manualSaveSlot
+        case .saveStateOverwrite: .saveStateOverwrite
+        case .controllerMapping: .controllerMapping
+        case .overlayLayout: .overlayLayout
+        case .overlayLayoutEditing: .overlayLayoutEditing
+        case .overlayLayoutSelection: .overlayLayoutSelection
+        }
+    }
+
     var lockedMessage: String {
         switch self {
         case .cheats:
@@ -131,6 +144,9 @@ final class AppStoreProFeatureGate {
             return !shown
         }
         if shouldNotify, firstNotice {
+            DispatchQueue.main.async {
+                AnalyticsService.shared.gate(.fastForward, presentation: .toast, core: GamePageViewController.instance?.core)
+            }
             RetroGoLogger.game.info("Fast-forward refused without Pro")
             let message = EmuInGameMessage(message: AppStoreProFeature.fastForward.lockedMessage,
                                            title: nil, type: .info, duration: 3, priority: 0)
@@ -155,39 +171,46 @@ final class AppStoreProFeatureGate {
         }
 
         RetroGoLogger.iap.info("Pro needed for \(String(describing: feature), privacy: .public)")
+        let displayed: AnalyticsEvent.Presentation
         switch presentation {
         case .silent:
-            break
+            displayed = .silent
         case .toast:
             AppToastManager.shared.toast(feature.lockedMessage, context: toastContext, level: .info)
+            displayed = .toast
         case .alert:
-            showAlert(feature: feature, from: viewController)
+            displayed = showAlert(feature: feature, from: viewController)
         case .purchasePage:
-            presentPurchasePage(from: viewController)
+            let shown = presentPurchasePage(from: viewController, origin: .gate(feature.analyticsFeature))
+            displayed = shown ? .purchasePage : .silent
         }
+        AnalyticsService.shared.gate(feature.analyticsFeature, presentation: displayed,
+                                     core: GamePageViewController.instance?.core)
         return false
     }
 
-    func presentPurchasePage(from viewController: UIViewController? = nil) {
-        guard let presenter = resolvedPresenter(from: viewController) else { return }
-        guard !isPurchasePageVisible(from: presenter) else { return }
+    @discardableResult
+    func presentPurchasePage(from viewController: UIViewController? = nil, origin: AnalyticsEvent.Origin = .other) -> Bool {
+        guard let presenter = resolvedPresenter(from: viewController),
+              !isPurchasePageVisible(from: presenter) else { return false }
 
-        let controller = AppStorePurchaseViewController()
+        let controller = AppStorePurchaseViewController(origin: origin)
         let navigationController = UINavigationController(rootViewController: controller)
         presenter.present(navigationController, animated: true)
+        return navigationController.presentingViewController != nil
     }
 }
 
 private extension AppStoreProFeatureGate {
-    func showAlert(feature: AppStoreProFeature, from viewController: UIViewController?) {
-        guard visibleLockedAlert == nil else { return }
+    func showAlert(feature: AppStoreProFeature, from viewController: UIViewController?) -> AnalyticsEvent.Presentation {
+        guard visibleLockedAlert == nil else { return .silent }
 
         guard let presenter = resolvedPresenter(from: viewController) else {
             AppToastManager.shared.toast(feature.lockedMessage, context: .ui, level: .info)
-            return
+            return .toast
         }
 
-        guard !(presenter is UIAlertController), !isPurchasePageVisible(from: presenter) else { return }
+        guard !(presenter is UIAlertController), !isPurchasePageVisible(from: presenter) else { return .silent }
 
         let formatter = Bundle.localizedString(forKey: "progate_alert_message_format")
         let alert = UIAlertController.gamePausedAlert(
@@ -203,7 +226,7 @@ private extension AppStoreProFeatureGate {
                 self?.visibleLockedAlert = nil
                 await Task.yield()
                 // The purchase page takes its own pause lease before this one goes.
-                self?.presentPurchasePage(from: presenter)
+                self?.presentPurchasePage(from: presenter, origin: .gate(feature.analyticsFeature))
                 alert.releaseGamePauseIfNeeded()
             }
         })
@@ -222,6 +245,7 @@ private extension AppStoreProFeatureGate {
 
         visibleLockedAlert = alert
         presenter.present(alert, animated: true)
+        return alert.presentingViewController == nil ? .silent : .alert
     }
 
     func resolvedPresenter(from viewController: UIViewController?) -> UIViewController? {

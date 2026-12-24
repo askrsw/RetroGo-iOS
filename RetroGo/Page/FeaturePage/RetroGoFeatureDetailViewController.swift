@@ -41,14 +41,18 @@ final class RetroGoFeatureDetailViewController: UIViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.featureDetail, detail: .feature(feature))
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
         navigationItem.largeTitleDisplayMode = .never
-        let lang = Bundle.currentSimpleLanguageKey()
         applyNavigationTitle()
 
-        let host = UIHostingController(rootView: RetroGoFeatureDetailBodyView(item: feature, languageKey: lang))
+        let host = UIHostingController(rootView: makeBody())
         host.view.backgroundColor = .systemBackground
         addChild(host)
         host.view.frame = view.bounds
@@ -81,23 +85,33 @@ final class RetroGoFeatureDetailViewController: UIViewController {
     }
 
     @objc private func languageDidChange() {
-        let lang = Bundle.currentSimpleLanguageKey()
         applyNavigationTitle()
-        hostingController?.rootView = RetroGoFeatureDetailBodyView(item: feature, languageKey: lang)
+        hostingController?.rootView = makeBody()
     }
+
+    private func makeBody() -> RetroGoFeatureDetailBodyView {
+        RetroGoFeatureDetailBodyView(item: feature, languageKey: Bundle.currentSimpleLanguageKey()) { [weak self] in
+            (self?.tabBarController as? RetroGoTabBarController)?.openSampleLibrary()
+        }
+    }
+}
+
+struct RetroGoFeatureGuideImage: Identifiable {
+    let id: Int
+    let image: UIImage
+    let caption: String?
+    let guideStep: Int?
 }
 
 private struct RetroGoFeatureDetailBodyView: View {
     let item: RetroGoFeatureItem
     let languageKey: String
+    let openSampleLibrary: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPlaying: Bool = true
     @State private var previewingIndex: Int?
 
-    private struct ResolvedExample: Identifiable {
-        let id: Int
-        let image: UIImage
-        let caption: String?
-    }
+    private typealias ResolvedExample = RetroGoFeatureGuideImage
 
     private var resolvedExamples: [ResolvedExample] {
         item.resolvedExamples.enumerated().compactMap { index, example in
@@ -108,7 +122,8 @@ private struct RetroGoFeatureDetailBodyView: View {
             return ResolvedExample(
                 id: index,
                 image: image,
-                caption: example.localizedCaption(for: languageKey)
+                caption: example.localizedCaption(for: languageKey),
+                guideStep: example.guideStep
             )
         }
     }
@@ -129,7 +144,7 @@ private struct RetroGoFeatureDetailBodyView: View {
                     // Hero SwiftUI visual with global play/pause button at bottom-left
                     ZStack(alignment: .bottomLeading) {
                         RetroGoFeatureVisualView(item: item, style: .detail)
-                            .environment(\.featureVisualIsPlaying, isPlaying)
+                            .environment(\.featureVisualIsPlaying, isPlaying && (item.id != "library_style" || previewingIndex == nil))
                             .environment(\.featureLanguageKey, languageKey)
 
                         Button {
@@ -147,7 +162,9 @@ private struct RetroGoFeatureDetailBodyView: View {
                                 )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(Bundle.localizedString(forKey: isPlaying ? "gamepage_toolbar_pause" : "gamepage_toolbar_resume"))
                         .padding(12)
+                        .opacity(item.id == "library_style" && reduceMotion ? 0 : 1)
                     }
                     .frame(height: heroHeight)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -177,53 +194,65 @@ private struct RetroGoFeatureDetailBodyView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, horizontalPadding)
 
-                    // Real-world screenshot examples gallery (optional)
-                    if !examples.isEmpty {
-                        Divider()
-                            .padding(.horizontal, horizontalPadding)
-
-                        RetroGoFeatureExamplesSection(
+                    if item.id == "library_style" {
+                        LibraryStyleGuideView(
+                            item: item,
+                            languageKey: languageKey,
                             examples: examples,
-                            customHeight: item.exampleHeight.map { CGFloat($0) },
-                            innerWidth: innerWidth,
-                            horizontalPadding: horizontalPadding,
-                            isWideLayout: isWideLayout,
-                            onSelect: { index in
-                                Vibration.selection.vibrate()
-                                previewingIndex = index
-                            }
+                            width: innerWidth,
+                            onOpenSample: openSampleLibrary,
+                            onPreview: { previewingIndex = $0 }
                         )
-                    }
+                        .padding(.horizontal, horizontalPadding)
+                    } else {
+                        // Real-world screenshot examples gallery (optional)
+                        if !examples.isEmpty {
+                            Divider()
+                                .padding(.horizontal, horizontalPadding)
 
-                    // How-to steps (flat layout)
-                    let steps = item.localizedSteps
-                    if !steps.isEmpty {
-                        Divider()
-                            .padding(.horizontal, horizontalPadding)
+                            RetroGoFeatureExamplesSection(
+                                examples: examples,
+                                customHeight: item.exampleHeight.map { CGFloat($0) },
+                                innerWidth: innerWidth,
+                                horizontalPadding: horizontalPadding,
+                                isWideLayout: isWideLayout,
+                                onSelect: { index in
+                                    Vibration.selection.vibrate()
+                                    previewingIndex = index
+                                }
+                            )
+                        }
 
-                        VStack(alignment: .leading, spacing: 16) {
-                            Text(Bundle.localizedString(forKey: "features_detail_how_to_enable"))
-                                .font(.headline)
-                                .foregroundStyle(.primary)
+                        // How-to steps (flat layout)
+                        let steps = item.localizedSteps
+                        if !steps.isEmpty {
+                            Divider()
+                                .padding(.horizontal, horizontalPadding)
 
-                            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                                HStack(alignment: .top, spacing: 12) {
-                                    Text("\(index + 1)")
-                                        .font(.caption.weight(.bold))
-                                        .foregroundStyle(.white)
-                                        .frame(width: 24, height: 24)
-                                        .background(Circle().fill(Color(uiColor: .mainColor)))
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text(Bundle.localizedString(forKey: "features_detail_how_to_enable"))
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
 
-                                    Text(step)
-                                        .font(.subheadline)
-                                        .foregroundStyle(.primary)
-                                        .lineSpacing(3)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                                    HStack(alignment: .top, spacing: 12) {
+                                        Text("\(index + 1)")
+                                            .font(.caption.weight(.bold))
+                                            .foregroundStyle(.white)
+                                            .frame(width: 24, height: 24)
+                                            .background(Circle().fill(Color(uiColor: .mainColor)))
+
+                                        Text(step)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.primary)
+                                            .lineSpacing(3)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
                                 }
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, horizontalPadding)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, horizontalPadding)
                     }
 
                     // Tips (optional, flat bullet list)
@@ -257,7 +286,7 @@ private struct RetroGoFeatureDetailBodyView: View {
                     }
 
                     // Note / entitlement callout (optional)
-                    if let note = item.localizedNote(for: languageKey) {
+                    if item.id != "library_style", let note = item.localizedNote(for: languageKey) {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "info.circle.fill")
                                 .font(.subheadline)
@@ -472,6 +501,9 @@ private struct RetroGoFeatureDetailBodyView: View {
                 TabView(selection: $currentIndex) {
                     ForEach(Array(examples.enumerated()), id: \.element.id) { index, example in
                         ZoomableExampleImage(image: example.image)
+                            // Leave the screenshot's own top controls and bottom tab bar unobstructed.
+                            .padding(.top, example.guideStep == nil ? 0 : 52)
+                            .padding(.bottom, example.guideStep == nil ? 0 : 108)
                             .tag(index)
                     }
                 }

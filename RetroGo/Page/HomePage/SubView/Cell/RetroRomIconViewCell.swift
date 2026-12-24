@@ -24,29 +24,33 @@
 //
 
 import UIKit
+import Combine
 import YYText
 import ObjcHelper
+import RACoordinator
 
 class RetroRomBaseIconViewCell: UICollectionViewCell {
     static let titleHeight: CGFloat = 40
 
-    let imageView = UIImageView(frame: .zero)
+    let imageView = RetroRomThumbnailView(frame: .zero)
     let imageViewHost = UIView(frame: .zero)
     fileprivate let titleLabel = TopAlignedLabel(frame: .zero)
     let infoLabel = UILabel(frame: .zero)
 
-    private var imageViewSizeFactor: CGFloat = 0
     private(set) var titleAttributes: [NSAttributedString.Key: Any]
+
+    var useRecentsDisplayConfig: Bool {
+        get { imageView.useRecentsDisplayConfig }
+        set { imageView.useRecentsDisplayConfig = newValue }
+    }
 
     var item: RetroRomBaseItem? {
         didSet {
             oldValue?.removeObserver(self, forKeyPath: "pulseText")
-            oldValue?.removeObserver(self, forKeyPath: "pulseImage")
 
             item?.addObserver(self, forKeyPath: "pulseText", context: nil)
-            item?.addObserver(self, forKeyPath: "pulseImage", context: nil)
 
-            updateThumbnail()
+            imageView.bind(item)
 
             updateTitleLabel()
             updateInfoLabel()
@@ -64,7 +68,15 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
         ]
         super.init(frame: frame)
         configUI()
+        extensionObserver = RetroRomLibraryDisplayPreferences.shared.$showExtensions
+            .dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateTitleLabel()
+                self?.setNeedsLayout()
+            }
     }
+
+    private var extensionObserver: AnyCancellable?
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
@@ -72,15 +84,12 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
 
     deinit {
         item?.removeObserver(self, forKeyPath: "pulseText")
-        item?.removeObserver(self, forKeyPath: "pulseImage")
     }
 
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
         if keyPath == "pulseText" {
             updateTitleLabel()
             updateInfoLabel()
-        } else if keyPath == "pulseImage" {
-            updateThumbnail()
         } else {
             super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context)
         }
@@ -90,11 +99,7 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
         super.layoutSubviews()
 
         imageViewHost.frame = CGRect(x: 0, y: 0, width: width, height: height - Self.titleHeight)
-        let imgX = imageViewHost.width * imageViewSizeFactor
-        let imgY = imageViewHost.height * imageViewSizeFactor
-        let imgW = imageViewHost.width - imgX * 2
-        let imgH = imageViewHost.height - imgY * 2
-        imageView.frame = CGRect(x: imgX, y: imgY, width: imgW, height: imgH)
+        imageView.frame = imageViewHost.bounds
 
         if infoLabel.text != nil {
             titleLabel.numberOfLines = 1
@@ -110,49 +115,13 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
         }
     }
 
-    func updateThumbnail() {
-        if let thumbnail = item?.thumbnail {
-            imageView.layer.borderWidth   = 0.5
-            imageView.layer.borderColor   = UIColor.gray.withAlphaComponent(0.5).cgColor
-            imageView.layer.shadowColor   = UIColor.gray.cgColor
-            imageView.layer.shadowOpacity = 0.5
-            imageView.layer.shadowRadius  = 1.5
-            imageView.contentMode         = .scaleAspectFill
-            imageViewSizeFactor = 0
-
-            imageView.image = thumbnail
-        } else {
-            imageView.layer.borderWidth   = 0
-            imageView.layer.borderColor   = UIColor.clear.cgColor
-            imageView.layer.shadowColor   = UIColor.clear.cgColor
-            imageView.layer.shadowOpacity = 0
-            imageView.layer.shadowRadius  = 0
-            imageView.contentMode         = .scaleAspectFit
-            imageViewSizeFactor = 0
-
-            guard let item = item else {
-                imageView.image = nil
-                return
-            }
-            switch item.retroRomType {
-                case .folder:
-                    imageView.image = UIImage(systemName: "folder.fill")
-                case .file:
-                    imageView.image = UIImage(named: "Icon_file")
-                default:
-                    break
-            }
-        }
-
-        let imgX = imageViewHost.width * imageViewSizeFactor
-        let imgY = imageViewHost.height * imageViewSizeFactor
-        let imgW = imageViewHost.width - imgX * 2
-        let imgH = imageViewHost.height - imgY * 2
-        imageView.frame = CGRect(x: imgX, y: imgY, width: imgW, height: imgH)
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        item = nil
     }
 
     func updateTitleLabel() {
-        if let title = item?.itemName {
+        if let title = item?.libraryTitle {
             titleLabel.attributedText = NSAttributedString(string: title, attributes: titleAttributes)
         } else {
             titleLabel.attributedText = nil
@@ -165,6 +134,11 @@ class RetroRomBaseIconViewCell: UICollectionViewCell {
             return
         }
 
+        if item.isSample {
+            infoLabel.text = item.parent == "root" ? Bundle.localizedString(forKey: "sample_badge") : nil
+            setNeedsLayout()
+            return
+        }
         switch RetroRomFolderPageState.shared.sortType {
             case .fileNameAsc, .fileNameDesc:
                 infoLabel.text = nil
@@ -213,10 +187,6 @@ extension RetroRomBaseIconViewCell {
     private func configUI() {
         contentView.addSubview(imageViewHost)
 
-        imageView.layer.cornerRadius = 6.0
-        imageView.layer.masksToBounds = true
-        imageView.contentMode = .scaleAspectFill
-        imageView.clipsToBounds = true
         imageViewHost.addSubview(imageView)
 
         titleLabel.numberOfLines = 2
@@ -235,6 +205,11 @@ extension RetroRomBaseIconViewCell {
 final class RetroRomFileIconViewCell: RetroRomBaseIconViewCell {
     var firstTag: RetroRomFileTag?
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        if wrappedItem != nil { wrappedItem = nil }
+    }
+
     var wrappedItem: RetroRomFileItemWrapper? {
         didSet {
             self.firstTag = wrappedItem?.tag
@@ -247,7 +222,7 @@ final class RetroRomFileIconViewCell: RetroRomBaseIconViewCell {
             return super.updateTitleLabel()
         }
 
-        let attributedTitle = NSAttributedString(string: item.itemName, attributes: titleAttributes)
+        let attributedTitle = NSAttributedString(string: item.libraryTitle, attributes: titleAttributes)
 
         let tagIdArray = item.tagIdArray
         var tags = RetroRomFileManager.shared.fileTags(in: tagIdArray)
@@ -273,6 +248,158 @@ final class RetroRomFolderIconViewCell: RetroRomBaseIconViewCell {
 
 }
 
+/// Large-card icon cell used for game files when `GridColumnDensity` is `.large`.
+final class RetroRomLargeCardIconViewCell: UICollectionViewCell {
+    static let reuseIdentifier = "RetroRomLargeCardIconViewCell"
+    static let infoAreaHeight: CGFloat = 60
+
+    private let cardView = UIView(frame: .zero)
+    private let imageView = RetroRomThumbnailView(frame: .zero)
+    private let titleLabel = UILabel(frame: .zero)
+    private let subtitleLabel = UILabel(frame: .zero)
+
+    var useRecentsDisplayConfig: Bool {
+        get { imageView.useRecentsDisplayConfig }
+        set { imageView.useRecentsDisplayConfig = newValue }
+    }
+
+    var item: RetroRomBaseItem? {
+        didSet {
+            oldValue?.removeObserver(self, forKeyPath: "pulseText")
+            item?.addObserver(self, forKeyPath: "pulseText", context: nil)
+
+            imageView.bind(item)
+            updateTitleLabel()
+            updateInfoLabel()
+        }
+    }
+
+    var wrappedItem: RetroRomFileItemWrapper? {
+        didSet {
+            item = wrappedItem?.item
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        configureUI()
+        extensionObserver = RetroRomLibraryDisplayPreferences.shared.$showExtensions
+            .dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateTitleLabel()
+                self?.setNeedsLayout()
+            }
+    }
+
+    private var extensionObserver: AnyCancellable?
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        item?.removeObserver(self, forKeyPath: "pulseText")
+    }
+
+    override func observeValue(forKeyPath keyPath: String?,
+                               of object: Any?,
+                               change: [NSKeyValueChangeKey: Any]?,
+                               context: UnsafeMutableRawPointer?) {
+        if keyPath == "pulseText" {
+            updateTitleLabel()
+            updateInfoLabel()
+        } else {
+            super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context)
+        }
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        if wrappedItem != nil {
+            wrappedItem = nil
+        } else {
+            item = nil
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        cardView.frame = contentView.bounds
+
+        let cardWidth = cardView.bounds.width
+        let cardHeight = cardView.bounds.height
+        let imageHeight = max(0, cardHeight - Self.infoAreaHeight)
+        imageView.frame = CGRect(x: 0, y: 0, width: cardWidth, height: imageHeight)
+
+        let horizontalPadding: CGFloat = 10
+        let contentWidth = max(0, cardWidth - horizontalPadding * 2)
+        let titleHeight: CGFloat = 20
+        let subtitleHeight: CGFloat = 16
+        let topPadding: CGFloat = 10
+        let lineSpacing: CGFloat = 4
+
+        titleLabel.frame = CGRect(
+            x: horizontalPadding,
+            y: imageHeight + topPadding,
+            width: contentWidth,
+            height: titleHeight
+        )
+        subtitleLabel.frame = CGRect(
+            x: horizontalPadding,
+            y: titleLabel.frame.maxY + lineSpacing,
+            width: contentWidth,
+            height: subtitleHeight
+        )
+    }
+
+    func updateTitleLabel() {
+        titleLabel.text = item?.libraryTitle
+    }
+
+    func updateInfoLabel() {
+        guard let item = item else {
+            subtitleLabel.text = nil
+            return
+        }
+        subtitleLabel.text = RetroRomItemSubtitleFormatter.subtitle(
+            for: item,
+            useRecentsDisplayConfig: useRecentsDisplayConfig
+        )
+    }
+
+    private func configureUI() {
+        cardView.backgroundColor = .secondarySystemGroupedBackground
+        cardView.layer.cornerRadius = 12
+        cardView.layer.cornerCurve = .continuous
+        cardView.clipsToBounds = true
+        cardView.layer.borderWidth = 0.5
+        cardView.layer.borderColor = UIColor.separator.cgColor
+        contentView.addSubview(cardView)
+
+        imageView.suppressesArtworkBorder = true
+        cardView.addSubview(imageView)
+
+        titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
+        titleLabel.textColor = .label
+        titleLabel.numberOfLines = 1
+        titleLabel.lineBreakMode = .byTruncatingTail
+        titleLabel.textAlignment = .left
+        cardView.addSubview(titleLabel)
+
+        subtitleLabel.font = .systemFont(ofSize: 12, weight: .regular)
+        subtitleLabel.textColor = .secondaryLabel
+        subtitleLabel.numberOfLines = 1
+        subtitleLabel.lineBreakMode = .byTruncatingTail
+        subtitleLabel.textAlignment = .left
+        cardView.addSubview(subtitleLabel)
+
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) {
+            (cell: RetroRomLargeCardIconViewCell, _) in
+            cell.cardView.layer.borderColor = UIColor.separator.cgColor
+        }
+    }
+}
+
 fileprivate final class TopAlignedLabel: UILabel {
     override func drawText(in rect: CGRect) {
         if let attributedText = attributedText, numberOfLines == 2 {
@@ -285,5 +412,122 @@ fileprivate final class TopAlignedLabel: UILabel {
         } else {
             super.drawText(in: rect)
         }
+    }
+}
+
+/// Shared subtitle formatter for list cells and large-card icon cells.
+@MainActor
+enum RetroRomItemSubtitleFormatter {
+
+    static func subtitle(for item: RetroRomBaseItem, useRecentsDisplayConfig: Bool) -> String? {
+        if let file = item as? RetroRomFileItem {
+            return fileSubtitle(for: file, useRecentsDisplayConfig: useRecentsDisplayConfig)
+        }
+        if let folder = item as? RetroRomFolderItem {
+            return folderSubtitle(for: folder)
+        }
+        return nil
+    }
+
+    private static func fileSubtitle(for file: RetroRomFileItem, useRecentsDisplayConfig: Bool) -> String? {
+        if file.isSample {
+            let coreName = SampleLibrary.shared.coreName(for: file)
+            return joinParts([coreName, file.fileSizeString])
+        }
+        let coreName = RetroRomCoreManager.shared.getRunningCore(file)?.coreName
+        let detail: String?
+
+        if useRecentsDisplayConfig {
+            detail = file.lastPlayAt.map(formatRecentsLastPlayDate)
+        } else {
+            switch RetroRomFolderPageState.shared.sortType {
+            case .fileNameAsc, .fileNameDesc:
+                detail = file.fileSizeString
+            case .lastPlay:
+                detail = file.lastPlayAt.map(formatLibraryLastPlayDate)
+                    ?? Bundle.localizedString(forKey: "library_never_played")
+            case .addDateAsc, .addDateDesc:
+                detail = formatLocalizedDate(file.createAt)
+            case .playTime:
+                detail = file.playTime > 0
+                    ? file.playTimeString
+                    : Bundle.localizedString(forKey: "library_never_played")
+            }
+        }
+
+        return joinParts([coreName, detail])
+    }
+
+    private static func folderSubtitle(for folder: RetroRomFolderItem) -> String? {
+        let count = folder.subFolderKeys.count + folder.subFileKeys.count
+        let countText: String
+        if count == 1 {
+            countText = Bundle.localizedString(forKey: "library_folder_item_count_one")
+        } else {
+            countText = String(format: Bundle.localizedString(forKey: "library_folder_item_count_other"), count)
+        }
+
+        if folder.isSample {
+            if folder.parent == "root" {
+                return joinParts([Bundle.localizedString(forKey: "sample_badge"), countText])
+            }
+            return countText
+        }
+        if let coreId = folder.preferCore, !coreId.isEmpty,
+           let coreName = RetroRomCoreManager.shared.core(coreId)?.coreName, !coreName.isEmpty {
+            return joinParts([coreName, countText])
+        }
+        return joinParts([countText, formatLocalizedDate(folder.createAt)])
+    }
+
+    private static func joinParts(_ parts: [String?]) -> String? {
+        let filtered = parts.compactMap { value -> String? in
+            guard let value, !value.isEmpty else { return nil }
+            return value
+        }
+        return filtered.isEmpty ? nil : filtered.joined(separator: " · ")
+    }
+
+    private static let timeFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm"
+        return formatter
+    }()
+
+    private static let chineseDateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    private static func formatRecentsLastPlayDate(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
+            return timeFormatter.string(from: date)
+        }
+        return formatLocalizedDate(date)
+    }
+
+    static func formatLibraryLastPlayDate(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) {
+            return timeFormatter.string(from: date)
+        }
+        if calendar.isDateInYesterday(date) {
+            return Bundle.localizedString(forKey: "homepage_yesterday")
+        }
+        return formatLocalizedDate(date)
+    }
+
+    static func formatLocalizedDate(_ date: Date) -> String {
+        let lang = Bundle.currentLanguage()
+        if lang.hasPrefix("zh") {
+            return chineseDateFormatter.string(from: date)
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: lang.isEmpty ? Locale.current.identifier : lang)
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter.string(from: date)
     }
 }

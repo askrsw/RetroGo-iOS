@@ -35,7 +35,7 @@ final class RetroGoFeatureListViewController: UITableViewController {
         let items: [RetroGoFeatureItem]
     }
 
-    private let features: [RetroGoFeatureItem]
+    private var features: [RetroGoFeatureItem]
     private var groups: [SectionGroup] = []
 
     init(features: [RetroGoFeatureItem]) {
@@ -66,6 +66,8 @@ final class RetroGoFeatureListViewController: UITableViewController {
     }
 
     @objc private func languageDidChange() {
+        features = RetroGoFeatureCatalog.loadAll()
+        rebuildGroups()
         updateLocalizedTitle()
         tableView.reloadData()
     }

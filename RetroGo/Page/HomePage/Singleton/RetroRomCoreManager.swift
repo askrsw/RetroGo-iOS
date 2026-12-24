@@ -147,6 +147,59 @@ final class RetroRomCoreManager {
         return cores[key]
     }
 
+    /// Unambiguous ROM file extensions mapped directly to their canonical platform ID.
+    /// Shared/ambiguous formats (e.g. `.cue`, `.chd`, `.iso`, `.m3u`, `.zip`) are
+    /// intentionally omitted and handled by `RetroRomAutoCoreDetector`.
+    static let unambiguousPlatformByExtension: [String: String] = [
+        // NES / Famicom Disk System
+        "nes": "nes",
+        "unf": "nes",
+        "unif": "nes",
+        "fds": "nes",
+        // Super NES / Satellaview
+        "sfc": "super_nes",
+        "smc": "super_nes",
+        "fig": "super_nes",
+        "swc": "super_nes",
+        "bs": "super_nes",
+        // Game Boy / Game Boy Color
+        "gb": "game_boy",
+        "gbc": "game_boy",
+        "sgb": "game_boy",
+        "dmg": "game_boy",
+        "cgb": "game_boy",
+        // Game Boy Advance
+        "gba": "game_boy_advance",
+        // Nintendo 64
+        "n64": "nintendo_64",
+        "z64": "nintendo_64",
+        "v64": "nintendo_64",
+        "ndd": "nintendo_64",
+        // Nintendo DS / DSi
+        "nds": "nds",
+        "dsi": "nds",
+        "ids": "nds",
+        // PlayStation Portable
+        "cso": "playstation_portable",
+        // Sega Master System / Game Gear / SG-1000
+        "sms": "master_system",
+        "gg": "master_system",
+        "sg": "master_system",
+        // Sega Mega Drive / Genesis / 32X
+        "md": "mega_drive",
+        "gen": "mega_drive",
+        "smd": "mega_drive",
+        "32x": "mega_drive",
+        // Sega Dreamcast
+        "gdi": "dreamcast",
+        "cdi": "dreamcast",
+        // NEC PC Engine / SuperGrafx
+        "pce": "pc_engine",
+        "sgx": "pc_engine",
+        // DOS
+        "dosz": "dos",
+    ]
+
     func getRunningCore(_ item: RetroRomFileItem) -> EmuCoreInfoItem? {
         guard let romPath = item.entryPath else { return nil }
 
@@ -163,17 +216,43 @@ final class RetroRomCoreManager {
         return defaultCore(forExtension: ext)
     }
 
-    private func defaultCore(forExtension ext: String) -> EmuCoreInfoItem? {
-        let cores = getExtOpenCores(ext: ext)
-        if ext == "mds" {
+    func defaultCore(forExtension ext: String) -> EmuCoreInfoItem? {
+        let lowExt = ext.lowercased()
+
+        // Tier 1: unambiguous extension -> platform -> user's preferred default core.
+        if let platformId = Self.unambiguousPlatformByExtension[lowExt] {
+            if let coreId = PlatformDefaultCorePreferences.resolvedDefaultCoreId(for: platformId),
+               let core = self.core(coreId),
+               core != .noneCore(),
+               coreSupportsExtension(core, ext: lowExt) {
+                return core
+            }
+
+            // If the platform's preferred core doesn't support this specific sub-extension
+            // (e.g. `.sgb` when Gambatte is selected), pick a compatible core for that platform.
+            if let extCores = extensionCores[lowExt], !extCores.isEmpty {
+                let platformMatched = extCores.filter { $0.systemID == platformId }
+                if let fallback = GameFreePlayQuota.preferredDefaultCore(in: platformMatched.isEmpty ? extCores : platformMatched) {
+                    return fallback
+                }
+            }
+        }
+
+        let cores = getExtOpenCores(ext: lowExt)
+        if lowExt == "mds" {
             // Preserve native MDS readers ahead of descriptor-conversion fallbacks.
             let nativeCores = cores.filter { core in
-                (core.extensions ?? []).contains { $0.lowercased() == ext }
+                coreSupportsExtension(core, ext: lowExt)
             }
             if !nativeCores.isEmpty {
                 return GameFreePlayQuota.preferredDefaultCore(in: nativeCores)
             }
         }
         return GameFreePlayQuota.preferredDefaultCore(in: cores)
+    }
+
+    func coreSupportsExtension(_ core: EmuCoreInfoItem, ext: String) -> Bool {
+        let lowExt = ext.lowercased()
+        return (core.extensions ?? []).contains { $0.lowercased() == lowExt }
     }
 }

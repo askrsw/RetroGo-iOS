@@ -24,27 +24,31 @@
 //
 
 import UIKit
+import Combine
 import YYText
 import ObjcHelper
 
 class RetroRomBaseListViewCell: UICollectionViewListCell {
     static let rowHeight: CGFloat = 68.0
 
-    let thumbnailView = UIImageView(frame: .zero)
+    let thumbnailView = RetroRomThumbnailView(frame: .zero)
     let titleLabel = UILabel(frame: .zero)
     let infoLabel  = YYLabel(frame: .zero)
 
     private(set) var titleAttributes: [NSAttributedString.Key: Any]
 
+    var useRecentsDisplayConfig: Bool {
+        get { thumbnailView.useRecentsDisplayConfig }
+        set { thumbnailView.useRecentsDisplayConfig = newValue }
+    }
+
     var item: RetroRomBaseItem? {
         didSet {
             oldValue?.removeObserver(self, forKeyPath: "pulseText")
-            oldValue?.removeObserver(self, forKeyPath: "pulseImage")
 
             item?.addObserver(self, forKeyPath: "pulseText", context: nil)
-            item?.addObserver(self, forKeyPath: "pulseImage", context: nil)
 
-            updateThumbnail()
+            thumbnailView.bind(item)
             updateTitleLabel()
             updateInfoLabel()
         }
@@ -61,7 +65,15 @@ class RetroRomBaseListViewCell: UICollectionViewListCell {
         ]
         super.init(frame: frame)
         configUI()
+        extensionObserver = RetroRomLibraryDisplayPreferences.shared.$showExtensions
+            .dropFirst().receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.updateTitleLabel()
+                self?.setNeedsLayout()
+            }
     }
+
+    private var extensionObserver: AnyCancellable?
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
@@ -69,55 +81,24 @@ class RetroRomBaseListViewCell: UICollectionViewListCell {
 
     deinit {
         item?.removeObserver(self, forKeyPath: "pulseText")
-        item?.removeObserver(self, forKeyPath: "pulseImage")
     }
 
     override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
         if keyPath == "pulseText" {
             updateTitleLabel()
             updateInfoLabel()
-        } else if keyPath == "pulseImage" {
-            updateThumbnail()
         } else {
             super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context)
         }
     }
 
-    func updateThumbnail() {
-        if let thumbnail = item?.thumbnail {
-            thumbnailView.layer.borderWidth   = 0.5
-            thumbnailView.layer.borderColor   = UIColor.gray.withAlphaComponent(0.5).cgColor
-            thumbnailView.layer.shadowColor   = UIColor.gray.cgColor
-            thumbnailView.layer.shadowOpacity = 0.5
-            thumbnailView.layer.shadowRadius  = 1.5
-            thumbnailView.contentMode = .scaleAspectFill
-
-            thumbnailView.image = thumbnail
-        } else {
-            thumbnailView.layer.borderWidth   = 0
-            thumbnailView.layer.borderColor   = UIColor.clear.cgColor
-            thumbnailView.layer.shadowColor   = UIColor.clear.cgColor
-            thumbnailView.layer.shadowOpacity = 0
-            thumbnailView.layer.shadowRadius  = 0
-            thumbnailView.contentMode = .scaleAspectFit
-
-            guard let item = item else {
-                thumbnailView.image = nil
-                return
-            }
-            switch item.retroRomType {
-                case .folder:
-                    thumbnailView.image = UIImage(systemName: "folder.fill")
-                case .file:
-                    thumbnailView.image = UIImage(named: "Icon_file")
-                default:
-                    break
-            }
-        }
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        item = nil
     }
 
     func updateTitleLabel() {
-        if let title = item?.itemName {
+        if let title = item?.libraryTitle {
             titleLabel.attributedText = NSAttributedString(string: title, attributes: titleAttributes)
         } else {
             titleLabel.attributedText = nil
@@ -125,56 +106,23 @@ class RetroRomBaseListViewCell: UICollectionViewListCell {
     }
 
     func updateInfoLabel() {
-        guard let item = item else {
+        guard let item = item,
+              let subtitle = RetroRomItemSubtitleFormatter.subtitle(
+                  for: item,
+                  useRecentsDisplayConfig: useRecentsDisplayConfig
+              ) else {
             infoLabel.attributedText = nil
             return
         }
 
-        func makeInfoAtrributedText(name: String, value: String) {
-            let tip = NSAttributedString(string: name, attributes: Self.infoTipAttributes)
-            let text = NSAttributedString(string: value, attributes: Self.infoTextAttributes)
-            let attributedString = NSMutableAttributedString()
-            attributedString.append(tip)
-            attributedString.append(text)
-            infoLabel.attributedText = attributedString
-        }
-
-        if item.isFolder {
-            let name = Bundle.localizedString(forKey: "homepage_add_date_colon")
-            let value = item.createAtFullString
-            return makeInfoAtrributedText(name: name, value: value)
-        }
-
-        let sortType = RetroRomFolderPageState.shared.sortType
-
-        switch sortType {
-            case .fileNameAsc, .fileNameDesc, .addDateAsc, .addDateDesc:
-                let name = Bundle.localizedString(forKey: "homepage_add_date_colon")
-                let value = item.createAtFullString
-                makeInfoAtrributedText(name: name, value: value)
-            case .lastPlay:
-                let value = (item as? RetroRomFileItem)?.lastPlayAtFullString ?? "-"
-                let name = Bundle.localizedString(forKey: "homepage_last_play_colon")
-                makeInfoAtrributedText(name: name, value: value)
-            case .playTime:
-                let value = (item as? RetroRomFileItem)?.playTimeString ?? "-"
-                let name = Bundle.localizedString(forKey: "homepage_game_duration_colon")
-                makeInfoAtrributedText(name: name, value: value)
-        }
+        infoLabel.attributedText = NSAttributedString(string: subtitle, attributes: Self.infoAttributes)
     }
 }
 
 extension RetroRomBaseListViewCell {
-    private static let infoTipAttributes: [NSAttributedString.Key: Any] = {
-        let font = UIFont.systemFont(ofSize: UIFont.labelFontSize - 3)
-        let color = UIColor(hex: 0x999999, alpha: 1.0)
-        return [.font: font, .foregroundColor: color]
-    }()
-
-    private static let infoTextAttributes: [NSAttributedString.Key: Any] = {
-        let font = UIFont.italicSystemFont(ofSize: UIFont.labelFontSize - 3)
-        let color = UIColor(hex: 0x999999, alpha: 1.0)
-        return [.font: font, .foregroundColor: color]
+    private static let infoAttributes: [NSAttributedString.Key: Any] = {
+        let font = UIFont.systemFont(ofSize: UIFont.labelFontSize - 3, weight: .regular)
+        return [.font: font, .foregroundColor: UIColor.secondaryLabel]
     }()
 
     private func configUI() {
@@ -185,10 +133,6 @@ extension RetroRomBaseListViewCell {
         let verticalInset: CGFloat = 8
         let thumbHeight = Self.rowHeight - verticalInset * 2
         let thumbWidth  = thumbHeight / 240 * 256
-        thumbnailView.layer.cornerRadius = 6.0
-        thumbnailView.layer.masksToBounds = true
-        thumbnailView.contentMode = .scaleAspectFill
-        thumbnailView.clipsToBounds = true
         thumbnailView.translatesAutoresizingMaskIntoConstraints = false
         contentView.addSubview(thumbnailView)
 
@@ -300,6 +244,11 @@ final class RetroRomFolderListViewCell: RetroRomBaseListViewCell {
 final class RetroRomFileListViewCell: RetroRomBaseListViewCell {
     var firstTag: RetroRomFileTag?
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        if wrappedItem != nil { wrappedItem = nil }
+    }
+
     var wrappedItem: RetroRomFileItemWrapper? {
         didSet {
             self.firstTag = wrappedItem?.tag
@@ -312,7 +261,7 @@ final class RetroRomFileListViewCell: RetroRomBaseListViewCell {
             return super.updateTitleLabel()
         }
 
-        let attributedTitle = NSAttributedString(string: item.itemName, attributes: titleAttributes)
+        let attributedTitle = NSAttributedString(string: item.libraryTitle, attributes: titleAttributes)
 
         let tagIdArray = item.tagIdArray
         var tags = RetroRomFileManager.shared.fileTags(in: tagIdArray)

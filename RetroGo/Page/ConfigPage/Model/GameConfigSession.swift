@@ -148,7 +148,11 @@ final class GameConfigSession {
 
         RAInputActionManager.shared().fastForwardMultiplierProvider = { [weak self] in
             guard let self = self else { return 2.0 }
-            return AppStoreProFeatureGate.effectiveFastForwardMultiplierForRuntime(getFastForwardMultiplier())
+            let multiplier = AppStoreProFeatureGate.effectiveFastForwardMultiplierForRuntime(getFastForwardMultiplier())
+            if multiplier > 1 {
+                DispatchQueue.main.async { AnalyticsService.shared.mark(\.used_fast_forward) }
+            }
+            return multiplier
         }
 
         applyTurboSpeedToEngine()
@@ -209,8 +213,9 @@ extension GameConfigSession {
 
     @discardableResult
     func setLogicThreadEnabled(value: Bool) -> Bool {
+        let changed = getLogicThreadEnabled() != value
         config.logicThread = value
-        return setOptionalValue(column: Self.threadEnabled, value: value)
+        return setOptionalValue(column: Self.threadEnabled, value: value, change: changed ? .runtimeEngine : nil)
     }
 
     /// Speeds offered by the settings page and the fast-forward button's long-press bubble.
@@ -222,8 +227,9 @@ extension GameConfigSession {
 
     @discardableResult
     func setFastForwardMultiplier(value: Double) -> Bool {
+        let changed = getFastForwardMultiplier() != value
         config.fastForwardMultiplier = value
-        return setOptionalValue(column: Self.fastForwardMultiplier, value: value)
+        return setOptionalValue(column: Self.fastForwardMultiplier, value: value, change: changed ? .fastForwardConfig : nil)
     }
 
     func getVideoDriver() -> String {
@@ -232,8 +238,9 @@ extension GameConfigSession {
 
     @discardableResult
     func setVideoDriver(value: String) -> Bool {
+        let changed = getVideoDriver() != value
         config.videoDriver = value
-        return setOptionalValue(column: Self.videoDriver, value: value)
+        return setOptionalValue(column: Self.videoDriver, value: value, change: changed ? .runtimeEngine : nil)
     }
 
     func getStretchVideoToFill() -> Bool {
@@ -242,7 +249,9 @@ extension GameConfigSession {
 
     @discardableResult
     func setStretchVideoToFill(_ enabled: Bool) -> Bool {
-        guard setOptionalValue(column: Self.stretchVideoToFill, value: enabled) else { return false }
+        let changed = getStretchVideoToFill() != enabled
+        guard setOptionalValue(column: Self.stretchVideoToFill, value: enabled,
+                               change: changed ? .stretchVideoToFill : nil) else { return false }
         NotificationCenter.default.post(name: .stretchVideoToFillChanged, object: nil)
         return true
     }
@@ -297,8 +306,9 @@ extension GameConfigSession {
 
     @discardableResult
     func setMuteOnFastForward(value: Bool) -> Bool {
+        let changed = getMuteOnFastForward() != value
         config.muteOnFastForward = value
-        return setOptionalValue(column: Self.muteOnFastForward, value: value)
+        return setOptionalValue(column: Self.muteOnFastForward, value: value, change: changed ? .fastForwardConfig : nil)
     }
 
     func getOverlayTouchPlayer() -> Int {
@@ -319,8 +329,9 @@ extension GameConfigSession {
 
     @discardableResult
     func setOverlayTurboTapLatch(value: Bool) -> Bool {
+        let changed = getOverlayTurboTapLatch() != value
         config.overlayTurboTapLatch = value
-        let ok = setOptionalValue(column: Self.overlayTurboTapLatch, value: value)
+        let ok = setOptionalValue(column: Self.overlayTurboTapLatch, value: value, change: changed ? .turboTapLatch : nil)
         if ok {
             NotificationCenter.default.post(name: .overlayTurboTapLatchChanged, object: nil)
         }
@@ -335,8 +346,9 @@ extension GameConfigSession {
 
     @discardableResult
     func setOverlayTurboSpeed(_ speed: TurboSpeed) -> Bool {
+        let changed = getOverlayTurboSpeed() != speed
         config.overlayTurboSpeedTier = Int32(speed.rawValue)
-        let ok = setOptionalValue(column: Self.overlayTurboSpeed, value: speed.rawValue)
+        let ok = setOptionalValue(column: Self.overlayTurboSpeed, value: speed.rawValue, change: changed ? .turboSpeed : nil)
         if ok {
             // Apply live to the engine ticker, then let the overlay rebuild its own
             // turbo timing via the notification.
@@ -355,7 +367,8 @@ extension GameConfigSession {
 
     @discardableResult
     func setOverlayHapticLevel(_ level: GameHapticLevel) -> Bool {
-        let ok = setOptionalValue(column: Self.overlayHapticLevel, value: level.rawValue)
+        let changed = getOverlayHapticLevel() != level
+        let ok = setOptionalValue(column: Self.overlayHapticLevel, value: level.rawValue, change: changed ? .overlayHaptic : nil)
         if ok {
             NotificationCenter.default.post(name: .overlayHapticLevelChanged, object: nil)
         }
@@ -751,8 +764,15 @@ private extension GameConfigSession {
         }
     }
 
+    private func recordSettingChange(_ change: AnalyticsEvent.ConfigChange) {
+        DispatchQueue.main.async {
+            AnalyticsService.shared.use(.gameConfigEdit, detail: .setting(change), result: .completed)
+        }
+    }
+
     @discardableResult
-    func setOptionalValue<T: Value>(column: SQLite.Expression<T?>, value: T?) -> Bool {
+    func setOptionalValue<T: Value>(column: SQLite.Expression<T?>, value: T?,
+                                    change: AnalyticsEvent.ConfigChange? = nil) -> Bool {
         guard let key = resolveKey() else {
             return false
         }
@@ -775,6 +795,7 @@ private extension GameConfigSession {
                 )
                 try db.run(sql)
             }
+            if let change { recordSettingChange(change) }
             onConfigurableValueChanged?()
             return true
         } catch {
@@ -829,6 +850,13 @@ extension GameConfigSession {
         guard let key = resolveKey() else { return false }
         let db = RetroRomPersistence.sqlite
         let target = query(scope: scope, key: key)
+        // A reset can remove overrides without changing the resolved values.
+        let latch = getOverlayTurboTapLatch()
+        let speed = getOverlayTurboSpeed()
+        let stretch = getStretchVideoToFill()
+        let fast = (getFastForwardMultiplier(), getMuteOnFastForward())
+        let engine = (getVideoDriver(), getLogicThreadEnabled())
+        let haptic = getOverlayHapticLevel()
         do {
             try db.transaction {
                 guard let row = try db.pluck(target) else { return }
@@ -862,6 +890,12 @@ extension GameConfigSession {
                 }
             }
             reloadConfig()
+            if latch != getOverlayTurboTapLatch() { recordSettingChange(.turboTapLatch) }
+            if speed != getOverlayTurboSpeed() { recordSettingChange(.turboSpeed) }
+            if stretch != getStretchVideoToFill() { recordSettingChange(.stretchVideoToFill) }
+            if fast != (getFastForwardMultiplier(), getMuteOnFastForward()) { recordSettingChange(.fastForwardConfig) }
+            if engine != (getVideoDriver(), getLogicThreadEnabled()) { recordSettingChange(.runtimeEngine) }
+            if haptic != getOverlayHapticLevel() { recordSettingChange(.overlayHaptic) }
             onConfigurableValueChanged?()
             return true
         } catch {
@@ -905,7 +939,7 @@ extension GameConfigSession {
         if GamePageViewController.instance?.configSession === self, !ra.dummyCoreRunning,
            ra.currentCoreItem?.coreId == core.coreId {
             session.liveApply = { key, value in
-                _ = RetroArchX.shared().updateRunningCoreOption(value, forKey: key)
+                RetroArchX.shared().updateRunningCoreOption(value, forKey: key)
             }
         }
         return session

@@ -137,6 +137,7 @@ final class GameCheatListViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.cheatBrowse)
         attachGamePauseLeaseToPresentation(gamePauseLease)
         scrollToPendingUserCheatIfNeeded()
         replaceOldCheatCatalogIfNeeded()

@@ -105,6 +105,7 @@ final class RetroRomCoreInfoViewController: UIViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        AnalyticsService.shared.use(.coreDetail, detail: .core(coreInfoItem))
         attachGamePauseLeaseToPresentation(gamePauseLease)
     }
 
