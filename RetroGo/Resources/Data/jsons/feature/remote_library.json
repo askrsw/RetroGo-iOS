@@ -1,0 +1,86 @@
+{
+  "id": "remote_library",
+  "order": 0,
+  "visualKey": "remote_library",
+  "featured": true,
+  "category": "library",
+  "iconSymbol": "network",
+  "accentHex": "#28B6CE",
+  "eyebrow": {
+    "zh": "游戏库 · 网络共享",
+    "en": "LIBRARY · NETWORK SHARES"
+  },
+  "shortTitle": {
+    "zh": "远程游戏库",
+    "en": "Remote Library"
+  },
+  "title": {
+    "zh": "把电脑和 NAS 变成你的远程游戏库",
+    "en": "Turn Your PC or NAS into a Remote Library"
+  },
+  "subtitle": {
+    "zh": "通过 SMB 局域网浏览游戏，按需下载即点即玩，常用游戏可保留离线副本。",
+    "en": "Browse games over SMB, download on demand, and keep favorites offline."
+  },
+  "detailHeadline": {
+    "zh": "把电脑和 NAS 变成你的远程游戏库",
+    "en": "Turn Your PC or NAS into a Remote Library"
+  },
+  "detailSummary": {
+    "zh": "通过 SMB 直接访问电脑或 NAS 上的游戏目录，按需下载即点即玩。常用游戏可保留离线副本，存档、封面与设置都会安全保存在本机。",
+    "en": "Access your game folders on a Mac, Windows PC, or NAS over SMB and download games on demand. Keep favorites offline while your saves, covers, and settings stay safely on your device."
+  },
+  "steps": {
+    "zh": [
+      "在电脑或 NAS 上开启 SMB 共享，让 iPhone 连入同一局域网。在「游戏库」点「＋」→「网络共享」，选择「附近的服务器」，或点「＋」输入共享地址。填好共享账户和密码，点「连接」。",
+      "在「我的服务器」中轻点设备，按原来的目录结构打开文件夹。游戏太多时，下拉即可在当前文件夹里搜索，或切换图标和列表视图。遇到连接问题，可轻点「网络共享」右上角「？」查看连接帮助。",
+      "轻点游戏，RetroGo 会先下载游戏和所需文件，再启动游戏。首次游玩前，请为它们留出足够空间。下次只要缓存完整，就能直接开玩。",
+      "出门前长按游戏，选择「下载以供离线游玩」。下载完成后，即使没有网络，也能从「已缓存的游戏」打开。想放进本地文件夹？选择「复制到游戏库…」。",
+      "长按常用文件夹，选择「添加快捷方式」，下次从「网络共享」直达。在「设置」中打开「网络共享存储」，可以查看占用空间、设置自动缓存上限。"
+    ],
+    "en": [
+      "Enable SMB sharing on your computer or NAS and connect your iPhone to the same network. In Library, tap + → Network Shares. Choose a device under Nearby Servers or tap + to enter a share address. Sign in with your sharing account and tap Connect.",
+      "Tap a device under My Servers and browse your folders just as you arranged them. Pull down to search the current folder or switch between icons and a list. If you run into connection issues, tap ? in the top-right corner of Network Shares for Connection Help.",
+      "Tap a game. RetroGo downloads it and any required files before starting, so leave enough space on your iPhone. As long as the full game is cached, you can play again without waiting for the server.",
+      "Before you leave, touch and hold a game and choose Keep Offline. Once it’s downloaded, open it from Cached Games even without a connection. To put it in a local folder, choose Copy to Library… instead.",
+      "Touch and hold a folder and choose Add Shortcut to reach it from Network Shares. In Settings, open Network Storage to check space usage and set a limit for automatic caching."
+    ]
+  },
+  "examples": [
+    {
+      "guideStep": 1,
+      "image": { "zh": "feature_smb_add_remote_zh", "en": "feature_smb_add_remote_en" },
+      "caption": { "zh": "用自己的服务器地址和共享名替换示例。", "en": "Use your own server address and share name." }
+    },
+    {
+      "guideStep": 2,
+      "image": { "zh": "feature_smb_list_zh", "en": "feature_smb_list_en" },
+      "caption": { "zh": "从「我的服务器」打开已保存的设备。", "en": "Choose a saved device under My Servers." }
+    },
+    {
+      "guideStep": 2,
+      "image": { "zh": "feature_smb_remote_folder_zh", "en": "feature_smb_remote_folder_en" },
+      "caption": { "zh": "打开共享目录，按平台浏览文件夹。", "en": "Browse folders by platform." }
+    },
+    {
+      "guideStep": 3,
+      "image": { "zh": "feature_smb_remote_games_zh", "en": "feature_smb_remote_games_en" },
+      "caption": { "zh": "轻点封面即可开始，无需先导入。", "en": "Tap a cover to play. No import needed." }
+    },
+    {
+      "guideStep": 4,
+      "image": { "zh": "feature_smb_game_menu_zh", "en": "feature_smb_game_menu_en" },
+      "caption": { "zh": "长按游戏，选择「下载以供离线游玩」。", "en": "Touch and hold a game, then choose Keep Offline." }
+    },
+    {
+      "guideStep": 5,
+      "image": { "zh": "feature_smb_hub_zh", "en": "feature_smb_hub_en" },
+      "caption": { "zh": "从快捷方式或缓存继续游玩。", "en": "Jump back in from a shortcut or Cached Games." }
+    },
+    {
+      "guideStep": 5,
+      "image": { "zh": "feature_smb_storage_zh", "en": "feature_smb_storage_en" },
+      "caption": { "zh": "为自动缓存设置容量上限。", "en": "Set a limit for automatic caching." }
+    }
+  ]
+}

@@ -90,9 +90,12 @@ final class RetroGoFeatureDetailViewController: UIViewController {
     }
 
     private func makeBody() -> RetroGoFeatureDetailBodyView {
-        RetroGoFeatureDetailBodyView(item: feature, languageKey: Bundle.currentSimpleLanguageKey()) { [weak self] in
-            (self?.tabBarController as? RetroGoTabBarController)?.openSampleLibrary()
-        }
+        RetroGoFeatureDetailBodyView(item: feature, languageKey: Bundle.currentSimpleLanguageKey(),
+            openSampleLibrary: { [weak self] in
+                (self?.tabBarController as? RetroGoTabBarController)?.openSampleLibrary()
+            }, openNetwork: { [weak self] in
+                (self?.tabBarController as? RetroGoTabBarController)?.openNetworkLibrary()
+            }, openHelp: { [weak self] in self?.openSMBHelp() })
     }
 }
 
@@ -107,6 +110,8 @@ private struct RetroGoFeatureDetailBodyView: View {
     let item: RetroGoFeatureItem
     let languageKey: String
     let openSampleLibrary: () -> Void
+    let openNetwork: () -> Void
+    let openHelp: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isPlaying: Bool = true
     @State private var previewingIndex: Int?
@@ -144,7 +149,7 @@ private struct RetroGoFeatureDetailBodyView: View {
                     // Hero SwiftUI visual with global play/pause button at bottom-left
                     ZStack(alignment: .bottomLeading) {
                         RetroGoFeatureVisualView(item: item, style: .detail)
-                            .environment(\.featureVisualIsPlaying, isPlaying && (item.id != "library_style" || previewingIndex == nil))
+                            .environment(\.featureVisualIsPlaying, isPlaying && previewingIndex == nil)
                             .environment(\.featureLanguageKey, languageKey)
 
                         Button {
@@ -164,7 +169,7 @@ private struct RetroGoFeatureDetailBodyView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel(Bundle.localizedString(forKey: isPlaying ? "gamepage_toolbar_pause" : "gamepage_toolbar_resume"))
                         .padding(12)
-                        .opacity(item.id == "library_style" && reduceMotion ? 0 : 1)
+                        .opacity(["library_style", "remote_library"].contains(item.id) && reduceMotion ? 0 : 1)
                     }
                     .frame(height: heroHeight)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -194,7 +199,13 @@ private struct RetroGoFeatureDetailBodyView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, horizontalPadding)
 
-                    if item.id == "library_style" {
+                    if item.id == "remote_library" {
+                        RemoteLibraryGuide(item: item, examples: examples, width: innerWidth,
+                                           showTapHint: isPlaying && !reduceMotion && previewingIndex == nil,
+                                           openNetwork: openNetwork, openHelp: openHelp,
+                                           onPreview: { previewingIndex = $0 })
+                            .padding(.horizontal, horizontalPadding)
+                    } else if item.id == "library_style" {
                         LibraryStyleGuideView(
                             item: item,
                             languageKey: languageKey,

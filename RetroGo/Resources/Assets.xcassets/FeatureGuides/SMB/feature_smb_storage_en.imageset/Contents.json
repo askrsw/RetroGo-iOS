@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "feature_smb_storage_en.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}
