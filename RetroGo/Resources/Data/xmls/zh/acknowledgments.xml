@@ -13,6 +13,13 @@
         </p-paragraph>
     </p-section>
 
+    <p-section id="ack_smb" bottompadding="15" toppadding="10">
+        <p-title level="3" underline="false">AMSMB2 / libsmb2</p-title>
+        <p-paragraph>
+            RetroGo 使用 <a href="https://github.com/amosavian/AMSMB2/tree/4.0.3">AMSMB2</a> 和 <a href="https://github.com/sahlberg/libsmb2/tree/aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03">libsmb2</a> 浏览共享文件夹并下载游戏。AMSMB2 动态框架按 LGPL 2.1 许可分发。
+        </p-paragraph>
+    </p-section>
+
     <p-section id="ack_screenshot_games" bottompadding="15" toppadding="10">
         <p-title level="3" underline="false">截图中使用的自制游戏</p-title>
         <p-paragraph>

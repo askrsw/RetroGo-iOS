@@ -6,9 +6,9 @@
   
 */
 
-CFBundleDisplayName = "Retro Go";
+CFBundleDisplayName = "RetroGo";
 
 NSPhotoLibraryAddUsageDescription = "保存游戏截图到系统相册，如果不被允许，将无法保存截图到相册。";
-NSLocalNetworkUsageDescription = "RetroGo 将使用本地网络来发现附近的玩家，并连接进行局域网多人联机游戏。";
+NSLocalNetworkUsageDescription = "RetroGo 使用本地网络访问电脑和 NAS 上的共享文件夹，以及与附近的玩家联机游戏。";
 NSCameraUsageDescription = "用于在 Game Boy Camera 等支持相机的游戏中拍摄画面。";
 NSLocationWhenInUseUsageDescription = "用于本地多人联机设备发现。";
