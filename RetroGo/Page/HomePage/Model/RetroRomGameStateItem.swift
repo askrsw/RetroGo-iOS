@@ -38,7 +38,7 @@ struct RetroRomGameStateItem {
     }
 
     var isAutoSaved: Bool {
-        rawName == "auto_\(sha256 ?? coreId)"
+        rawName == "auto_\(sha256 ?? coreId)" || (romKey.map { rawName == "auto_remote_\($0)" } ?? false)
     }
 
     var statePath: String {
@@ -61,8 +61,8 @@ extension RetroRomGameStateItem {
 
     static func getAutoSaveStateName(romItem: RetroRomFileItem?) -> String {
         let name: String
-        if let sha256 = romItem?.sha256 {
-            name = "auto_\(sha256)"
+        if let identifier = romItem?.autoStateIdentifier {
+            name = "auto_\(identifier)"
         } else if let coreInfoItem = RetroArchX.shared().currentCoreItem {
             name = "auto_\(coreInfoItem.coreId)"
         } else {

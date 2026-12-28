@@ -45,4 +45,17 @@ extension Defaults.Keys {
     static let folderPageOrganizeMode = Key<Int?>("folder_page_organize_mode")
     static let folderPageViewLayout   = Key<Int?>("folder_page_view_layout")
     static let folderPageSortType     = Key<Int?>("folder_page_sort_type")
+
+    // MARK: - Remote Library
+
+    static let smbServers = Key<Data?>("smb_servers")
+    static let smbShortcuts = Key<Data?>("smb_shortcuts")
+    static let smbHomeLayout = Key<Int?>("smb_home_layout")
+    static let smbHomeCollapsedSections = Key<[String]>("smb_home_collapsedSections", default: [])
+    static let remoteLayout = Key<Int?>("remote_layout")
+    static let remoteSort = Key<String?>("remote_sort")
+    static let remoteDescending = Key<Bool>("remote_descending", default: false)
+    static let remoteShowHidden = Key<Bool>("remote_hidden", default: false)
+    static let remoteSupportedOnly = Key<Bool>("remote_supported", default: false)
+    static let remoteCacheByteLimit = Key<Int64?>("remote_cacheByteLimit")
 }

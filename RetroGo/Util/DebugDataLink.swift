@@ -32,40 +32,35 @@ enum DebugDataLink {
     }
 
     static func sync() {
+        let config = AppConfig.shared
+        let links = [
+            ("retrogo_app_support_link", URL(fileURLWithPath: config.dataFolder, isDirectory: true)),
+            ("retrogo_remote_cache_link", config.remoteCacheFolder),
+            ("retrogo_remote_transfer_link", config.remoteTransferFolder)
+        ]
         let fm = FileManager.default
-
-        let appSupport = URL(fileURLWithPath: AppConfig.shared.dataFolder, isDirectory: true)
         guard let documents = fm.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
-
-        let linkURL = documents.appendingPathComponent("retrogo_app_support_link", isDirectory: true)
-
-        #if DEBUG
-        do {
-            try fm.createDirectory(at: appSupport, withIntermediateDirectories: true)
-
-            if let target = symlinkDestination(at: linkURL, fileManager: fm) {
-                let targetURL = URL(
-                    fileURLWithPath: target,
-                    relativeTo: linkURL.deletingLastPathComponent()
-                ).standardizedFileURL
-                if targetURL.path == appSupport.standardizedFileURL.path { return } // Already correct
-                try fm.removeItem(at: linkURL)
-            } else if fm.fileExists(atPath: linkURL.path) {
-                try fm.removeItem(at: linkURL)
+        for (name, destination) in links {
+            let link = documents.appendingPathComponent(name)
+            do {
+                let target = symlinkDestination(at: link, fileManager: fm)
+                #if DEBUG
+                try fm.createDirectory(at: destination, withIntermediateDirectories: true)
+                if let target {
+                    let url = URL(fileURLWithPath: target, relativeTo: documents)
+                    if url.standardizedFileURL.path == destination.standardizedFileURL.path { continue }
+                    try fm.removeItem(at: link)
+                } else if fm.fileExists(atPath: link.path) {
+                    // Never replace a user's file or directory in Documents.
+                    continue
+                }
+                try fm.createSymbolicLink(atPath: link.path, withDestinationPath: destination.path)
+                #else
+                if target != nil { try fm.removeItem(at: link) }
+                #endif
+            } catch {
+                RetroGoLogger.general.error("Failed to sync debug data link: \(String(describing: error))")
             }
-
-            try fm.createSymbolicLink(atPath: linkURL.path, withDestinationPath: appSupport.path)
-        } catch {
-            RetroGoLogger.general.error("Failed to create debug data symlink: \(String(describing: error))")
         }
-        #else
-        do {
-            if symlinkDestination(at: linkURL, fileManager: fm) != nil {
-                try fm.removeItem(at: linkURL) // Removed in Release
-            }
-        } catch {
-            RetroGoLogger.general.error("Failed to remove debug data symlink: \(String(describing: error))")
-        }
-        #endif
     }
 }

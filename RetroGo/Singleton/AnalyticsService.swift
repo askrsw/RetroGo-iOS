@@ -91,6 +91,8 @@ final class AnalyticsService: NSObject {
     private var sessionID = UUID()
     private var seenFeatures = Set<String>()
     private var seenSampleFolders = Set<String>()
+    private var seenRemoteHome = false
+    private var seenRemoteShortcutOpen = false
     private var backgroundAt: Date?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
     private var inActiveGame = false
@@ -105,8 +107,8 @@ final class AnalyticsService: NSObject {
         let markers = ["has_shown_welcome", "version_new_content_viewed", "system_home_page",
                        "language_follow_system", "auto_save_load_state", "is_ui_feedback_enabled"]
         hadPriorInstall = markers.contains { UserDefaults.standard.object(forKey: $0) != nil }
-            || FileManager.default.fileExists(atPath: AppConfig.shared.dataFolder + "database/roms.db")
-            || FileManager.default.fileExists(atPath: URL.documentsDirectory.appending(path: "data/database/roms.db").path)
+            || FileManager.default.fileExists(atPath: AppConfig.shared.romDatabaseProbePath)
+            || FileManager.default.fileExists(atPath: AppConfig.shared.legacyRomDatabasePath)
     }
 
     func start() {
@@ -150,6 +152,8 @@ final class AnalyticsService: NSObject {
         sessionID = UUID()
         seenFeatures.removeAll()
         seenSampleFolders.removeAll()
+        seenRemoteHome = false
+        seenRemoteShortcutOpen = false
         stats.newSession()
         let state = RetroRomFolderPageState.shared
         let group: AnalyticsEvent.LibraryGroup
@@ -168,7 +172,8 @@ final class AnalyticsService: NSObject {
         }
         queue?.startSession(sessionID, date: Date(), view: view, group: group,
                             language: Bundle.currentLanguage(),
-                            isPro: currentIsPro)
+                            isPro: currentIsPro,
+                            remoteServerCount: AppSettings.shared.networkServers.count)
     }
 
     func setInActiveGame(_ active: Bool) {
@@ -182,10 +187,11 @@ final class AnalyticsService: NSObject {
     private var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     func beginGame(core: EmuCoreInfoItem, entry: AnalyticsEvent.Entry, cover: Bool,
+                   source: AnalyticsEvent.GameSource = .local,
                    failure: AnalyticsEvent.Failure? = nil) {
         guard queue != nil, stats.game == nil, failure != nil || backgroundAt == nil else { return }
         let game = AnalyticsEvent.Game(core: core, entry: entry, cover: cover,
-                                       pro: currentIsPro, failure: failure)
+                                       pro: currentIsPro, source: source, failure: failure)
         stats.begin(game, at: now)
         if failure != nil {
             finishGame()
@@ -326,6 +332,64 @@ final class AnalyticsService: NSObject {
                              target: targetKey, includeLibrarySize: action.includesLibrarySize)
     }
 
+    func remoteOpenHome(entry: AnalyticsEvent.RemoteHomeEntry, savedServers: Int, shortcuts: Int) {
+        guard queue != nil, !seenRemoteHome else { return }
+        seenRemoteHome = true
+        queue?.enqueueRemoteOpenHome(sessionID, date: Date(), entry: entry,
+                                     savedServers: savedServers, shortcuts: shortcuts)
+    }
+
+    func remoteConnectResult(_ result: AnalyticsEvent.RemoteConnectResult,
+                             deviceType: AnalyticsEvent.RemoteDeviceType,
+                             authMode: AnalyticsEvent.RemoteAuthMode,
+                             encrypted: Bool,
+                             usedBonjour: Bool,
+                             errorKind: AnalyticsEvent.RemoteErrorKind? = nil) {
+        guard queue != nil else { return }
+        record(.remoteLibrary(.connectResult(result, deviceType: deviceType, authMode: authMode,
+                                             encrypted: encrypted, usedBonjour: usedBonjour,
+                                             errorKind: errorKind)))
+    }
+
+    func remoteDownloadResult(trigger: AnalyticsEvent.RemoteDownloadTrigger,
+                              result: AnalyticsEvent.RemoteDownloadResult,
+                              bytes: Int64,
+                              durationMs: Int,
+                              errorKind: AnalyticsEvent.RemoteErrorKind? = nil) {
+        guard queue != nil else { return }
+        record(.remoteLibrary(.downloadResult(trigger: trigger, result: result, bytes: bytes,
+                                              durationMs: durationMs, errorKind: errorKind)))
+    }
+
+    func remoteCopyToLibrary(source: AnalyticsEvent.RemoteCopySource,
+                             copied: Int,
+                             skipped: Int,
+                             failed: Int,
+                             usedCopyAnyway: Bool) {
+        guard queue != nil, copied > 0 || skipped > 0 || failed > 0 else { return }
+        record(.remoteLibrary(.copyToLibrary(source: source, copied: copied, skipped: skipped,
+                                             failed: failed, usedCopyAnyway: usedCopyAnyway)))
+    }
+
+    func remoteShortcut(_ op: AnalyticsEvent.RemoteShortcutOp) {
+        guard queue != nil else { return }
+        if op == .open {
+            guard !seenRemoteShortcutOpen else { return }
+            seenRemoteShortcutOpen = true
+        }
+        record(.remoteLibrary(.shortcut(op)))
+    }
+
+    func remoteHelp(_ op: AnalyticsEvent.RemoteHelpOp, fromError: Bool) {
+        guard queue != nil else { return }
+        record(.remoteLibrary(.help(op, fromError: fromError)))
+    }
+
+    func remoteStorage(_ op: AnalyticsEvent.RemoteStorageOp, value: String) {
+        guard queue != nil else { return }
+        record(.remoteLibrary(.storage(op, value: value)))
+    }
+
     private func record(_ props: EventPayload) {
         queue?.enqueue(QueuedEvent(session: sessionID, date: Date(), props: props))
     }
@@ -394,6 +458,24 @@ private struct SessionProperties: Codable {
     let library_view_mode: AnalyticsEvent.LibraryView
     let library_group_mode: AnalyticsEvent.LibraryGroup
     let app_language: String
+    let remote_server_count_bucket: String?
+    let remote_cached_bucket: String?
+
+    init(install_source: InstallSource, device_class: String, os_version: String, is_pro: Bool,
+         library_size_bucket: String, library_view_mode: AnalyticsEvent.LibraryView,
+         library_group_mode: AnalyticsEvent.LibraryGroup, app_language: String,
+         remote_server_count_bucket: String? = nil, remote_cached_bucket: String? = nil) {
+        self.install_source = install_source
+        self.device_class = device_class
+        self.os_version = os_version
+        self.is_pro = is_pro
+        self.library_size_bucket = library_size_bucket
+        self.library_view_mode = library_view_mode
+        self.library_group_mode = library_group_mode
+        self.app_language = app_language
+        self.remote_server_count_bucket = remote_server_count_bucket
+        self.remote_cached_bucket = remote_cached_bucket
+    }
 }
 
 private enum EventPayload: Encodable {
@@ -408,6 +490,7 @@ private enum EventPayload: Encodable {
     case coreChange(AnalyticsEvent.CoreChange)
     case usage(AnalyticsEvent.Usage)
     case sample(AnalyticsEvent.Sample)
+    case remoteLibrary(AnalyticsEvent.RemoteLibrary)
 
     var name: AnalyticsEvent {
         switch self {
@@ -422,6 +505,7 @@ private enum EventPayload: Encodable {
         case .coreChange: .defaultCoreChange
         case .usage: .featureUse
         case .sample: .sampleLibraryAction
+        case .remoteLibrary: .remoteLibraryAction
         }
     }
 
@@ -438,6 +522,7 @@ private enum EventPayload: Encodable {
         case .coreChange(let value): try value.encode(to: encoder)
         case .usage(let value): try value.encode(to: encoder)
         case .sample(let value): try value.encode(to: encoder)
+        case .remoteLibrary(let value): try value.encode(to: encoder)
         }
     }
 }
@@ -476,6 +561,7 @@ private struct QueuedEvent: Codable {
         case .defaultCoreChange: props = .coreChange(try c.decode(AnalyticsEvent.CoreChange.self, forKey: .props))
         case .featureUse: props = .usage(try c.decode(AnalyticsEvent.Usage.self, forKey: .props))
         case .sampleLibraryAction: props = .sample(try c.decode(AnalyticsEvent.Sample.self, forKey: .props))
+        case .remoteLibraryAction: props = .remoteLibrary(try c.decode(AnalyticsEvent.RemoteLibrary.self, forKey: .props))
         }
     }
 }
@@ -555,19 +641,31 @@ private final class AnalyticsQueue: @unchecked Sendable {
 
     // The system document browser may never open the library. Do not initiate
     // database creation or migrations just to get a count.
-    private func libraryCount() -> Int {
-        let path = AppConfig.shared.dataFolder + "database/roms.db"
-        guard let db = try? Connection(path, readonly: true) else { return 0 }
-        return (try? db.scalar(RetroRomPersistence.romGameTable.count)) ?? 0
+    private func libraryCounts() -> (local: Int, remoteCached: Int) {
+        let path = AppConfig.shared.romDatabaseProbePath
+        guard let db = try? Connection(path, readonly: true) else { return (0, 0) }
+        let version = (try? db.scalar("PRAGMA user_version") as? Int64) ?? 0
+        let count = version >= 14 ? RetroRomPersistence.localGameView.count : RetroRomPersistence.romGameTable.count
+        let local = (try? db.scalar(count)) ?? 0
+        let cached: Int
+        if version >= 14 {
+            cached = (try? db.scalar("SELECT COUNT(*) FROM remote_cache") as? Int64).map(Int.init) ?? 0
+        } else {
+            cached = 0
+        }
+        return (local, cached)
     }
 
     func startSession(_ id: UUID, date: Date, view: AnalyticsEvent.LibraryView,
-                      group: AnalyticsEvent.LibraryGroup, language: String, isPro: Bool) {
+                      group: AnalyticsEvent.LibraryGroup, language: String, isPro: Bool,
+                      remoteServerCount: Int) {
         worker.async { [self] in
-            let count = libraryCount()
+            let counts = libraryCounts()
             let props = SessionProperties(install_source: source, device_class: device, os_version: osVersion,
-                                          is_pro: isPro, library_size_bucket: AnalyticsEvent.librarySizeBucket(count),
-                                          library_view_mode: view, library_group_mode: group, app_language: language)
+                                          is_pro: isPro, library_size_bucket: AnalyticsEvent.librarySizeBucket(counts.local),
+                                          library_view_mode: view, library_group_mode: group, app_language: language,
+                                          remote_server_count_bucket: AnalyticsEvent.remoteServerCountBucket(remoteServerCount),
+                                          remote_cached_bucket: AnalyticsEvent.remoteCachedBucket(counts.remoteCached))
             append(QueuedEvent(session: id, date: date, props: .session(props)))
         }
     }
@@ -579,9 +677,19 @@ private final class AnalyticsQueue: @unchecked Sendable {
     func enqueueSample(_ id: UUID, date: Date, action: AnalyticsEvent.SampleAction,
                        entry: AnalyticsEvent.SampleEntry?, target: String?, includeLibrarySize: Bool) {
         worker.async { [self] in
-            let bucket = includeLibrarySize ? AnalyticsEvent.librarySizeBucket(libraryCount()) : nil
+            let bucket = includeLibrarySize ? AnalyticsEvent.librarySizeBucket(libraryCounts().local) : nil
             let props = AnalyticsEvent.Sample(action: action, entry: entry, target: target, library_size_bucket: bucket)
             append(QueuedEvent(session: id, date: date, props: .sample(props)))
+        }
+    }
+
+    func enqueueRemoteOpenHome(_ id: UUID, date: Date, entry: AnalyticsEvent.RemoteHomeEntry,
+                               savedServers: Int, shortcuts: Int) {
+        worker.async { [self] in
+            let cached = libraryCounts().remoteCached
+            let props = AnalyticsEvent.RemoteLibrary.openHome(entry: entry, savedServers: savedServers,
+                                                              shortcuts: shortcuts, cached: cached)
+            append(QueuedEvent(session: id, date: date, props: .remoteLibrary(props)))
         }
     }
 

@@ -81,7 +81,14 @@ extension RetroRomPersistence {
                         ON entry.key = romgame.key
                        AND entry.raw_name = romgame.entry_file_key;
                 """)
-            try db.run("""
+            try createFolderChildrenView(db: db, localOnly: false)
+            try db.run("PRAGMA user_version = 13")
+        }
+    }
+
+    static func createFolderChildrenView(db: Connection, localOnly: Bool) throws {
+        let games = localOnly ? "localromgame" : "romgame"
+        try db.run("""
                 CREATE VIEW IF NOT EXISTS folderchildreninfoview AS
                     SELECT
                         romfolder.key AS key,
@@ -100,12 +107,10 @@ extension RetroRomPersistence {
                         ) AS folder_children,
                         (
                             SELECT GROUP_CONCAT(child_game.key, '|')
-                            FROM romgame AS child_game
+                            FROM \(games) AS child_game
                             WHERE child_game.parent = romfolder.key
                         ) AS file_children
                 FROM romfolder;
                 """)
-            try db.run("PRAGMA user_version = 13")
-        }
     }
 }

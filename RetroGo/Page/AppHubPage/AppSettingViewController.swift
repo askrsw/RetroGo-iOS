@@ -89,6 +89,7 @@ extension AppSettingViewController {
         case globalGameSettings
         case defaultCores
         case libraryAppearance
+        case remoteCache
         case odrResources
 
         // about
@@ -261,6 +262,14 @@ extension AppSettingViewController {
                 cell.textLabel?.text = Bundle.localizedString(forKey: "library_appearance")
                 cell.accessoryType = .disclosureIndicator
                 return cell
+            case .remoteCache:
+                let cell = cellBuilder()
+                cell.accessoryView = nil
+                cell.imageView?.image = IconRender.shared.settingsIcon(
+                    symbol: "externaldrive.connected.to.line.below", background: .systemBlue, size: iconSize)
+                cell.textLabel?.text = smbText("storage")
+                cell.accessoryType = .disclosureIndicator
+                return cell
             case .odrResources:
                 let cell = cellBuilder()
                 cell.accessoryView = nil
@@ -332,7 +341,7 @@ extension AppSettingViewController {
         }
         snapshot.appendItems(mainItems, toSection: .main)
 
-        let gameItems: [Item] = [.globalGameSettings, .defaultCores, .libraryAppearance, .odrResources]
+        let gameItems: [Item] = [.globalGameSettings, .defaultCores, .libraryAppearance, .remoteCache, .odrResources]
         snapshot.appendItems(gameItems, toSection: .game)
 
         let aboutItems: [Item] = [.about, .versionHistory, .contactUs, .rattingApp]
@@ -351,7 +360,7 @@ extension AppSettingViewController: UITableViewDelegate {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
         switch item {
         case .language: return true
-        case .globalGameSettings, .defaultCores, .libraryAppearance, .odrResources: return true
+        case .globalGameSettings, .defaultCores, .libraryAppearance, .remoteCache, .odrResources: return true
         case .about, .versionHistory, .contactUs, .rattingApp: return true
         default: return false
         }
@@ -369,6 +378,9 @@ extension AppSettingViewController: UITableViewDelegate {
             Vibration.selection.vibrate()
             let controller = RetroRomLibraryAppearanceViewController(scope: .global, showCacheManagement: true)
             navigationController?.pushViewController(controller, animated: true)
+        case .remoteCache:
+            Vibration.selection.vibrate()
+            navigationController?.pushViewController(RemoteCacheSettingsController(), animated: true)
         case .odrResources: showODRResources()
         case .about: showAbout()
         case .versionHistory: showVersionHistory()

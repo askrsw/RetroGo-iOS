@@ -190,6 +190,7 @@ final class RetroRomRecentsViewController: UIViewController {
     // MARK: - State
 
     private var itemsByKey: [String: RetroRomFileItem] = [:]
+    private var remoteBadgeStates: [String: RemoteGameCacheBadgeState] = [:]
     private var bucketedKeys: [(RetroRomRecentBucket, [String])] = []
     private var viewLayout: RetroRomViewLayout = RetroRomFolderPageState.shared.viewLayout
     private var isUsingLargeCard: Bool = RetroRomGridLayoutCalculator.usesLargeCardForRecents()
@@ -340,22 +341,28 @@ private extension RetroRomRecentsViewController {
         dataSource = DataSource(collectionView: collectionView) { [weak self] collectionView, indexPath, key in
             guard let self else { return nil }
             let item = self.itemsByKey[key]
+            let badgeState: RemoteGameCacheBadgeState = (item?.remoteOnly == true)
+                ? (self.remoteBadgeStates[key] ?? .uncached)
+                : .none
             switch self.viewLayout {
             case .icon:
                 if self.isUsingLargeCard {
                     let cell = collectionView.dequeueReusableCell(withReuseIdentifier: RetroRomLargeCardIconViewCell.reuseIdentifier, for: indexPath) as! RetroRomLargeCardIconViewCell
                     cell.useRecentsDisplayConfig = true
                     cell.item = item
+                    cell.remoteBadgeState = badgeState
                     return cell
                 }
                 let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "RetroRomFileIconViewCell", for: indexPath) as! RetroRomFileIconViewCell
                 cell.useRecentsDisplayConfig = true
                 cell.item = item
+                cell.remoteBadgeState = badgeState
                 return cell
             case .list:
                 let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "RetroRomFileListViewCell", for: indexPath) as! RetroRomFileListViewCell
                 cell.useRecentsDisplayConfig = true
                 cell.item = item
+                cell.remoteBadgeState = badgeState
                 return cell
             }
         }
@@ -486,6 +493,7 @@ private extension RetroRomRecentsViewController {
         nc.addObserver(self, selector: #selector(handleDataChanged), name: .fileTagFileChanged, object: nil)
         nc.addObserver(self, selector: #selector(handleDataChanged), name: .fileTagColorChanged, object: nil)
         nc.addObserver(self, selector: #selector(handleDataChanged), name: .fileTagDeleted, object: nil)
+        nc.addObserver(self, selector: #selector(handleDataChanged), name: RemoteGameDownloads.activityChanged, object: nil)
         nc.addObserver(self, selector: #selector(handleLanguageChanged), name: .languageChanged, object: nil)
     }
 
@@ -560,15 +568,29 @@ private extension RetroRomRecentsViewController {
         let recentItems = RetroRomFileManager.shared.recentFileItems()
         itemsByKey = Dictionary(uniqueKeysWithValues: recentItems.map { ($0.key, $0) })
 
+        let remoteKeys = recentItems.filter(\.remoteOnly).map(\.key)
+        let newBadgeStates = RetroRomPersistence.remoteCacheStates(for: remoteKeys)
+
         let now = Date()
         let calendar = Calendar.current
         var grouped: [RetroRomRecentBucket: [String]] = [:]
+        var changedBadgeKeys: [String] = []
 
         for item in recentItems {
             guard let date = item.lastPlayAt else { continue }
             let bucket = RetroRomRecentBucket.bucket(for: date, now: now, calendar: calendar)
             grouped[bucket, default: []].append(item.key)
+
+            if !reloadAll {
+                let oldState = remoteBadgeStates[item.key] ?? .none
+                let newState = item.remoteOnly ? (newBadgeStates[item.key] ?? .uncached) : .none
+                if oldState != newState {
+                    changedBadgeKeys.append(item.key)
+                }
+            }
         }
+
+        remoteBadgeStates = newBadgeStates
 
         // Only include non-empty buckets, ordered from most recent to earliest.
         bucketedKeys = RetroRomRecentBucket.allCases.compactMap { bucket in
@@ -576,11 +598,17 @@ private extension RetroRomRecentsViewController {
             return (bucket, keys)
         }
 
-        applySnapshot(animated: animated, reloadAllItems: reloadAll, reloadAllSections: reloadAll)
+        applySnapshot(animated: animated,
+                      reloadAllItems: reloadAll,
+                      reloadAllSections: reloadAll,
+                      reloadedItemKeys: changedBadgeKeys)
         emptyView.isHidden = !bucketedKeys.isEmpty
     }
 
-    func applySnapshot(animated: Bool, reloadAllItems: Bool, reloadAllSections: Bool = false) {
+    func applySnapshot(animated: Bool,
+                       reloadAllItems: Bool,
+                       reloadAllSections: Bool = false,
+                       reloadedItemKeys: [String] = []) {
         var snapshot = Snapshot()
         for (bucket, keys) in bucketedKeys {
             snapshot.appendSections([bucket])
@@ -591,6 +619,12 @@ private extension RetroRomRecentsViewController {
         }
         if reloadAllItems {
             snapshot.reloadItems(snapshot.itemIdentifiers)
+        } else if !reloadedItemKeys.isEmpty {
+            let existing = Set(snapshot.itemIdentifiers)
+            let validKeys = reloadedItemKeys.filter { existing.contains($0) }
+            if !validKeys.isEmpty {
+                snapshot.reloadItems(validKeys)
+            }
         }
         dataSource.apply(snapshot, animatingDifferences: animated)
     }
@@ -629,6 +663,10 @@ private extension RetroRomRecentsViewController {
 
     func launchGame(_ file: RetroRomFileItem) {
         guard RetroArchX.shared().canRunOnThisDevice() else { return }
+        if file.remoteOnly {
+            RetroArchX.playRemoteGame(key: file.key, from: self, entry: .recents)
+            return
+        }
         if let core = RetroRomCoreManager.shared.getRunningCore(file) {
             RetroArchX.playGame(romItem: file, core: core, entry: .recents)
             return
@@ -749,6 +787,11 @@ private extension RetroRomRecentsViewController {
         ) { [weak self] _ in
             Vibration.selection.vibrate()
             self?.confirmDelete(file)
+        }
+
+        if file.remoteOnly {
+            return UIMenu(children: [playAction, assignCoreAction, gameSettingAction,
+                                     coverArtAction, renameAction, removeFromRecentsAction])
         }
 
         let primaryMenu = UIMenu(options: .displayInline, children: [

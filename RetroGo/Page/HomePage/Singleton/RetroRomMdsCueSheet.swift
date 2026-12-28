@@ -43,7 +43,7 @@ enum RetroRomMdsCueSheet {
 
     /// Writes the cue sheet for `mdsPath` under `key` and returns its path, or nil
     /// when the image has a layout a cue sheet cannot describe.
-    static func make(mdsPath: String, key: String) -> String? {
+    static func make(mdsPath: String, key: String, temporaryFolder: URL? = nil) -> String? {
         do {
             let mdfPath = try imagePath(for: mdsPath)
             let mdfSize = try FileManager.default.attributesOfItem(atPath: mdfPath)[.size] as? Int ?? 0
@@ -62,7 +62,7 @@ enum RetroRomMdsCueSheet {
             }
 
             let caches = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            let folder = caches.appendingPathComponent("GeneratedCue", isDirectory: true).appendingPathComponent(key, isDirectory: true)
+            let folder = temporaryFolder ?? caches.appendingPathComponent("GeneratedCue", isDirectory: true).appendingPathComponent(key, isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let baseName = ((mdsPath as NSString).lastPathComponent as NSString).deletingPathExtension
             let cueURL = folder.appendingPathComponent(baseName + ".cue")

@@ -153,7 +153,8 @@ private struct SFSymbolsCatalog {
 // MARK: - Picker View Controller
 
 final class RetroRomFolderIconPickerViewController: UIViewController {
-    private let folder: RetroRomFolderItem
+    private let folder: RetroRomFolderItem?
+    private let onSelect: ((String?) -> Void)?
     private let catalog = SFSymbolsCatalog.shared
     private static let recentKey = "library.recentFolderSymbols"
     private static let keywords = [
@@ -212,9 +213,20 @@ final class RetroRomFolderIconPickerViewController: UIViewController {
 
     init(folder: RetroRomFolderItem) {
         self.folder = folder
+        self.onSelect = nil
         super.init(nibName: nil, bundle: nil)
+        configureInitialSelection(folder.displayConfig?.folderSymbolName)
+    }
 
-        if let existing = folder.displayConfig?.folderSymbolName, !existing.isEmpty {
+    init(initialSymbol: String?, onSelect: @escaping (String?) -> Void) {
+        self.folder = nil
+        self.onSelect = onSelect
+        super.init(nibName: nil, bundle: nil)
+        configureInitialSelection(initialSymbol)
+    }
+
+    private func configureInitialSelection(_ existing: String?) {
+        if let existing, !existing.isEmpty {
             if let mapped = catalog.baseAndVariantByFullName[existing] {
                 selectedBaseSymbol = mapped.base
                 selectedVariantId = mapped.variantId
@@ -516,9 +528,24 @@ final class RetroRomFolderIconPickerViewController: UIViewController {
     }
 
     private func saveAndDismiss() {
+        let selectedSymbol = currentEffectiveSymbolName
+        if let onSelect {
+            if let name = selectedSymbol, !name.isEmpty {
+                var recent = UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
+                recent.removeAll { $0 == name }
+                UserDefaults.standard.set(Array(([name] + recent).prefix(5)), forKey: Self.recentKey)
+            }
+            onSelect(selectedSymbol)
+            dismiss(animated: true)
+            return
+        }
+        guard let folder else {
+            dismiss(animated: true)
+            return
+        }
         var config = folder.displayConfig ?? RetroRomFolderDisplayConfig()
-        let changed = config.folderSymbolName != currentEffectiveSymbolName
-        config.folderSymbolName = currentEffectiveSymbolName
+        let changed = config.folderSymbolName != selectedSymbol
+        config.folderSymbolName = selectedSymbol
         guard folder.updateDisplayConfig(config) else {
             let message = Bundle.localizedString(forKey: "library_appearance_save_failed")
             AppToastManager.shared.toast(message, context: .ui, level: .error)

@@ -133,7 +133,7 @@ final class GamePageToolbarView: UIView {
             rebuildToolbar()
             return
         }
-        savestateSupported = RetroArchX.shared().isCurrentCoreSupportsSavestate()
+        savestateSupported = holder?.isTemporaryPreview != true && RetroArchX.shared().isCurrentCoreSupportsSavestate()
         // Cheats need both engine support AND a cheat session (the rom-item-keyed
         // store); the document-browser launch path has no session.
         cheatSupported = holder?.mameCheatSession != nil
@@ -706,6 +706,7 @@ extension GamePageToolbarView {
 
 extension GamePageToolbarView {
     private func saveStateAction() {
+        guard holder?.isTemporaryPreview != true else { return }
         Vibration.selection.vibrate()
 
         guard RetroArchX.shared().isCurrentCoreSupportsSavestate() else {
@@ -722,7 +723,7 @@ extension GamePageToolbarView {
         if RANetplayCoordinator.shared.isNetplayEnabled {
             // An alert would stall the peer too, so the free limit only shows a toast.
             let manualCount = (holder?.romItem?.sha256).map {
-                (RetroRomPersistence.shared.getGameStateItems(coreId: currentCoreItem.coreId, sha256: $0) ?? []).filter { !$0.isAutoSaved }.count
+                (RetroRomPersistence.shared.getGameStateItems(coreId: currentCoreItem.coreId, sha256: $0, game: holder?.romItem) ?? []).filter { !$0.isAutoSaved }.count
             } ?? 0
             guard manualCount < AppStoreProFeaturePolicy.freeManualSavesPerGame ||
                   AppStoreProFeatureGate.shared.requirePro(feature: .manualSaveSlot, presentation: .silent) else {
@@ -731,7 +732,7 @@ extension GamePageToolbarView {
                 return
             }
             let rawName = DateFormatter.yyyyMMddHHmmss().string(from: Date())
-            let ret = RetroRomFileManager.shared.saveState(rawName: rawName, showName: rawName, sha256: holder?.romItem?.sha256, romKey: holder?.romItem?.key, autoSave: false)
+            let ret = RetroRomFileManager.shared.saveState(rawName: newStateName(rawName), showName: rawName, sha256: holder?.romItem?.sha256, romKey: holder?.romItem?.key, autoSave: false)
             if ret { AnalyticsService.shared.mark(\.used_save_state) }
             let key = ret ? "gamepage_state_saved" : "gamepage_state_save_failed"
             let str = String(format: Bundle.localizedString(forKey: key), rawName)
@@ -747,14 +748,20 @@ extension GamePageToolbarView {
             return
         }
 
-        let allItems = RetroRomPersistence.shared.getGameStateItems(coreId: currentCoreItem.coreId, sha256: sha256) ?? []
+        let allItems = RetroRomPersistence.shared.getGameStateItems(coreId: currentCoreItem.coreId, sha256: sha256, game: holder?.romItem) ?? []
         let manualItems = allItems.filter { !$0.isAutoSaved }
-        let mode = GameStateListViewController.Mode.save { [weak self] rawName, showName, _ in
-            self?.performSaveState(rawName: rawName, showName: showName)
+        let mode = GameStateListViewController.Mode.save { [weak self] rawName, showName, overwrite in
+            guard let self else { return nil }
+            return performSaveState(rawName: overwrite ? rawName : newStateName(rawName), showName: showName)
         }
         let controller = GameStateListViewController(gameStateItems: manualItems, showClose: true, mode: mode)
         let naviController = UINavigationController(rootViewController: controller)
         holder?.present(naviController, animated: true)
+    }
+
+    private func newStateName(_ name: String) -> String {
+        guard let game = holder?.romItem, game.remoteOrigin else { return name }
+        return "remote_\(game.key)_\(UUID().uuidString)"
     }
 
     @discardableResult
@@ -771,6 +778,7 @@ extension GamePageToolbarView {
     }
 
     private func loadStateAction() {
+        guard holder?.isTemporaryPreview != true else { return }
         Vibration.selection.vibrate()
 
         guard RetroArchX.shared().isCurrentCoreSupportsSavestate() else {
@@ -795,7 +803,7 @@ extension GamePageToolbarView {
             return
         }
 
-        let items = RetroRomPersistence.shared.getGameStateItems(coreId: currentCoreItem.coreId, sha256: sha256) ?? []
+        let items = RetroRomPersistence.shared.getGameStateItems(coreId: currentCoreItem.coreId, sha256: sha256, game: holder?.romItem) ?? []
         let controller = GameStateListViewController(gameStateItems: items, showClose: true)
         let naviController = UINavigationController(rootViewController: controller)
         holder?.present(naviController, animated: true)

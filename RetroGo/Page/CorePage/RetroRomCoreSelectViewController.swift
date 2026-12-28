@@ -31,6 +31,7 @@ import RACoordinator
 
 
 final class RetroRomCoreSelectViewController: UIViewController {
+    var onURLCoreSelected: ((EmuCoreInfoItem) -> Void)?
     enum Action {
         case assignCoreForFile(item: RetroRomFileItem)
         case assignCoreForFolder(folder: RetroRomFolderItem)
@@ -111,7 +112,7 @@ extension RetroRomCoreSelectViewController {
             let filePath: String?
             switch action {
                 case .assignCoreForFile(let item):
-                    filePath = item.entryPath
+                    filePath = item.remoteOnly ? item.rawName : item.entryPath
                 case .runRomWithItem(let item):
                     filePath = item.entryPath
                 case .runRomWithUrl(let url):
@@ -180,11 +181,16 @@ extension RetroRomCoreSelectViewController: UITableViewDelegate {
         switch action {
             case .runRomWithUrl(let url):
                 dismiss(animated: true) {
-                    RetroArchX.playGame(romUrl: url, core: core)
+                    if let selected = self.onURLCoreSelected {
+                        selected(core)
+                    } else {
+                        RetroArchX.playGame(romUrl: url, core: core)
+                    }
                 }
                 checkCellCheckMark = false
             case .runRomWithItem(let item):
                 dismiss(animated: true) {
+                    if item.remoteOnly { _ = item.assignCore(core) }
                     RetroArchX.playGame(romItem: item, core: core, entry: self.launchEntry)
                 }
                 checkCellCheckMark = true

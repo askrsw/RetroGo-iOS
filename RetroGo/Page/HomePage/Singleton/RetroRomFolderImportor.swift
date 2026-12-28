@@ -86,7 +86,12 @@ final class RetroRomFolderImportor: Thread {
     private var replacements = 0
     private var importFailed = false
 
-    init?(rootUrl: URL, rootParent: String) {
+    private var batch: RomTransferBatch?
+    var onQueueCompletion: ((RemoteImportResult) -> Void)?
+    private var userCancelled = false
+
+    init?(rootUrl: URL, rootParent: String, batch: RomTransferBatch? = nil) {
+        self.batch = batch
         self.rootUrl = rootUrl
         self.rootParent = rootParent
 
@@ -109,13 +114,14 @@ final class RetroRomFolderImportor: Thread {
         defer {
             groupBuilder.cleanupGeneratedFiles()
             postProcess()
+            batch = nil
         }
 
-        guard rootUrl.startAccessingSecurityScopedResource() else {
+        guard batch != nil || rootUrl.startAccessingSecurityScopedResource() else {
             importFailed = true
             return
         }
-        defer { rootUrl.stopAccessingSecurityScopedResource() }
+        defer { if batch == nil { rootUrl.stopAccessingSecurityScopedResource() } }
 
         do {
             let sourceFiles = try collectSourceFiles()
@@ -125,6 +131,7 @@ final class RetroRomFolderImportor: Thread {
             incompleteGroups = filterIncompleteGroups(analysis.incompleteGroups)
             if !handleIncompleteGroups(incompleteGroups) {
                 let title = Bundle.localizedString(forKey: "info")
+                userCancelled = true
                 let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
                 return
@@ -339,6 +346,7 @@ extension RetroRomFolderImportor {
                     if let choice = offerMameReplacement(at: target) {
                         if choice == .cancel {
                             let title = Bundle.localizedString(forKey: "info")
+                            userCancelled = true
                             let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                             indicatorView.infoMessage(message, title: title, canDismiss: true)
                             return false
@@ -349,6 +357,7 @@ extension RetroRomFolderImportor {
                         procSemphore.wait()
                         if conflictPolicy == .cancel {
                             let title = Bundle.localizedString(forKey: "info")
+                            userCancelled = true
                             let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                             indicatorView.infoMessage(message, title: title, canDismiss: true)
                             return false
@@ -656,6 +665,16 @@ extension RetroRomFolderImportor {
         let failed = failedGroups + (importFailed ? max(1, fileItemPaths.count) : 0)
         let replaced = replacements
         let imported = keys.count + replaced
+        defer {
+            if let completion = onQueueCompletion {
+                let cancelled = userCancelled
+                DispatchQueue.main.async { [indicatorView] in
+                    let message = indicatorView.finishQueuedImport()
+                    completion(RemoteImportResult(imported: imported, failed: failed,
+                                                  cancelled: cancelled, message: message))
+                }
+            }
+        }
         RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: keys) { matched in
             AnalyticsService.shared.imported(.folder, count: imported,
                                              matched: matched + replaced, failed: failed)
@@ -804,6 +823,7 @@ extension RetroRomFolderImportor {
             procSemphore.wait()
             if conflictPolicy == .cancel {
                 let title = Bundle.localizedString(forKey: "info")
+                userCancelled = true
                 let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
                 return false
@@ -882,6 +902,7 @@ extension RetroRomFolderImportor {
             procSemphore.wait()
             if conflictPolicy == .cancel {
                 let title = Bundle.localizedString(forKey: "info")
+                userCancelled = true
                 let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
                 return false
@@ -939,6 +960,7 @@ extension RetroRomFolderImportor {
             procSemphore.wait()
             if conflictPolicy == .cancel {
                 let title = Bundle.localizedString(forKey: "info")
+                userCancelled = true
                 let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
                 return false

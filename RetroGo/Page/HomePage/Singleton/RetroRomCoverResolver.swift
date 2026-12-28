@@ -94,7 +94,11 @@ final class RetroRomCoverResolver {
               force || original?.hasMatch != true, OnDemandResourceLoader.shared.rdbReady else { return false }
         guard let info = await lookup(key: item.key, force: force, refreshID: force ? UUID() : nil) else { return false }
         if item.coverInfo == original { item.applyCoverInfo(info) }
-        return info.hasMatch && item.coverInfo == info
+        let matched = info.hasMatch && item.coverInfo == info
+        if matched && (force || original != info) {
+            NotificationCenter.default.post(name: .gameCoverDidChange, object: item.key)
+        }
+        return matched
     }
 
     private func lookup(key: String, force: Bool = false, refreshID: UUID?) async -> RetroRomCoverInfo? {
@@ -158,10 +162,10 @@ final class RetroRomCoverResolver {
         if item.isSample { return await SampleLibrary.shared.image(for: item) }
         let priority = priorityOverride ?? RetroRomLibraryDisplayPreferences.shared.effectiveIconPriority(for: item.parentFolderItem)
         let info = item.coverInfo
-        let sha256 = item.sha256
+        let snapshotID = item.autoStateIdentifier
 
         if info?.preferSnapshotOnly == true {
-            let snap = await Task.detached(priority: .userInitiated) { Self.snapshot(sha256) }.value
+            let snap = await Task.detached(priority: .userInitiated) { Self.snapshot(snapshotID) }.value
             if let snap {
                 return (snap, .snapshot)
             }
@@ -182,7 +186,7 @@ final class RetroRomCoverResolver {
            let cached = await GameCoverService.shared.localCachedImage(gameName: name, rdbName: rdb) {
             return (cached, .autoMatched)
         }
-        let snapshot = await Task.detached(priority: .userInitiated) { Self.snapshot(sha256) }.value
+        let snapshot = await Task.detached(priority: .userInitiated) { Self.snapshot(snapshotID) }.value
         if let snapshot {
             if priority == .snapshotFirst { return (snapshot, .snapshot) }
             interim?(snapshot)
@@ -250,6 +254,7 @@ final class RetroRomCoverResolver {
         }
 
         item.applyCoverInfo(info)
+        NotificationCenter.default.post(name: .gameCoverDidChange, object: item.key)
         RetroGoLogger.library.info("Saved custom cover for item \(item.key, privacy: .public)")
         return true
     }
@@ -265,6 +270,7 @@ final class RetroRomCoverResolver {
             return false
         }
         item.applyCoverInfo(persisted)
+        NotificationCenter.default.post(name: .gameCoverDidChange, object: item.key)
         RetroGoLogger.library.info("Updated preferSnapshotOnly=\(enabled, privacy: .public) for item \(item.key, privacy: .public)")
         return true
     }
@@ -286,6 +292,7 @@ final class RetroRomCoverResolver {
             }
         }
         item.applyCoverInfo(persisted)
+        NotificationCenter.default.post(name: .gameCoverDidChange, object: item.key)
         RetroGoLogger.library.info("Reset cover to default for item \(item.key, privacy: .public)")
         return true
     }
@@ -314,9 +321,9 @@ final class RetroRomCoverResolver {
         return rendered.jpegData(compressionQuality: quality)
     }
 
-    nonisolated private static func snapshot(_ sha256: String?) -> UIImage? {
-        guard let sha256, !sha256.isEmpty else { return nil }
-        let path = AppConfig.shared.sharedAutoThumbnailFolderPath + "auto_\(sha256).png"
+    nonisolated private static func snapshot(_ snapshotID: String?) -> UIImage? {
+        guard let snapshotID, !snapshotID.isEmpty else { return nil }
+        let path = AppConfig.shared.sharedAutoThumbnailFolderPath + "auto_\(snapshotID).png"
         guard let image = UIImage(contentsOfFile: path) else { return nil }
         return image.preparingForDisplay() ?? image
     }
@@ -410,7 +417,7 @@ extension RetroRomCoverResolver {
         return store.saveAutomaticCover(key: key, original: game.coverInfo, info: info) ? info : nil
     }
 
-    nonisolated private static func exactMatch(game: RetroRomFileItem, path: String, ext: String,
+    nonisolated private static func exactMatch(game: RetroRomFileItem, path: String?, ext: String,
                                                platforms: [RAPlatformItem]) throws -> Candidate? {
         func lookup(_ crc: String) throws -> Candidate? {
             var entry: RAGameEntry?
@@ -423,6 +430,7 @@ extension RetroRomCoverResolver {
         for crc in game.crc32LookupCandidates() {
             if let hit = try lookup(crc) { return hit }
         }
+        guard let path else { return nil }
         if game.fileGroupType == .single,
            ["nes", "smc", "sfc", "fig", "swc"].contains(ext),
            let crc = try headerlessCRC(path: path, ext: ext) {

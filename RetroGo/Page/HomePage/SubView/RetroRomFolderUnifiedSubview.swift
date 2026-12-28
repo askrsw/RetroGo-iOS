@@ -29,7 +29,25 @@ import SnapKit
 import ObjcHelper
 import RACoordinator
 
-private final class RetroRomUnifiedSectionHeaderView: UICollectionReusableView {
+final class RetroRomUnifiedSectionHeaderView: UICollectionReusableView {
+    static func configure(_ section: NSCollectionLayoutSection, visible: Bool) {
+        if visible {
+            let headerSize = NSCollectionLayoutSize(
+                widthDimension: .fractionalWidth(1.0),
+                heightDimension: .estimated(32)
+            )
+            let header = NSCollectionLayoutBoundarySupplementaryItem(
+                layoutSize: headerSize,
+                elementKind: UICollectionView.elementKindSectionHeader,
+                alignment: .top
+            )
+            section.boundarySupplementaryItems = [header]
+            section.contentInsets = .init(top: 4, leading: 0, bottom: 12, trailing: 0)
+        } else {
+            section.contentInsets = .init(top: 10, leading: 0, bottom: 10, trailing: 0)
+        }
+    }
+
     static let reuseIdentifier = "RetroRomUnifiedSectionHeaderView"
 
     private let titleLabel = UILabel()
@@ -85,10 +103,14 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
     let folderKey: String
 
     var couldShowEmptyTip: Bool {
-        if SampleLibrary.shared.enabled { return false }
+        if SampleLibrary.shared.enabled || showsNetworkEntry { return false }
         let folderCount = RetroRomPersistence.shared.getFolderCount() ?? 0
         let romCount    = RetroRomPersistence.shared.getRomFileCount() ?? 0
         return folderCount + romCount == 0
+    }
+
+    private var showsNetworkEntry: Bool {
+        folderKey == "root" && LibraryNetworkEntry.isVisible
     }
 
     // MARK: - State
@@ -115,7 +137,7 @@ final class RetroRomFolderUnifiedSubview: UIView, RetroRomFolderSubview {
     }
 
     private var shouldShowSectionHeaders: Bool {
-        style == .icon && !folderItems.isEmpty && !fileItems.isEmpty
+        style == .icon && (showsNetworkEntry || !folderItems.isEmpty) && !fileItems.isEmpty
     }
 
     private typealias DataSource = UICollectionViewDiffableDataSource<Section, String>
@@ -219,14 +241,33 @@ private extension RetroRomFolderUnifiedSubview.Style {
         case .list: return RetroRomFolderListViewCell.self
         }
     }
+
+    var networkCellID: String {
+        switch self {
+        case .icon: return RetroRomNetworkIconViewCell.reuseIdentifier
+        case .list: return RetroRomNetworkListViewCell.reuseIdentifier
+        }
+    }
+
+    var networkCellClass: AnyClass {
+        switch self {
+        case .icon: return RetroRomNetworkIconViewCell.self
+        case .list: return RetroRomNetworkListViewCell.self
+        }
+    }
 }
 
 private extension RetroRomFolderUnifiedSubview {
 
     func isFileCell(_ cell: UICollectionViewCell) -> Bool {
         switch style {
-        case .icon: return cell is RetroRomFileIconViewCell || cell is RetroRomLargeCardIconViewCell
-        case .list: return cell is RetroRomFileListViewCell
+        case .icon:
+            return cell is RetroRomFileIconViewCell ||
+                cell is RetroRomLargeCardIconViewCell ||
+                cell is RetroRomNetworkIconViewCell
+        case .list:
+            return cell is RetroRomFileListViewCell ||
+                cell is RetroRomNetworkListViewCell
         }
     }
 }
@@ -269,21 +310,7 @@ private extension RetroRomFolderUnifiedSubview {
                     section = RetroRomGridLayoutCalculator.section(in: environment, folder: folder)
                 }
 
-                if self?.shouldShowSectionHeaders == true {
-                    let headerSize = NSCollectionLayoutSize(
-                        widthDimension: .fractionalWidth(1.0),
-                        heightDimension: .estimated(32)
-                    )
-                    let header = NSCollectionLayoutBoundarySupplementaryItem(
-                        layoutSize: headerSize,
-                        elementKind: UICollectionView.elementKindSectionHeader,
-                        alignment: .top
-                    )
-                    section.boundarySupplementaryItems = [header]
-                    section.contentInsets = .init(top: 4, leading: 0, bottom: 12, trailing: 0)
-                } else {
-                    section.contentInsets = .init(top: 10, leading: 0, bottom: 10, trailing: 0)
-                }
+                RetroRomUnifiedSectionHeaderView.configure(section, visible: self?.shouldShowSectionHeaders == true)
                 return section
             }
             collectionView.collectionViewLayout = layout
@@ -319,6 +346,8 @@ private extension RetroRomFolderUnifiedSubview {
                                 forCellWithReuseIdentifier: style.fileCellID)
         collectionView.register(style.folderCellClass,
                                 forCellWithReuseIdentifier: style.folderCellID)
+        collectionView.register(style.networkCellClass,
+                                forCellWithReuseIdentifier: style.networkCellID)
         if style == .icon {
             collectionView.register(RetroRomLargeCardIconViewCell.self,
                                     forCellWithReuseIdentifier: RetroRomLargeCardIconViewCell.reuseIdentifier)
@@ -345,8 +374,25 @@ private extension RetroRomFolderUnifiedSubview {
     func configDataSource() {
         dataSource = DataSource(collectionView: collectionView) {
             [weak self] cv, indexPath, key in
-            guard let self = self,
-                  let item = self.itemsByKey[key] else {
+            guard let self = self else {
+                return UICollectionViewCell()
+            }
+
+            if key == LibraryNetworkEntry.itemKey {
+                let cell = cv.dequeueReusableCell(
+                    withReuseIdentifier: self.style.networkCellID,
+                    for: indexPath
+                )
+                switch self.style {
+                case .icon:
+                    (cell as? RetroRomNetworkIconViewCell)?.configure()
+                case .list:
+                    (cell as? RetroRomNetworkListViewCell)?.configure()
+                }
+                return cell
+            }
+
+            guard let item = self.itemsByKey[key] else {
                 return UICollectionViewCell()
             }
 
@@ -446,19 +492,28 @@ private extension RetroRomFolderUnifiedSubview {
         lastShownSectionHeaders = showsHeadersNow
 
         var snap = Snapshot()
+        let showNetwork = showsNetworkEntry
         switch style {
         case .icon:
-            if !folderItems.isEmpty {
+            var folderKeys = folderItems.map { $0.key }
+            if showNetwork {
+                folderKeys.insert(LibraryNetworkEntry.itemKey, at: 0)
+            }
+            if !folderKeys.isEmpty {
                 snap.appendSections([.folders])
-                snap.appendItems(folderItems.map { $0.key }, toSection: .folders)
+                snap.appendItems(folderKeys, toSection: .folders)
             }
             if !fileItems.isEmpty {
                 snap.appendSections([.files])
                 snap.appendItems(fileItems.map { $0.key }, toSection: .files)
             }
         case .list:
+            var allKeys = items.map { $0.key }
+            if showNetwork {
+                allKeys.insert(LibraryNetworkEntry.itemKey, at: 0)
+            }
             snap.appendSections([.main])
-            snap.appendItems(items.map { $0.key }, toSection: .main)
+            snap.appendItems(allKeys, toSection: .main)
         }
 
         dataSource.apply(snap, animatingDifferences: animated) { [weak self] in
@@ -505,6 +560,14 @@ extension RetroRomFolderUnifiedSubview {
             applySnapshot(animated: false)
         }
         for cell in collectionView.visibleCells {
+            if let networkCell = cell as? RetroRomNetworkIconViewCell {
+                networkCell.configure()
+                continue
+            }
+            if let networkCell = cell as? RetroRomNetworkListViewCell {
+                networkCell.configure()
+                continue
+            }
             switch style {
             case .icon:
                 (cell as? RetroRomBaseIconViewCell)?.updateInfoLabel()
@@ -549,6 +612,14 @@ extension RetroRomFolderUnifiedSubview {
     func applyData(animated: Bool) {
         applySnapshot(animated: animated)
         for cell in collectionView.visibleCells {
+            if let networkCell = cell as? RetroRomNetworkIconViewCell {
+                networkCell.configure()
+                continue
+            }
+            if let networkCell = cell as? RetroRomNetworkListViewCell {
+                networkCell.configure()
+                continue
+            }
             switch style {
             case .icon:
                 (cell as? RetroRomBaseIconViewCell)?.updateInfoLabel()
@@ -619,6 +690,12 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDelegate {
                         didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
 
+        if dataSource.itemIdentifier(for: indexPath) == LibraryNetworkEntry.itemKey {
+            Vibration.selection.vibrate()
+            delegate?.subviewDidTapNetworkShares(self)
+            return
+        }
+
         guard let item = resolveItem(at: indexPath) else { return }
 
         Vibration.selection.vibrate()
@@ -684,6 +761,10 @@ extension RetroRomFolderUnifiedSubview: UICollectionViewDropDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         dropSessionDidUpdate session: UIDropSession,
                         withDestinationIndexPath destinationIndexPath: IndexPath?) -> UICollectionViewDropProposal {
+        if let destinationIndexPath,
+           dataSource.itemIdentifier(for: destinationIndexPath) == LibraryNetworkEntry.itemKey {
+            return UICollectionViewDropProposal(operation: .cancel)
+        }
         guard destinationIndexPath.flatMap({ resolveItem(at: $0) })?.isSample != true,
               session.localDragSession != nil,
               session.items.count == 1 else {

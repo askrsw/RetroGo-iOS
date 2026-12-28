@@ -88,22 +88,43 @@ final class RetroRomLocationSelector: UIViewController {
     private typealias DataSource = UICollectionViewDiffableDataSource<Section, Item>
     private typealias SectionSnapshot = NSDiffableDataSourceSectionSnapshot<Item>
 
+    // MARK: - Source card
+
+    /// Describes the non-interactive source card displayed at the top of
+    /// the picker when used as a generic destination folder selector.
+    struct SourceCard {
+        let title: String
+        let subtitle: String
+        let item: RetroRomBaseItem?
+        let symbolName: String
+
+        init(title: String,
+             subtitle: String,
+             item: RetroRomBaseItem? = nil,
+             symbolName: String = "square.and.arrow.down") {
+            self.title = title
+            self.subtitle = subtitle
+            self.item = item
+            self.symbolName = symbolName
+        }
+    }
+
+    private enum Mode {
+        case move(srcItem: RetroRomBaseItem, onPicked: (RetroRomFolderItem) -> Void)
+        case pick(source: SourceCard, onSelect: (String) -> Void)
+    }
+
     // MARK: - State
 
-    private let srcItem: RetroRomBaseItem
-
-    /// Fires on the main queue after the user taps Done and the picked
-    /// destination passes inline validation (not the source itself, not a
-    /// descendant). The selector is already dismissed by the time this
-    /// fires — callers can present further UI or push immediately.
-    private let onPicked: (RetroRomFolderItem) -> Void
+    private let mode: Mode
 
     private var selectedFolderKey: String?
 
     /// Folder keys that the user **cannot** pick as destination — source
-    /// itself + every descendant. Only populated when the source is a
-    /// folder (file sources have no forbidden destinations). Computed
-    /// once at init via a stack-based DFS through `subFolderKeys`.
+    /// itself + every descendant. Only populated in move mode when the
+    /// source is a folder (file sources and generic pick mode have no
+    /// forbidden destinations). Computed once via a stack-based DFS
+    /// through `subFolderKeys`.
     private lazy var forbiddenFolderKeys: Set<String> = computeForbiddenKeys()
 
     // MARK: - Views
@@ -139,8 +160,21 @@ final class RetroRomLocationSelector: UIViewController {
 
     init(srcItem: RetroRomBaseItem,
          onPicked: @escaping (RetroRomFolderItem) -> Void) {
-        self.srcItem  = srcItem
-        self.onPicked = onPicked
+        self.mode = .move(srcItem: srcItem, onPicked: onPicked)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    /// Generic folder destination picker. All local folders (including
+    /// `"root"` / My Library) are selectable. Optionally pre-selects
+    /// `initialFolderKey` if it exists in the library.
+    init(source: SourceCard,
+         initialFolderKey: String? = nil,
+         onSelect: @escaping (String) -> Void) {
+        self.mode = .pick(source: source, onSelect: onSelect)
+        if let initialFolderKey,
+           RetroRomFileManager.shared.folderItem(key: initialFolderKey) != nil {
+            self.selectedFolderKey = initialFolderKey
+        }
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -157,6 +191,7 @@ final class RetroRomLocationSelector: UIViewController {
         navigationItem.leftBarButtonItem  = UIBarButtonItem(barButtonSystemItem: .cancel,
                                                             target: self,
                                                             action: #selector(cancelAction))
+        doneButton.isEnabled = (selectedFolderKey != nil)
         navigationItem.rightBarButtonItem = doneButton
 
         view.addSubview(collectionView)
@@ -183,7 +218,8 @@ private extension RetroRomLocationSelector {
     ///
     /// Source-as-file → empty set (files have no descendants to avoid).
     func computeForbiddenKeys() -> Set<String> {
-        guard let srcFolder = srcItem as? RetroRomFolderItem else { return [] }
+        guard case .move(let srcItem, _) = mode,
+              let srcFolder = srcItem as? RetroRomFolderItem else { return [] }
 
         var forbidden: Set<String> = [srcFolder.key]
         var stack: [RetroRomFolderItem] = [srcFolder]
@@ -239,27 +275,42 @@ private extension RetroRomLocationSelector {
 
     func configureSourceCell(_ cell: UICollectionViewListCell) {
         var content = cell.defaultContentConfiguration()
-        content.text = srcItem.itemName
         content.textProperties.font = .systemFont(ofSize: 17, weight: .semibold)
         content.textProperties.numberOfLines = 1
         content.textProperties.lineBreakMode = .byTruncatingMiddle
-
-        let subtitleKey = srcItem.isFolder
-            ? "homepage_location_selector_moving_folder"
-            : "homepage_location_selector_moving_file"
-        content.secondaryText = Bundle.localizedString(forKey: subtitleKey)
         content.secondaryTextProperties.color = .secondaryLabel
 
-        // Prefer the real thumbnail; fall back to a system glyph if the
-        // item has no cover art (most files, all folders).
-        if let thumb = srcItem.thumbnail {
-            content.image = thumb
-        } else {
-            content.image = UIImage(systemName: srcItem.isFolder
-                                    ? "folder.fill"
-                                    : "gamecontroller.fill")
-            content.imageProperties.tintColor = .mainColor
+        switch mode {
+        case .move(let srcItem, _):
+            content.text = srcItem.itemName
+            let subtitleKey = srcItem.isFolder
+                ? "homepage_location_selector_moving_folder"
+                : "homepage_location_selector_moving_file"
+            content.secondaryText = Bundle.localizedString(forKey: subtitleKey)
+
+            // Prefer the real thumbnail; fall back to a system glyph if the
+            // item has no cover art (most files, all folders).
+            if let thumb = srcItem.thumbnail {
+                content.image = thumb
+            } else {
+                content.image = UIImage(systemName: srcItem.isFolder
+                                        ? "folder.fill"
+                                        : "gamecontroller.fill")
+                content.imageProperties.tintColor = .mainColor
+            }
+
+        case .pick(let source, _):
+            content.text = source.title
+            content.secondaryText = source.subtitle
+
+            if let thumb = source.item?.thumbnail {
+                content.image = thumb
+            } else {
+                content.image = UIImage(systemName: source.symbolName)
+                content.imageProperties.tintColor = .mainColor
+            }
         }
+
         content.imageProperties.maximumSize    = CGSize(width: 32, height: 32)
         content.imageProperties.reservedLayoutSize = CGSize(width: 32, height: 32)
         content.imageProperties.cornerRadius   = 4
@@ -447,23 +498,30 @@ private extension RetroRomLocationSelector {
             return dismiss(animated: true)
         }
 
-        // `forbiddenFolderKeys` already covers "source itself" and
-        // "descendant of source", and `shouldSelectItemAt` rejects taps
-        // on those. These alerts stay as defense-in-depth — if logic
-        // somewhere lets a forbidden key through, the user still gets
-        // a clear explanation instead of a silent broken move.
-        if srcItem.isFolder {
-            if srcItem.key == dstFolder.key {
-                return showAlert(message: Bundle.localizedString(forKey: "homepage_same_folder"))
+        switch mode {
+        case .move(let srcItem, let onPicked):
+            // `forbiddenFolderKeys` already covers "source itself" and
+            // "descendant of source", and `shouldSelectItemAt` rejects taps
+            // on those. These alerts stay as defense-in-depth — if logic
+            // somewhere lets a forbidden key through, the user still gets
+            // a clear explanation instead of a silent broken move.
+            if srcItem.isFolder {
+                if srcItem.key == dstFolder.key {
+                    return showAlert(message: Bundle.localizedString(forKey: "homepage_same_folder"))
+                }
+                if dstFolder.isDescendant(of: srcItem.key) {
+                    return showAlert(message: Bundle.localizedString(forKey: "homepage_descendant_folder"))
+                }
             }
-            if dstFolder.isDescendant(of: srcItem.key) {
-                return showAlert(message: Bundle.localizedString(forKey: "homepage_descendant_folder"))
-            }
-        }
 
-        let picked = onPicked
-        dismiss(animated: true) {
-            picked(dstFolder)
+            dismiss(animated: true) {
+                onPicked(dstFolder)
+            }
+
+        case .pick(_, let onSelect):
+            dismiss(animated: true) {
+                onSelect(folderKey)
+            }
         }
     }
 

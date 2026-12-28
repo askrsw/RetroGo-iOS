@@ -151,7 +151,16 @@ final class RetroRomFileItem: RetroRomBaseItem {
     private(set) var fileGroupType: RetroRomFileGroupType
     private(set) var subItems: [RetroRomFileSubItem]
 
-    init(key: String, rawName: String, showName: String? = nil, parent: String, createAt: Date, updateAt: Date, preferCore: String? = nil, coverInfo: RetroRomCoverInfo? = nil, fileSize: Int, sha256: String?, crc32: String?, lastPlayAt: Date? = nil,  playTime: Int = 0, tagIdArray: [Int] = [], fileGroupType: RetroRomFileGroupType = .single, subItems: [RetroRomFileSubItem] = []) {
+    let remoteCopy: String?
+    var remoteOrigin: Bool { remoteOnly || remoteCopy != nil }
+    let remoteOnly: Bool
+    let remoteLease: RemoteGameCache.Lease?
+    var autoStateIdentifier: String? { remoteOrigin ? "remote_\(key)" : sha256 }
+
+    init(key: String, rawName: String, showName: String? = nil, parent: String, createAt: Date, updateAt: Date, preferCore: String? = nil, coverInfo: RetroRomCoverInfo? = nil, fileSize: Int, sha256: String?, crc32: String?, lastPlayAt: Date? = nil,  playTime: Int = 0, tagIdArray: [Int] = [], fileGroupType: RetroRomFileGroupType = .single, subItems: [RetroRomFileSubItem] = [], remoteCopy: String? = nil, remoteOnly: Bool = false, remoteLease: RemoteGameCache.Lease? = nil) {
+        self.remoteCopy = remoteCopy
+        self.remoteOnly = remoteOnly
+        self.remoteLease = remoteLease
         self.coverInfo  = coverInfo
         self.fileSize   = fileSize
         self.sha256     = sha256
@@ -190,7 +199,7 @@ final class RetroRomFileItem: RetroRomBaseItem {
     }
 
     override var thumbnail: UIImage? {
-        let path = AppConfig.shared.sharedAutoThumbnailFolderPath + "auto_\(sha256 ?? "").png"
+        let path = AppConfig.shared.sharedAutoThumbnailFolderPath + "auto_\(autoStateIdentifier ?? "").png"
         return UIImage(contentsOfFile: path)
     }
 
@@ -243,6 +252,10 @@ final class RetroRomFileItem: RetroRomBaseItem {
     }
 
     override var fullPath: String? {
+        if remoteOnly || remoteLease != nil {
+            guard let entry = remoteLease?.entry else { return nil }
+            return fileGroupType == .single ? entry.path : entry.deletingLastPathComponent().path + "/"
+        }
         guard let parentPath = parentFolderItem?.fullPath else {
             return nil
         }
@@ -268,11 +281,26 @@ final class RetroRomFileItem: RetroRomBaseItem {
     }
 
     override func delete(path: String, indicatorView: RetroRomActivityView) -> Bool {
-        guard !isSample else { return false }
+        guard !isSample, !remoteOnly else { return false }
         let title = Bundle.localizedString(forKey: "homepage_delete_deleting")
         let filePath = (path.count > 0 ? path + "/" : "") + itemName
         let message = Bundle.localizedString(forKey: "homepage_delete_file") + filePath
         indicatorView.activeMessage(message, title: title)
+
+        if let remoteCopy {
+            do {
+                guard remoteLease == nil, let fullPath else { throw RemoteTransferError.target }
+                try RemoteGameCache.detachLibraryCopy(key: key, parent: parent, manifest: remoteCopy,
+                                                      url: URL(fileURLWithPath: fullPath))
+                parentFolderItem?.removeSubFileItemKey(key)
+                RetroRomFileManager.shared.invalidateLibraryLocation(key)
+                MameRomSetPersistence.shared.deleteArchive(owner: .game(romgameKey: key))
+                return true
+            } catch {
+                indicatorView.errorMessage(error.localizedDescription, title: Bundle.localizedString(forKey: "error"), canDismiss: true)
+                return false
+            }
+        }
 
         if !GameCheatSession.deleteAll(romKey: key) {
             let message = String(format: Bundle.localizedString(forKey: "homepage_delete_item_failed"), filePath)

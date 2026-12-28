@@ -235,6 +235,11 @@ extension MameRomSetPersistence {
         }
     }
 
+    func diskSHA1(machine: String, name: String) throws -> String? {
+        guard let db else { return nil }
+        return try db.scalar("SELECT sha1 FROM machine_disk WHERE machine = ? AND name = ?", machine, name) as? String
+    }
+
     /// CHD images a set needs (optional and nodump disks excluded).
     func requiredDisks(of machine: String) -> [String] {
         guard let db else { return [] }
