@@ -35,7 +35,7 @@ final class RetroRomPersistence {
     }
 
     var currentVersion: Int {
-        13
+        14
     }
 
     // MARK: - Rom File and Rom Folder Stuff
@@ -95,7 +95,7 @@ final class RetroRomPersistence {
     func getRomFileCount() -> Int? {
         do {
             let db = Self.sqlite
-            let count = try db.scalar(Self.romGameTable.count)
+            let count = try db.scalar(Self.localGameView.count)
             return count
         } catch {
         #if DEBUG
@@ -129,6 +129,7 @@ final class RetroRomPersistence {
                     playTime: row[Self.playTime],
                     tagIdArray: parseTagIds(row[Self.tagIdsText]),
                     fileGroupType: row[Self.fileGroupType],
+                    remoteCopy: row[Self.remoteCopy],
                 )
                 items.append(item)
             }
@@ -143,7 +144,7 @@ final class RetroRomPersistence {
         }
     }
 
-    func getFileItems(in keys: [String]) -> [RetroRomFileItem]? {
+    func getFileItems(in keys: [String], includeRemote: Bool = false) -> [RetroRomFileItem]? {
         guard !keys.isEmpty else { return [] }
 
         // 1. Pick a sensible batch size. 200 is a sweet spot between performance and parsing overhead
@@ -159,7 +160,7 @@ final class RetroRomPersistence {
                 let chunk = Array(keys[i..<end])
 
                 // 3. Build the query for the current batch
-                let query = Self.romTagInfoView.where(chunk.contains(Self.key))
+                let query = (includeRemote ? Self.allGameInfoView : Self.romTagInfoView).where(chunk.contains(Self.key))
 
                 // 4. Run the batch query and fill in the data
                 for row in try db.prepare(query) {
@@ -179,6 +180,8 @@ final class RetroRomPersistence {
                         playTime: row[Self.playTime],
                         tagIdArray: parseTagIds(row[Self.tagIdsText]),
                         fileGroupType: row[Self.fileGroupType],
+                        remoteCopy: row[Self.remoteCopy],
+                        remoteOnly: row[Self.remoteOnly],
                     )
                     allItems.append(item)
                 }
@@ -288,10 +291,11 @@ final class RetroRomPersistence {
         }
     }
 
-    func getFileItem(key: String) -> RetroRomFileItem? {
+    func getFileItem(key: String, lease: RemoteGameCache.Lease? = nil) -> RetroRomFileItem? {
+        guard lease == nil || lease?.key == key else { return nil }
         do {
             let db = Self.sqlite
-            let alice = Self.romTagInfoView.where(Self.key == key)
+            let alice = Self.allGameInfoView.where(Self.key == key)
             for row in try db.prepare(alice) {
                 let item = RetroRomFileItem(
                     key: row[Self.key],
@@ -309,6 +313,9 @@ final class RetroRomPersistence {
                     playTime: row[Self.playTime],
                     tagIdArray: parseTagIds(row[Self.tagIdsText]),
                     fileGroupType: row[Self.fileGroupType],
+                    remoteCopy: row[Self.remoteCopy],
+                    remoteOnly: row[Self.remoteOnly],
+                    remoteLease: lease
                 )
                 return item
             }
@@ -326,7 +333,7 @@ final class RetroRomPersistence {
     func getRecentFileItems() -> [RetroRomFileItem] {
         do {
             let db = Self.sqlite
-            let query = Self.romTagInfoView
+            let query = Self.allGameInfoView
                 .where(Self.lastPlayAt != nil)
                 .order(Self.lastPlayAt.desc)
             var items: [RetroRomFileItem] = []
@@ -346,7 +353,9 @@ final class RetroRomPersistence {
                     lastPlayAt: row[Self.lastPlayAt],
                     playTime: row[Self.playTime],
                     tagIdArray: parseTagIds(row[Self.tagIdsText]),
-                    fileGroupType: row[Self.fileGroupType]
+                    fileGroupType: row[Self.fileGroupType],
+                    remoteCopy: row[Self.remoteCopy],
+                    remoteOnly: row[Self.remoteOnly]
                 )
                 items.append(item)
             }
@@ -435,7 +444,7 @@ final class RetroRomPersistence {
     func getAllFileItemKeys() -> Set<String>? {
         do {
             let db = Self.sqlite
-            let alice = Self.romGameTable.select(Self.key)
+            let alice = Self.localGameView.select(Self.key)
             var keys: Set<String> = []
             for row in try db.prepare(alice) {
                 let key = row[Self.key]
@@ -524,7 +533,7 @@ final class RetroRomPersistence {
             if folderKey == "root" {
                 subFolderKeys.remove("root")
             }
-            let alice2 = Self.romGameTable.where(Self.parent == folderKey).select(Self.key)
+            let alice2 = Self.localGameView.where(Self.parent == folderKey).select(Self.key)
             var subFileKeys = Set<String>()
             for row in try db.prepare(alice2) {
                 let key = row[Self.key]
@@ -595,7 +604,8 @@ final class RetroRomPersistence {
     }
 
     /// Background cover lookups must avoid the UI item cache and the children aggregates.
-    func coverLocation(for game: RetroRomFileItem) throws -> (path: String, coreID: String?)? {
+    func coverLocation(for game: RetroRomFileItem) throws -> (path: String?, coreID: String?)? {
+        if game.remoteOnly { return (nil, game.preferCore) }
         var names: [String] = []
         var parent = game.parent
         var coreID = game.preferCore
@@ -793,7 +803,7 @@ final class RetroRomPersistence {
     func getAllRomFileKeys() -> [String] {
         do {
             let db = Self.sqlite
-            let query = Self.romGameTable.select(Self.key)
+            let query = Self.localGameView.select(Self.key)
             var keys: [String] = []
             for row in try db.prepare(query) {
                 keys.append(row[Self.key])
@@ -899,26 +909,10 @@ final class RetroRomPersistence {
         do {
             let db = Self.sqlite
             let fileManager = FileManager.default
-            while true {
-                let key = NSString.randomString(10, caseInsensitive: false)
-                let query1 = Self.romFolderTable.filter(Self.key == key).limit(1)
-                if (try db.pluck(query1)) != nil {
-                    continue
-                }
-
-                let query2 = Self.romGameTable.filter(Self.key == key).limit(1)
-                if (try db.pluck(query2)) != nil {
-                    continue
-                }
-
-                if let folder = folder, let path = folder.fullPath {
-                    let folderPath = path + key
-                    if fileManager.fileExists(atPath: folderPath) {
-                        continue
-                    }
-                }
-
-                return key
+            let path = folder?.fullPath
+            return try Self.reserveKey(db: db) { key in
+                guard let path else { return true }
+                return !fileManager.fileExists(atPath: path + key)
             }
         } catch {
     #if DEBUG
@@ -961,12 +955,18 @@ final class RetroRomPersistence {
         }
     }
 
-    func getGameStateItems(coreId: String? = nil, sha256: String? = nil) -> [RetroRomGameStateItem]? {
+    func getGameStateItems(coreId: String? = nil, sha256: String? = nil, game: RetroRomFileItem? = nil) -> [RetroRomGameStateItem]? {
         do {
             let db = Self.sqlite
             let alice: SQLite.Table
-            if let coreId = coreId, let sha256 = sha256 {
-                alice = Self.romStateTable.filter(Self.coreId == coreId && Self.sha256 == sha256).order(Self.createAt.desc)
+            if let coreId, let game, game.remoteOrigin {
+                alice = Self.romStateTable.filter(Self.coreId == coreId && Self.romKey == game.key).order(Self.createAt.desc)
+            } else if let coreId, let sha256 {
+                // Keep historical SHA-based local sharing, including unbound document states.
+                let local = SQLite.Expression<Bool>(literal: """
+                    NOT EXISTS (SELECT 1 FROM romgame g WHERE g.key = romstate.rom_key AND (g.remote_only = 1 OR g.remote_copy IS NOT NULL))
+                    """)
+                alice = Self.romStateTable.filter(Self.coreId == coreId && Self.sha256 == sha256 && local).order(Self.createAt.desc)
             } else if let coreId = coreId {
                 alice = Self.romStateTable.filter(Self.coreId == coreId).order(Self.createAt.desc)
             } else if let sha256 = sha256 {
@@ -1301,7 +1301,7 @@ final class RetroRomPersistence {
     func getAllTagFileKeys() -> [Int: String]? {
         do {
             let db = Self.sqlite
-            let sql = "SELECT id, GROUP_CONCAT(key) AS file_keys FROM romgametag GROUP BY id"
+            let sql = "SELECT id, GROUP_CONCAT(key) AS file_keys FROM romgametag JOIN localromgame USING(key) GROUP BY id"
             var result: [Int: String] = [:]
             for row in try db.prepare(sql) {
                 let rawID    = row[0] as? Int64
@@ -1361,7 +1361,7 @@ extension RetroRomPersistence {
     static let romGameTagTable  = SQLite.Table("romgametag")
     static let romStateTable    = SQLite.Table("romstate")
 
-    static let romTagInfoView   = SQLite.View("romtaginfoview")
+    static let romTagInfoView   = SQLite.View("localromtaginfo")
     static let folderChildrenInfoView = SQLite.View("folderchildreninfoview")
 
     static let sqlite = { () -> Connection in
@@ -1373,10 +1373,9 @@ extension RetroRomPersistence {
 
             db.busyTimeout = 5.0
 
-            if createTable(db: db) == false {
-            #if DEBUG
-                fatalError()
-            #endif
+            // Never publish a writable connection after a failed migration.
+            guard createTable(db: db) else {
+                fatalError("Unsupported ROM database version or failed schema migration")
             }
             return db
         } catch {
@@ -1429,10 +1428,13 @@ extension RetroRomPersistence {
                     fallthrough
                 case 12:
                     try migrationV12ToV13(db: db)
-                default:
+                case 13:
                     break
+                default:
+                    return version == 14
             }
-            return true
+            try migrationV13ToV14(db: db)
+            return try db.scalar("PRAGMA user_version") as? Int64 == 14
         } catch {
         #if DEBUG
             let errMsg = "\(error)"
@@ -1489,6 +1491,7 @@ extension RetroRomFileItem {
             RetroRomPersistence.preferCore <- preferCore,
             RetroRomPersistence.coverInfo <- RetroRomPersistence.encode(coverInfo),
             RetroRomPersistence.fileGroupType <- fileGroupType,
+            RetroRomPersistence.remoteOnly <- remoteOnly,
         )
     }
 }

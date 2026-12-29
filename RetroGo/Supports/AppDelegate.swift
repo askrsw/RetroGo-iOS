@@ -44,6 +44,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         AnalyticsService.captureInstallHistoryBeforeMigration()
         RetroRomFileManager.shared.performDataMigrationIfNeeded()
         DebugDataLink.sync()
+        DispatchQueue.global(qos: .utility).async { RomTransferBatch.prepareStorage() }
+        Task.detached(priority: .utility) { await RemoteGameCache.shared.prepareStorage() }
 
         let _ = AppStorePurchaseManager.shared
         let _ = RetroArchX.shared()

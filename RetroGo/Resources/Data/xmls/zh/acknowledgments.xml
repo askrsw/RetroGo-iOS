@@ -9,7 +9,14 @@
     <p-section id="ack_retroarch" bottompadding="15" toppadding="10">
         <p-title level="3" underline="false">RetroArch / Libretro</p-title>
         <p-paragraph>
-            RetroGo 基于 RetroArch / Libretro 技术构建，并集成了多个 Libretro 核心。各核心均遵循其各自的开源许可证。详细的核心信息与许可证文本，请参阅应用内的「核心列表」页面。
+            RetroGo 基于 RetroArch 和 Libretro 构建，集成的各个核心遵循各自的开源许可证。前往「功能」→「内置核心」，选择相应核心即可查看详情和许可证全文。
+        </p-paragraph>
+    </p-section>
+
+    <p-section id="ack_smb" bottompadding="15" toppadding="10">
+        <p-title level="3" underline="false">AMSMB2 / libsmb2</p-title>
+        <p-paragraph>
+            RetroGo 使用 <a href="https://github.com/amosavian/AMSMB2/tree/4.0.3">AMSMB2</a> 和 <a href="https://github.com/sahlberg/libsmb2/tree/aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03">libsmb2</a> 浏览共享文件夹并下载游戏。AMSMB2 动态框架按 LGPL 2.1 许可分发。
         </p-paragraph>
     </p-section>
 

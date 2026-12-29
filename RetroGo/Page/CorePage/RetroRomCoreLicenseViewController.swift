@@ -46,7 +46,11 @@ final class RetroRomCoreLicenseViewController: UIViewController {
         super.viewDidLoad()
 
         navigationItem.title = showName
-        navigationItem.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "xmark.circle"), style: .plain, target: self, action: #selector(close))
+        navigationItem.largeTitleDisplayMode = .never
+        // Core details present a sheet. About pushes onto the existing navigation stack.
+        if navigationController?.viewControllers.first === self {
+            navigationItem.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "xmark.circle"), style: .plain, target: self, action: #selector(close))
+        }
         view.backgroundColor = .systemBackground
 
         setupTextView()
@@ -55,6 +59,7 @@ final class RetroRomCoreLicenseViewController: UIViewController {
 
     @objc
     private func close() {
+        Vibration.selection.vibrate()
         navigationController?.dismiss(animated: true)
     }
 
@@ -66,7 +71,8 @@ final class RetroRomCoreLicenseViewController: UIViewController {
 
         // Native UITextView setup
         // 1. Monospaced font, suited to code/license text
-        textView.font = UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+        textView.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .monospacedSystemFont(ofSize: 13, weight: .regular))
+        textView.adjustsFontForContentSizeCategory = true
         textView.textColor = .label
 
         // 2. Interaction

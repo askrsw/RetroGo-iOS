@@ -47,20 +47,50 @@ enum MameLaunchCheck {
             launch(false)
             return
         }
+        var files = game.remoteLease?.dependencies ?? [:]
+        if game.remoteLease == nil, let manifest = game.remoteCopy {
+            do {
+                files = try RemoteGameCache.LibraryCopy.decode(manifest).paths()
+            } catch {
+                MainActor.assumeIsolated { UIViewController.currentActive()?.smbAlert(smbText("incomplete")) }
+                return
+            }
+        }
+        let preview = game.remoteOrigin ? game.entryPath.map { URL(fileURLWithPath: $0) } : nil
+        run(romgameKey: game.key, archiveFileName: game.rawName, gameName: game.itemName,
+            preview: preview, sessionFiles: files, core: core, launch: launch)
+    }
+
+    static func run(preview: URL?, core: EmuCoreInfoItem, launch: @escaping (Bool) -> Void) {
+        guard let preview, core.coreId == MameImportScreener.mameCoreId else { launch(false); return }
+        run(romgameKey: nil, archiveFileName: preview.lastPathComponent, gameName: preview.lastPathComponent,
+            preview: preview, core: core, launch: launch)
+    }
+
+    private static func run(romgameKey: String?, archiveFileName: String, gameName: String,
+                            preview: URL?, sessionFiles: [String: String] = [:], core: EmuCoreInfoItem, launch: @escaping (Bool) -> Void) {
         // A second tap while checking must not start the game twice.
         guard !checking else { return }
         checking = true
 
-        let romgameKey = game.key
-        let archiveFileName = game.rawName
         DispatchQueue.global(qos: .userInitiated).async {
-            let audit = check(romgameKey: romgameKey, archiveFileName: archiveFileName, core: core)
+            let audit: MameSetAudit?
+            if let romgameKey, preview == nil {
+                audit = check(romgameKey: romgameKey, archiveFileName: archiveFileName, core: core)
+            } else if let preview, MameCatalogBuilder.shared.waitUntilReady(),
+                      let bios = MameBiosFolder(core: core),
+                      let match = MameArchiveIdentifier.identify(archiveAtPath: preview.path, fileName: archiveFileName) {
+                audit = MameSetAuditor.audit(machine: match.machine, format: match.formatName, entries: match.entryKeys,
+                                             archiveFileName: archiveFileName, biosFolder: bios, sessionFiles: sessionFiles)
+            } else {
+                audit = nil
+            }
             DispatchQueue.main.async {
                 guard let audit else {
                     checking = false
                     // Unrecognized archive: MAME runs it under its own file name.
                     let name = (archiveFileName as NSString).deletingPathExtension
-                    MameCheatLibrary.shared.prepareLaunch(romKey: romgameKey, setName: name)
+                    if let romgameKey { MameCheatLibrary.shared.prepareLaunch(romKey: romgameKey, setName: name) }
                     launch(false)
                     return
                 }
@@ -70,8 +100,8 @@ enum MameLaunchCheck {
                     let extracted = extractFiles(audit.extractions, sources: sources)
                     DispatchQueue.main.async {
                         checking = false
-                        prepareSession(audit, sources: sources, extracted: extracted, core: core)
-                        MameCheatLibrary.shared.prepareLaunch(romKey: romgameKey, setName: audit.machine.name)
+                        prepareSession(audit, sources: sources, extracted: extracted.merging(sessionFiles) { local, _ in local }, core: core)
+                        if let romgameKey { MameCheatLibrary.shared.prepareLaunch(romKey: romgameKey, setName: audit.machine.name) }
                         guard audit.needsAttention else {
                             launch(false)
                             return
@@ -80,7 +110,7 @@ enum MameLaunchCheck {
                             if case .bios = problem.source { return true }
                             return false
                         }
-                        present(audit, gameName: game.itemName, launch: { launch(missingBIOS) }) {
+                        present(audit, gameName: gameName, launch: { launch(missingBIOS) }) {
                             core.pendingMameSessionLinks = nil
                             core.pendingMameSessionGameName = nil
                             MameCheatLibrary.shared.cancelLaunch()
@@ -176,7 +206,7 @@ enum MameLaunchCheck {
         var links = extracted
         for link in audit.links {
             if let path = sources[sourceId(.game(romgameKey: link.romgameKey))] {
-                links[link.stagedName] = path
+                if links[link.stagedName] == nil { links[link.stagedName] = path }
             }
         }
         core.pendingMameSessionLinks = links.isEmpty ? nil : links

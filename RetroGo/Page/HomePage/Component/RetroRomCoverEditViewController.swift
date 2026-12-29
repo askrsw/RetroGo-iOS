@@ -61,6 +61,7 @@ final class RetroRomCoverEditViewController: UITableViewController {
     }
 
     private let item: RetroRomFileItem
+    var remoteLocation: String?
     private let fromRecents: Bool
     private var matching = false
     private var manualStates: [RetroRomGameStateItem] = []
@@ -360,6 +361,14 @@ final class RetroRomCoverEditViewController: UITableViewController {
     }
 
     private func parentFolderDisplayPath() -> String {
+        if let remoteLocation { return remoteLocation }
+        if item.remoteOnly {
+            guard let source = try? RemoteGameSource.locations(for: item.key, in: RetroRomPersistence.sqlite).first else {
+                return smbText("title")
+            }
+            let server = AppSettings.shared.networkServers.first { $0.id == source.server }?.name ?? smbText("title")
+            return [server, source.share, source.folder].filter { !$0.isEmpty }.joined(separator: " / ")
+        }
         var components: [String] = []
         var cursor = item.parentFolderItem
         var guardCount = 0
@@ -553,6 +562,10 @@ final class RetroRomCoverEditViewController: UITableViewController {
         case .infoLocation:
             content.text = Bundle.localizedString(forKey: "library_game_info_location")
             content.secondaryText = parentFolderDisplayPath()
+            if remoteLocation != nil || item.remoteOnly {
+                content.prefersSideBySideTextAndSecondaryText = false
+                content.secondaryTextProperties.numberOfLines = 0
+            }
             content.secondaryTextProperties.lineBreakMode = .byTruncatingHead
             cell.accessoryType = .none
             cell.selectionStyle = .none

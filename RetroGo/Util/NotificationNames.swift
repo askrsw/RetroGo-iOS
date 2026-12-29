@@ -54,4 +54,7 @@ extension NSNotification.Name {
     /// Posted with the `RetroRomFileItem` (`object`) whenever a game's `lastPlayAt`
     /// is updated or cleared, so the Recents tab stays in sync.
     static let fileLastPlayAtChanged = NSNotification.Name(rawValue: "notif_fileLastPlayAtChanged")
+    /// Posted with the game key (`String`, `object`) whenever a game's cover artwork
+    /// or cover preference changes, so views holding separate model instances refresh immediately.
+    static let gameCoverDidChange = NSNotification.Name(rawValue: "notif_gameCoverDidChange")
 }

@@ -408,6 +408,9 @@ protocol RetroRomFolderSubviewDelegate: AnyObject {
                  didDropItem srcItem: RetroRomBaseItem,
                  intoFolder dstFolder: RetroRomFolderItem)
 
+    /// User tapped the root-level Network Shares entry.
+    func subviewDidTapNetworkShares(_ subview: RetroRomFolderSubview)
+
     // MARK: Coordination events
 
     /// Optional: subview signals that its visible content has changed,
@@ -433,6 +436,10 @@ extension RetroRomFolderSubviewDelegate {
         // (the byFolder host) override this to run the actual move.
     }
 
+    func subviewDidTapNetworkShares(_ subview: RetroRomFolderSubview) {
+        // Default no-op. Root library host opens the Network Shares page.
+    }
+
     /// Default: forward to the no-core variant. Hosts that want to
     /// honor the explicit per-section core should override this
     /// method to launch the picked core directly.
@@ -440,5 +447,67 @@ extension RetroRomFolderSubviewDelegate {
                  didTapFile file: RetroRomFileItem,
                  withPreferredCore core: EmuCoreInfoItem?) {
         self.subview(subview, didTapFile: file)
+    }
+}
+
+// MARK: - Root Network Shares Entry
+
+/// Shared presentation model for the root Library "Network Shares" entry.
+/// Lives outside local folder/file persistence and never creates a synthetic
+/// `RetroRomBaseItem`.
+enum LibraryNetworkEntry {
+    static let itemKey = "__retrogo_network_shares_entry__"
+
+    static var isVisible: Bool {
+        let settings = AppSettings.shared
+        return settings.networkServers.contains { $0.visited == true } ||
+            !settings.networkShortcuts.isEmpty ||
+            RetroRomPersistence.remoteCachedGameCount > 0
+    }
+
+    static var title: String {
+        smbText("title")
+    }
+
+    /// Compact single-line subtitle for narrow icon grid cells.
+    /// Prefers offline count when available so it fits without truncation.
+    static var compactSubtitle: String? {
+        let offline = RetroRomPersistence.remoteCachedGameCount
+        if offline > 0 {
+            return offlineText(offline)
+        }
+        let servers = AppSettings.shared.networkServers.count
+        if servers > 0 {
+            return serverText(servers)
+        }
+        return nil
+    }
+
+    /// Full subtitle for wide list and tree rows.
+    static var detailedSubtitle: String? {
+        let servers = AppSettings.shared.networkServers.count
+        let offline = RetroRomPersistence.remoteCachedGameCount
+        var parts: [String] = []
+        if servers > 0 {
+            parts.append(serverText(servers))
+        }
+        if offline > 0 {
+            parts.append(offlineText(offline))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private static func serverText(_ count: Int) -> String {
+        if count == 1 {
+            return smbText("entry_server_one")
+        }
+        return String(format: smbText("entry_server_many"), count)
+    }
+
+    private static func offlineText(_ count: Int) -> String {
+        if count == 1 {
+            return smbText("entry_offline_one")
+        }
+        return String(format: smbText("entry_offline_many"), count)
     }
 }

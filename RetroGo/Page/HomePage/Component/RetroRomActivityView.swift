@@ -32,17 +32,39 @@ final class RetroRomActivityView: UIView {
     private let activityHostView = UIView(frame: .zero)
     private let titleLabel = UILabel(frame: .zero)
     private let messageLabel = UILabel(frame: .zero)
+    private let progressView = UIProgressView(progressViewStyle: .default)
+    private let detailLabel = UILabel(frame: .zero)
+    private let cancelSeparator = UIView(frame: .zero)
+    private let cancelButton = UIButton(type: .system)
+    private let maskLayer = CAShapeLayer()
+
+    private let keepScreenAwake: Bool
+    private var idleTimerAcquired = false
+    private var previousIdleTimerDisabled = false
+    private var cancelHandler: (() -> Void)?
+    private var usesStableProgressLayout = false
+    private var hasShownProgress = false
+    private var hasShownDetail = false
+    private var stableActiveMessageHeight: CGFloat = 0
 
     private var canDismiss: Bool = false
     private lazy var maskedView: OCMaskView? = OCMaskView { [weak self] in
-        if let v = self?.canDismiss, v {
-            self?.removeFromSuperview()
-            self?.maskedView = nil
+        if let self, self.canDismiss {
+            self.restoreIdleTimer()
+            self.removeFromSuperview()
+            self.maskedView = nil
+            return true
         }
-        return self?.canDismiss ?? false
+        return false
     }
 
-    init(mainTitle: String) {
+    init(mainTitle: String,
+         keepScreenAwake: Bool = false,
+         cancelTitle: String? = nil,
+         onCancel: (() -> Void)? = nil) {
+        self.keepScreenAwake = keepScreenAwake
+        self.cancelHandler = onCancel
+
         let w: CGFloat = min(360, DeviceConfig.screenWidth) - 40
         let h: CGFloat = 240
         let x: CGFloat = (DeviceConfig.screenWidth - w) * 0.5
@@ -57,11 +79,20 @@ final class RetroRomActivityView: UIView {
         messageLabel.text = mainTitle
 
         configUI()
+        if let cancelTitle, onCancel != nil {
+            cancelButton.setTitle(cancelTitle, for: .normal)
+            cancelButton.isHidden = false
+            cancelSeparator.isHidden = false
+        }
         layoutUI()
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        restoreIdleTimer()
     }
 
     override func layoutSubviews() {
@@ -77,18 +108,17 @@ final class RetroRomActivityView: UIView {
         path.addLine(to: CGPoint(x: 0, y: bounds.maxY)) // Go to the bottom left corner
         path.close() // Close the path
 
-        let mask = CAShapeLayer()
-        mask.path = path.cgPath
-        layer.mask = mask
+        maskLayer.path = path.cgPath
+        if layer.mask !== maskLayer {
+            layer.mask = maskLayer
+        }
     }
 
     func install() {
         guard let maskedView = maskedView else { return }
 
-        let x = self.minX
-        let y = self.minY
-        let w = self.width
-        self.frame = CGRect(x: x, y: y, width: w, height: messageLabel.frame.maxY + 20)
+        acquireIdleTimer()
+        updateLayout()
 
         maskedView.alpha = 0
 
@@ -114,8 +144,57 @@ final class RetroRomActivityView: UIView {
         }
     }
 
+    func dismiss(animated: Bool = true) {
+        let work = {
+            self.restoreIdleTimer()
+            if self.activityView.isAnimating {
+                self.activityView.stopAnimating()
+            }
+            guard let mask = self.maskedView else {
+                self.removeFromSuperview()
+                return
+            }
+            self.maskedView = nil
+            mask.isUserInteractionEnabled = false
+            self.isUserInteractionEnabled = false
+
+            if animated {
+                UIView.animate(withDuration: 0.18,
+                               delay: 0,
+                               options: [.curveEaseIn, .beginFromCurrentState]) {
+                    mask.alpha = 0
+                } completion: { _ in
+                    self.removeFromSuperview()
+                    mask.removeFromSuperview()
+                }
+            } else {
+                self.removeFromSuperview()
+                mask.removeFromSuperview()
+            }
+        }
+
+        if Thread.isMainThread {
+            work()
+        } else {
+            DispatchQueue.main.async(execute: work)
+        }
+    }
+
+    /// Queued imports surface terminal notices together after the last worker.
+    func finishQueuedImport() -> String? {
+        let notice = canDismiss ? messageLabel.text : nil
+        restoreIdleTimer()
+        if activityView.isAnimating {
+            activityView.stopAnimating()
+        }
+        removeFromSuperview()
+        maskedView?.removeFromSuperview()
+        maskedView = nil
+        return notice
+    }
+
     func activeMessage(_ message: String, title: String) {
-        func function() {
+        let work = {
             if self.activityView.isHidden {
                 self.activityBkColorView.image = nil
                 self.activityBkColorView.backgroundColor = .mainColor
@@ -126,16 +205,76 @@ final class RetroRomActivityView: UIView {
             }
             self.titleLabel.text = title
             self.messageLabel.text = message
+            self.messageLabel.numberOfLines = 0
+            self.messageLabel.lineBreakMode = .byTruncatingHead
+            self.usesStableProgressLayout = false
+            self.hasShownProgress = false
+            self.hasShownDetail = false
+            self.progressView.isHidden = true
+            self.progressView.progress = 0
+            self.detailLabel.text = nil
+            self.detailLabel.isHidden = true
 
-            self.updateMessageLabelHeight()
+            self.updateLayout()
         }
 
         if Thread.isMainThread {
-            function()
+            work()
         } else {
-            DispatchQueue.main.async(execute: {
-                function()
-            })
+            DispatchQueue.main.async(execute: work)
+        }
+    }
+
+    func updateProgress(_ progress: Float?, detail: String? = nil, message: String? = nil, title: String? = nil) {
+        let work = {
+            if self.activityView.isHidden {
+                self.activityBkColorView.image = nil
+                self.activityBkColorView.backgroundColor = .mainColor
+                self.activityView.isHidden = false
+            }
+            if !self.activityView.isAnimating {
+                self.activityView.startAnimating()
+            }
+            self.usesStableProgressLayout = true
+            self.messageLabel.numberOfLines = 2
+            self.messageLabel.lineBreakMode = .byTruncatingMiddle
+            if let title {
+                self.titleLabel.text = title
+            }
+            if let message {
+                self.messageLabel.text = message
+            }
+            if let progress {
+                let clamped = max(0, min(1, progress))
+                self.hasShownProgress = true
+                self.progressView.isHidden = false
+                self.progressView.setProgress(clamped, animated: clamped > self.progressView.progress)
+            } else if self.hasShownProgress {
+                self.progressView.isHidden = false
+                self.progressView.setProgress(0, animated: false)
+            } else {
+                self.progressView.isHidden = true
+                self.progressView.progress = 0
+            }
+            if let detail, !detail.isEmpty {
+                self.hasShownDetail = true
+                self.detailLabel.text = detail
+                self.detailLabel.isHidden = false
+            } else if self.hasShownDetail {
+                self.detailLabel.text = nil
+                self.detailLabel.isHidden = false
+            } else {
+                self.detailLabel.text = nil
+                self.detailLabel.isHidden = true
+            }
+
+            self.updateLayout()
+        }
+
+        if Thread.isMainThread {
+            work()
+        } else {
+            DispatchQueue.main.async(execute: work)
         }
     }
 
@@ -157,9 +296,40 @@ extension RetroRomActivityView {
     private static let errorIcon = UIImage(systemName: "xmark.octagon.fill", withConfiguration: UIImage.SymbolConfiguration(paletteColors: [.white, .systemRed]))
     private static let successIcon = UIImage(systemName: "checkmark.circle.fill", withConfiguration: UIImage.SymbolConfiguration(paletteColors: [.white, .systemGreen]))
 
+    private func acquireIdleTimer() {
+        guard keepScreenAwake, !idleTimerAcquired else { return }
+        idleTimerAcquired = true
+        previousIdleTimerDisabled = UIApplication.shared.isIdleTimerDisabled
+        UIApplication.shared.isIdleTimerDisabled = true
+    }
+
+    private func restoreIdleTimer() {
+        guard idleTimerAcquired else { return }
+        idleTimerAcquired = false
+        let previous = previousIdleTimerDisabled
+        if Thread.isMainThread {
+            UIApplication.shared.isIdleTimerDisabled = previous
+        } else {
+            DispatchQueue.main.async {
+                UIApplication.shared.isIdleTimerDisabled = previous
+            }
+        }
+    }
+
+    @objc private func handleCancelTap() {
+        Vibration.selection.vibrate()
+        let handler = cancelHandler
+        cancelHandler = nil
+        cancelButton.isHidden = true
+        cancelSeparator.isHidden = true
+        updateLayout()
+        handler?()
+    }
+
     private func showMessage(_ message: String, title: String?, icon: UIImage?,  canDismiss: Bool) {
 
-        func function() {
+        let work = {
+            self.restoreIdleTimer()
             if self.activityView.isAnimating {
                 self.activityView.stopAnimating()
             }
@@ -170,32 +340,97 @@ extension RetroRomActivityView {
             self.activityBkColorView.backgroundColor = .clear
             self.activityBkColorView.image = icon
             self.canDismiss = canDismiss
+            self.usesStableProgressLayout = false
+            self.hasShownProgress = false
+            self.hasShownDetail = false
+            self.stableActiveMessageHeight = 0
+            self.messageLabel.numberOfLines = 0
+            self.messageLabel.lineBreakMode = .byTruncatingHead
             self.titleLabel.text = title
             self.messageLabel.text = message
+            self.progressView.isHidden = true
+            self.progressView.progress = 0
+            self.detailLabel.text = nil
+            self.detailLabel.isHidden = true
+            self.cancelHandler = nil
+            self.cancelButton.isHidden = true
+            self.cancelSeparator.isHidden = true
 
-            self.updateMessageLabelHeight()
+            self.updateLayout()
         }
 
         if Thread.isMainThread {
-            function()
+            work()
         } else {
-            DispatchQueue.main.async(execute: {
-                function()
-            })
+            DispatchQueue.main.async(execute: work)
         }
     }
 
-    private func updateMessageLabelHeight() {
-        guard let messsage = self.messageLabel.text, let font = self.messageLabel.font else {
-            return
+    private func updateLayout() {
+        let horizontalPadding: CGFloat = 20
+        let contentWidth: CGFloat = width - horizontalPadding * 2
+        let constrainedSize = CGSize(width: contentWidth, height: 0)
+
+        if let title = titleLabel.text, !title.isEmpty, let font = titleLabel.font {
+            let titleHeight = max(ceil(font.lineHeight),
+                                  titleLabel.sizeThatFits(CGSize(width: contentWidth, height: .greatestFiniteMagnitude)).height)
+            titleLabel.frame = CGRect(x: horizontalPadding, y: activityHostView.frame.maxY + 5, width: contentWidth, height: titleHeight)
+        } else {
+            titleLabel.frame = CGRect(x: horizontalPadding, y: activityHostView.frame.maxY + 5, width: contentWidth, height: 0)
         }
 
-        let constrainedSize = CGSize(width: width - 20 - 20, height: 0)
-        let size = (messsage as NSString).renderedSize(with: font, constrainedTo: constrainedSize)
-        if self.messageLabel.height != size.height {
-            let oldFrame = self.messageLabel.frame
-            self.messageLabel.frame = CGRect(origin: oldFrame.origin, size: CGSize(width: constrainedSize.width, height: size.height))
-            self.height = self.messageLabel.frame.maxY + 20
+        let messageHeight: CGFloat
+        if usesStableProgressLayout, let font = messageLabel.font {
+            messageHeight = ceil(font.lineHeight * 2)
+        } else if let message = messageLabel.text, !message.isEmpty, let font = messageLabel.font {
+            let measured = (message as NSString).renderedSize(with: font, constrainedTo: constrainedSize).height
+            if !canDismiss {
+                stableActiveMessageHeight = max(stableActiveMessageHeight, measured)
+                messageHeight = stableActiveMessageHeight
+            } else {
+                messageHeight = measured
+            }
+        } else {
+            messageHeight = 0
+        }
+        messageLabel.frame = CGRect(x: horizontalPadding, y: titleLabel.frame.maxY + 12, width: contentWidth, height: messageHeight)
+
+        var currentMaxY = messageLabel.frame.maxY
+
+        if !progressView.isHidden {
+            let progressY = currentMaxY + 14
+            progressView.frame = CGRect(x: horizontalPadding, y: progressY, width: contentWidth, height: 4)
+            currentMaxY = progressView.frame.maxY
+        }
+
+        if !detailLabel.isHidden {
+            let detailHeight: CGFloat
+            if usesStableProgressLayout, let font = detailLabel.font {
+                detailHeight = ceil(font.lineHeight)
+            } else if let detail = detailLabel.text, !detail.isEmpty, let font = detailLabel.font {
+                detailHeight = (detail as NSString).renderedSize(with: font, constrainedTo: constrainedSize).height
+            } else {
+                detailHeight = 0
+            }
+            let detailY = currentMaxY + 8
+            detailLabel.frame = CGRect(x: horizontalPadding, y: detailY, width: contentWidth, height: detailHeight)
+            currentMaxY = detailLabel.frame.maxY
+        }
+
+        let newHeight: CGFloat
+        if !cancelButton.isHidden {
+            let separatorHeight = 1.0 / UIScreen.main.scale
+            cancelSeparator.frame = CGRect(x: 0, y: currentMaxY + 18, width: width, height: separatorHeight)
+            cancelButton.frame = CGRect(x: 0, y: cancelSeparator.frame.maxY, width: width, height: 44)
+            newHeight = cancelButton.frame.maxY
+        } else {
+            newHeight = currentMaxY + 20
+        }
+
+        if abs(self.height - newHeight) > 0.5 {
+            self.height = newHeight
+            setNeedsLayout()
+            layoutIfNeeded()
         }
     }
 
@@ -220,6 +455,31 @@ extension RetroRomActivityView {
         messageLabel.textAlignment = .center
         messageLabel.font = UIFont.systemFont(ofSize: UIFont.labelFontSize - 2)
         addSubview(messageLabel)
+
+        progressView.progressTintColor = .mainColor
+        progressView.trackTintColor = .tertiarySystemFill
+        progressView.layer.cornerRadius = 2
+        progressView.clipsToBounds = true
+        progressView.isHidden = true
+        addSubview(progressView)
+
+        detailLabel.numberOfLines = 0
+        detailLabel.lineBreakMode = .byTruncatingMiddle
+        detailLabel.textAlignment = .center
+        detailLabel.font = UIFont.monospacedDigitSystemFont(ofSize: UIFont.smallSystemFontSize, weight: .regular)
+        detailLabel.textColor = .secondaryLabel
+        detailLabel.isHidden = true
+        addSubview(detailLabel)
+
+        cancelSeparator.backgroundColor = .separator
+        cancelSeparator.isHidden = true
+        addSubview(cancelSeparator)
+
+        cancelButton.setTitleColor(.mainColor, for: .normal)
+        cancelButton.titleLabel?.font = UIFont.systemFont(ofSize: UIFont.buttonFontSize, weight: .medium)
+        cancelButton.isHidden = true
+        cancelButton.addTarget(self, action: #selector(handleCancelTap), for: .touchUpInside)
+        addSubview(cancelButton)
     }
 
     private func layoutUI() {
@@ -252,22 +512,6 @@ extension RetroRomActivityView {
             activityView.frame = CGRect(x: x, y: y, width: w, height: h)
         }
 
-        do {
-            titleLabel.sizeToFit()
-            let w: CGFloat = width - 20 - 20
-            let h: CGFloat = titleLabel.height
-            let x: CGFloat = 20
-            let y: CGFloat = activityHostView.frame.maxY + 5
-            titleLabel.frame = CGRect(x: x, y: y, width: w, height: h)
-        }
-
-        do {
-            messageLabel.sizeToFit()
-            let w: CGFloat = width - 20 - 20
-            let h: CGFloat = messageLabel.height
-            let x: CGFloat = 20
-            let y: CGFloat = titleLabel.frame.maxY + 12
-            messageLabel.frame = CGRect(x: x, y: y, width: w, height: h)
-        }
+        updateLayout()
     }
 }

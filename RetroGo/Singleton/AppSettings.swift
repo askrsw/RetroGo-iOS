@@ -84,3 +84,57 @@ final class AppSettings {
         #endif
     }
 }
+
+// MARK: - Remote Library
+
+extension AppSettings {
+    var smbServerData: Data? {
+        get { Defaults[.smbServers] }
+        set { Defaults[.smbServers] = newValue }
+    }
+
+    var smbShortcutData: Data? {
+        get { Defaults[.smbShortcuts] }
+        set { Defaults[.smbShortcuts] = newValue }
+    }
+
+    var smbHomeLayout: Int? {
+        get { Defaults[.smbHomeLayout] }
+        set { Defaults[.smbHomeLayout] = newValue }
+    }
+
+    var smbHomeCollapsedSections: Set<String> {
+        get { Set(Defaults[.smbHomeCollapsedSections]) }
+        set { Defaults[.smbHomeCollapsedSections] = Array(newValue) }
+    }
+
+    var remoteLayout: Int? {
+        get { Defaults[.remoteLayout] }
+        set { Defaults[.remoteLayout] = newValue }
+    }
+
+    var remoteSort: String? {
+        get { Defaults[.remoteSort] }
+        set { Defaults[.remoteSort] = newValue }
+    }
+
+    var remoteDescending: Bool {
+        get { Defaults[.remoteDescending] }
+        set { Defaults[.remoteDescending] = newValue }
+    }
+
+    var remoteShowHidden: Bool {
+        get { Defaults[.remoteShowHidden] }
+        set { Defaults[.remoteShowHidden] = newValue }
+    }
+
+    var remoteSupportedOnly: Bool {
+        get { Defaults[.remoteSupportedOnly] }
+        set { Defaults[.remoteSupportedOnly] = newValue }
+    }
+
+    var remoteCacheByteLimit: Int64 {
+        get { max(0, Defaults[.remoteCacheByteLimit] ?? AppConfig.shared.remoteCacheDefaultByteLimit) }
+        set { Defaults[.remoteCacheByteLimit] = max(0, newValue) }
+    }
+}

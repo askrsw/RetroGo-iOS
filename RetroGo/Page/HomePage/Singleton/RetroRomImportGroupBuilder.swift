@@ -106,11 +106,12 @@ final class RetroRomImportGroupBuilder {
         case duplicatedRelativePath(path: String)
     }
 
-    unowned let indicatorView: RetroRomActivityView
+    private weak var indicatorView: RetroRomActivityView?
+    private var readingRemoteDescriptor = false
     /// Holds files synthesized during analysis; removed by `cleanupGeneratedFiles()`.
     private var generatedDirectory: URL?
 
-    init(indicatorView: RetroRomActivityView) {
+    init(indicatorView: RetroRomActivityView? = nil) {
         self.indicatorView = indicatorView
     }
 
@@ -281,7 +282,8 @@ extension RetroRomImportGroupBuilder {
         let missingPaths: [String]
     }
 
-    func buildSubItems(group: Group, key: String, fileMap: [String: SourceFile]) throws -> [RetroRomFileSubItem] {
+    func buildSubItems(group: Group, key: String, fileMap: [String: SourceFile],
+                       fingerprints: (SourceFile) throws -> (String, String) = { try ($0.sha256(), $0.crc32()) }) throws -> [RetroRomFileSubItem] {
         var subItems: [RetroRomFileSubItem] = []
         subItems.reserveCapacity(group.memberPaths.count)
 
@@ -290,12 +292,13 @@ extension RetroRomImportGroupBuilder {
                 throw BuildError.missingMemberFile(path: path)
             }
             let role = subRole(for: path, entryPath: group.entryPath, groupType: group.type)
+            let (sha, crc) = try fingerprints(file)
             let item = RetroRomFileSubItem(
                 key: key,
                 rawName: path,
                 fileRole: role,
-                sha256: try file.sha256(),
-                crc32: try file.crc32(),
+                sha256: sha,
+                crc32: crc,
                 fileSize: file.fileSize,
                 sortIndex: index
             )
@@ -349,6 +352,25 @@ extension RetroRomImportGroupBuilder {
         }
     }
 
+    /// Resolve one remote descriptor before fetching its children. With no
+    /// children in the map, the existing parsers report the referenced paths.
+    func remoteReferences(_ file: SourceFile, siblings: [SourceFile]) throws -> [String] {
+        let path = file.relativePath
+        guard let type = descriptorType(for: fileExtension(of: path)) else { return [] }
+        readingRemoteDescriptor = true
+        defer { readingRemoteDescriptor = false }
+        let map = try makeFileMap(type == .mds || type == .ccd ? siblings : [file])
+        guard let result = try resolveMembers(for: path, type: type, fileMap: map) else { return [] }
+        return uniqueOrdered(result.memberPaths + result.missingPaths)
+    }
+
+    private func validateReference(_ name: String) throws {
+        guard readingRemoteDescriptor else { return }
+        let path = name.replacingOccurrences(of: "\\", with: "/")
+        guard !path.hasPrefix("/"), !path.contains(":"), !path.contains("\0"),
+              !path.split(separator: "/").contains("..") else { throw RemoteTransferError.unsafe }
+    }
+
     func parseCueMembers(for entryPath: String, fileMap: [String: SourceFile]) throws -> ResolvedMembers {
         guard let file = fileMap[entryPath] else {
             throw BuildError.missingEntryFile(path: entryPath)
@@ -365,6 +387,7 @@ extension RetroRomImportGroupBuilder {
                 continue
             }
             if let reference = extractQuotedValue(from: trimmed) ?? extractCueFallbackReference(from: trimmed) {
+                try validateReference(reference)
                 if let resolved = resolveCueReference(reference, directory: directory, cueBaseName: cueBaseName, fileMap: fileMap) {
                     members.append(resolved.path)
                     modes.append(resolved.mode)
@@ -393,6 +416,7 @@ extension RetroRomImportGroupBuilder {
             guard tokens.count >= 5 else {
                 continue
             }
+            try validateReference(tokens[4])
             let memberPath = join(directory: directory, relativePath: tokens[4])
             if fileMap[memberPath] != nil {
                 members.append(memberPath)
@@ -422,6 +446,7 @@ extension RetroRomImportGroupBuilder {
             guard !name.isEmpty else {
                 continue
             }
+            try validateReference(name)
             let memberPath = join(directory: directory, relativePath: name)
             if fileMap[memberPath] != nil {
                 members.append(memberPath)
@@ -453,6 +478,7 @@ extension RetroRomImportGroupBuilder {
             if trimmed.isEmpty || trimmed.hasPrefix("#") {
                 continue
             }
+            try validateReference(trimmed)
             let childPath = join(directory: directory, relativePath: trimmed)
             if fileMap[childPath] != nil {
                 members.append(childPath)
@@ -483,19 +509,25 @@ extension RetroRomImportGroupBuilder {
     }
 
     func parseSiblingMembers(for entryPath: String, extensions: [String], fileMap: [String: SourceFile]) -> [String] {
-        let prefix = (entryPath as NSString).deletingPathExtension
-        var members: [String] = []
-        for ext in extensions {
-            let candidate = prefix + "." + ext
-            if fileMap[candidate] != nil {
-                members.append(candidate)
-            }
-            let upperCandidate = prefix + "." + ext.uppercased()
-            if upperCandidate != candidate, fileMap[upperCandidate] != nil {
-                members.append(upperCandidate)
-            }
+        Self.siblingNames(for: entryPath, extensions: extensions) { fileMap[$0] != nil }
+    }
+
+    static func siblingNames(for entryPath: String, extensions: [String], exists: (String) -> Bool) -> [String] {
+        let prefix = (entryPath as NSString).deletingPathExtension + "."
+        return extensions.flatMap { ext in
+            [prefix + ext, prefix + ext.uppercased()].filter(exists)
         }
-        return uniqueOrdered(members)
+    }
+
+    // Only these descriptors have deterministic companions without opening a file.
+    static func knownSiblings(of entry: String, in names: Set<String>) -> [String] {
+        switch (entry as NSString).pathExtension.lowercased() {
+        case "mds": return siblingNames(for: entry, extensions: ["mdf", "iso"], exists: names.contains)
+        case "ccd":
+            let images = siblingNames(for: entry, extensions: ["img"], exists: names.contains)
+            return images.isEmpty ? [] : images + siblingNames(for: entry, extensions: ["sub"], exists: names.contains)
+        default: return []
+        }
     }
 
     func siblingPath(for entryPath: String, ext: String) -> String {
@@ -749,7 +781,7 @@ extension RetroRomImportGroupBuilder {
     }
 
     func showProgress(message: String) {
-        indicatorView.activeMessage(message, title: Bundle.localizedString(forKey: "homepage_import_importing"))
+        indicatorView?.activeMessage(message, title: Bundle.localizedString(forKey: "homepage_import_importing"))
     }
 }
 

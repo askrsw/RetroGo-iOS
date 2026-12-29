@@ -24,6 +24,7 @@
 //
 
 import Foundation
+import RACoordinator
 
 /// Whether a recognized game has every file MAME will look for.
 struct MameSetAudit {
@@ -47,6 +48,7 @@ struct MameSetAudit {
     struct Problem {
         let source: Source
         let fileName: String
+        let key: MameRomKey
     }
 
     /// A Library archive to link into the session under the name MAME looks for.
@@ -73,8 +75,7 @@ struct MameSetAudit {
     let links: [SessionLink]
     /// Files still missing after the links but present in some other indexed archive.
     let extractions: [Extraction]
-    /// CHD images the set needs. Sessions only contain zip/7z files, so these are
-    /// always reported.
+    /// Required CHD images missing from the session.
     let requiredDisks: [String]
 
     var verdict: Verdict {
@@ -108,6 +109,14 @@ enum MameSetAuditor {
             return nil
         }
 
+        let keys = persistence.archiveEntryKeys(owner: .game(romgameKey: romgameKey)) ?? []
+        return audit(machine: machine, format: record.format, entries: keys, archiveFileName: archiveFileName, biosFolder: biosFolder)
+    }
+
+    static func audit(machine: MameMachineRecord, format: String, entries: Set<MameRomKey>,
+                      archiveFileName: String, biosFolder: MameBiosFolder,
+                      sessionFiles: [String: String] = [:]) -> MameSetAudit {
+        let persistence = MameRomSetPersistence.shared
         // romof chain: the set itself, then its parent and/or BIOS.
         var chain = [machine]
         var next = machine.romOf
@@ -122,9 +131,14 @@ enum MameSetAuditor {
         let devices = persistence.devices(of: machine.name)
 
         // What MAME can open in the session. A renamed archive is staged under its set name.
-        var visible = persistence.archiveEntryKeys(owner: .game(romgameKey: romgameKey)) ?? []
+        var visible = entries
+        for (name, path) in sessionFiles where MameBiosFolder.archiveExtensions.contains((name as NSString).pathExtension) {
+            guard !FileManager.default.fileExists(atPath: biosFolder.filePath(name)),
+                  let members = try? RAArchiveReader.entriesOfArchive(atPath: path) else { continue }
+            visible.formUnion(members.filter(\.hasCRC).map { MameRomKey(crc: $0.crc32, size: Int64(clamping: $0.size)) })
+        }
         let archiveBaseName = (archiveFileName as NSString).deletingPathExtension.lowercased()
-        let gameStagedName = archiveBaseName == machine.name ? nil : "\(machine.name).\(record.format)"
+        let gameStagedName = archiveBaseName == machine.name ? nil : "\(machine.name).\(format)"
         for name in chain.dropFirst().map(\.name) + devices {
             visible.formUnion(biosFolder.entryKeys(ofSet: name))
         }
@@ -166,7 +180,7 @@ enum MameSetAuditor {
                     return
                 }
             }
-            problems.append(MameSetAudit.Problem(source: source, fileName: rom.name))
+            problems.append(MameSetAudit.Problem(source: source, fileName: rom.name, key: rom.key))
         }
 
         for rom in required {
@@ -187,6 +201,8 @@ enum MameSetAuditor {
         }
 
         return MameSetAudit(machine: machine, problems: problems, gameStagedName: gameStagedName, links: links,
-                            extractions: extractions, requiredDisks: persistence.requiredDisks(of: machine.name))
+                            extractions: extractions, requiredDisks: persistence.requiredDisks(of: machine.name).filter {
+                                sessionFiles["\(machine.name)/\($0).chd"] == nil
+                            })
     }
 }

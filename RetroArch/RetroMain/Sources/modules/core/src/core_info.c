@@ -26,6 +26,7 @@
 #include <file/archive_file.h>
 
 #include <utils/verbosity.h>
+#include <utils/retrogo_log.h>
 
 #include <core/core_info.h>
 #include <utils/file_path_special.h>
@@ -1478,14 +1479,17 @@ static core_path_list_t *core_info_path_list_new(const char *core_dir,
           || !(file_ext = path_get_extension(filename)))
          continue;
 
-      if (string_is_equal(filename, "MoltenVK.framework")) {
-         continue;
-      }
-
       /* Check whether this is a core, lock or
        * 'standalone exempt' file */
       if (string_list_find_elem(core_ext_list, file_ext))
       {
+#if defined(IOS)
+         /* The app's Frameworks directory also contains non-core libraries. */
+         if (!string_starts_with(filename, "emu.") ||
+             !string_is_equal(file_ext, "framework") ||
+             strlen(filename) <= STRLEN_CONST("emu..framework"))
+            continue;
+#endif
          path_list->core_list->list[
                path_list->core_list->size].path     = file_path;
          path_list->core_list->list[
@@ -1697,9 +1701,7 @@ static config_file_t *core_info_get_config_file(
    return config_file_new_from_path_to_string(core_file_id);
 }
 
-static void core_info_parse_config_file(
-      core_info_list_t *list, core_info_t *info,
-      config_file_t *conf)
+static void core_info_parse_config_file(core_info_t *info, config_file_t *conf)
 {
    bool tmp_bool                   = false;
    struct config_entry_list *entry = config_get_entry(conf, "display_name");
@@ -1911,7 +1913,6 @@ static void core_info_parse_config_file(
    core_info_resolve_firmware(info, conf);
 
    info->has_info = true;
-   list->info_count++;
 }
 
 static size_t core_info_list_resolve_all_extensions(
@@ -2070,8 +2071,8 @@ static core_info_list_t *core_info_list_new(const char *path,
       goto error;
    }
 
-   core_info_list->list  = core_info;
-   core_info_list->count = path_list->core_list->size;
+   /* Commit only validated entries so skipped candidates leave no holes. */
+   core_info_list->list = core_info;
 
 #ifdef HAVE_CORE_INFO_CACHE
    /* Read core info cache, if enabled */
@@ -2087,7 +2088,8 @@ static core_info_list_t *core_info_list_new(const char *path,
       char core_file_id[256];
       char tmp_path[DIR_MAX_LENGTH];
       config_file_t *conf         = NULL;
-      core_info_t *info           = &core_info[i];
+      core_info_t *info_cache     = NULL;
+      core_info_t *info           = &core_info[core_info_list->count];
       core_file_path_t *core_file = &path_list->core_list->list[i];
       const char *base_path       = core_file->path;
       const char *core_filename   = core_file->filename;
@@ -2096,75 +2098,57 @@ static core_info_list_t *core_info_list_new(const char *path,
       if (_len == 0)
          continue;
 
-      if (string_is_equal(core_filename, "MoltenVK.framework")) {
-        continue;
-      }
-
-      /* If info cache is available, search for
-       * current core */
+      /* Ignore stale metadata and retry the bundled file. The cache lookup
+       * marks hits installed, so exclude invalid hits from the next write. */
       if (core_info_cache_list)
       {
-         core_info_t *info_cache = core_info_cache_find(
-               core_info_cache_list, core_file_id);
-
-         if (info_cache)
+         info_cache = core_info_cache_find(core_info_cache_list, core_file_id);
+         if (info_cache && string_is_empty(info_cache->core_name))
          {
-            core_info_copy(info_cache, info);
-
-            /* Core path is 'dynamic', and cannot
-             * be cached (i.e. core directory may
-             * change between runs) */
-            if (info->path)
-               free(info->path);
-            info->path = strdup(base_path);
-
-            /* Core lock status is 'dynamic', and
-             * cannot be cached */
-            info->is_locked = core_info_path_is_locked(
-                  path_list->lock_list, core_filename);
-
-            /* Core 'standalone exempt' status is 'dynamic',
-             * and cannot be cached
-             * > It is also dependent upon whether the core
-             *   supports contentless operation */
-            info->is_standalone_exempt = info->supports_no_game &&
-                  core_info_path_is_standalone_exempt(
-                        path_list->standalone_exempt_list,
-                        core_filename);
-
-            /* 'info_count' is normally incremented inside
-             * core_info_parse_config_file(). If core entry
-             * is cached, must instead increment the value
-             * here */
-            if (info->has_info)
-               core_info_list->info_count++;
-
-            continue;
+            info_cache->is_installed = false;
+            core_info_cache_list->refresh = true;
+            info_cache = NULL;
          }
       }
 
-      /* Cache core path */
-      info->path              = strdup(base_path);
-
-      /* Get core lock status */
-      info->is_locked         = core_info_path_is_locked(
-            path_list->lock_list, core_filename);
-
-      /* Cache core file 'id' */
-      info->core_file_id.str  = strdup(core_file_id);
-      info->core_file_id.hash = core_info_hash_string(core_file_id);
-
-      /* Parse core info file */
-      if((conf = core_info_get_config_file("core.info", info->path))) {
-          core_info_parse_config_file(core_info_list, info, conf);
-          config_file_free(conf);
-      } else {
-          strlcpy(core_file_id + _len, ".info", sizeof(core_file_id) - _len);
-          if ((conf = core_info_get_config_file(core_file_id, info_dir))) {
-              core_info_parse_config_file(core_info_list, info, conf);
-              config_file_free(conf);
-          }
+      if (info_cache)
+      {
+         core_info_copy(info_cache, info);
+         /* Both paths are specific to the current installation. */
+         free(info->path);
+         free(info->user_path);
+         info->path = NULL;
+         info->user_path = NULL;
       }
+      else
+      {
+         info->core_file_id.str  = strdup(core_file_id);
+         info->core_file_id.hash = core_info_hash_string(core_file_id);
+
+         conf = core_info_get_config_file("core.info", base_path);
+         if (!conf)
+         {
+            strlcpy(core_file_id + _len, ".info", sizeof(core_file_id) - _len);
+            conf = core_info_get_config_file(core_file_id, info_dir);
+         }
+         if (conf)
+         {
+            core_info_parse_config_file(info, conf);
+            config_file_free(conf);
+         }
+      }
+
+      if (string_is_empty(info->core_name))
+      {
+         RETROGO_LOGE(CORE, "Skipping %{public}s: missing or empty corename", core_filename);
+         core_info_free(info);
+         memset(info, 0, sizeof(*info));
+         continue;
+      }
+
+      info->path      = strdup(base_path);
+      info->is_locked = core_info_path_is_locked(
+            path_list->lock_list, core_filename);
 
       fill_pathname_join(tmp_path, config->paths.directory_start, "cores", sizeof(tmp_path));
       fill_pathname_join(tmp_path, tmp_path, info->core_name, sizeof(tmp_path));
@@ -2182,11 +2166,11 @@ static core_info_list_t *core_info_list_new(const char *path,
 
       info->is_installed = true;
 
-      /* If info cache is enabled and we reach this
-       * point, current core is uncached
-       * > Add it to the list, and trigger a cache
-       *   refresh */
-      if (core_info_cache_list)
+      core_info_list->count++;
+      if (info->has_info)
+         core_info_list->info_count++;
+
+      if (core_info_cache_list && !info_cache)
       {
          core_info_cache_add(core_info_cache_list, info, false);
          core_info_cache_list->refresh = true;

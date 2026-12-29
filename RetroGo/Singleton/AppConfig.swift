@@ -30,6 +30,15 @@ final class AppConfig {
     static let shared = AppConfig()
     private init() { }
 
+    let romBusinessKeyLength = 10
+
+    static var versionAndBuild: String {
+        let info = Bundle.main.infoDictionary
+        guard let version = info?["CFBundleShortVersionString"] as? String, !version.isEmpty else { return "" }
+        guard let build = info?["CFBundleVersion"] as? String, !build.isEmpty else { return version }
+        return "\(version) (\(build))"
+    }
+
     /// Debug only: run with the `-EnableDebugTools` launch argument to show
     /// internal export, screenshot, and debug menu entries.
     static let isDebugToolsEnabled: Bool = {
@@ -67,7 +76,7 @@ final class AppConfig {
     var bundledShaderCatalogURL: URL { bundledShaderFolder.appendingPathComponent("catalog.json") }
 
     private(set) lazy var statesFolder = { () -> String in
-        let folder = FileManager.default.applicationSupportFolder + "/data/states/"
+        let folder = self.gameStatesDirectory.path + "/"
         if FileManager.default.createDirectoryIfNotExists(atPath: folder) {
             return folder
         } else {
@@ -93,13 +102,16 @@ final class AppConfig {
         }
     }()
 
+    // Read-only probes during launch must not create the database directory.
+    private var romDatabaseRelativePath: String { "database/roms.db" }
+    var romDatabaseProbePath: String { dataFolder + romDatabaseRelativePath }
+    var legacyRomDatabasePath: String { URL.documentsDirectory.appending(path: "data/" + romDatabaseRelativePath).path }
+
     private(set) lazy var romDatabasePath = { () -> String in
-        let folder = FileManager.default.applicationSupportFolder + "/data/database/"
-        if FileManager.default.createDirectoryIfNotExists(atPath: folder) {
-            return folder + "roms.db"
-        } else {
-            fatalError()
-        }
+        let path = self.romDatabaseProbePath
+        let folder = (path as NSString).deletingLastPathComponent
+        guard FileManager.default.createDirectoryIfNotExists(atPath: folder) else { fatalError() }
+        return path
     }()
 
     private(set) lazy var gameRdbDatabasePath = { () -> String in
@@ -151,14 +163,14 @@ final class AppConfig {
 
     var sharedCustomCoverFolderPath: String { Self.customCoverFolder }
     private static let customCoverFolder: String = {
-        let folder = FileManager.default.applicationSupportFolder + "/data/custom_covers/"
+        let folder = AppConfig.shared.gameCoversDirectory.path + "/"
         guard FileManager.default.createDirectoryIfNotExists(atPath: folder) else { fatalError() }
         return folder
     }()
 
     var sharedAutoThumbnailFolderPath: String { Self.autoThumbnailFolder }
     private static let autoThumbnailFolder = { () -> String in
-        let folder = FileManager.default.applicationSupportFolder + "/data/auto_snapshots/"
+        let folder = AppConfig.shared.gameThumbnailsDirectory.path + "/"
         if FileManager.default.createDirectoryIfNotExists(atPath: folder) {
             return folder
         } else {
@@ -173,4 +185,40 @@ final class AppConfig {
         guard FileManager.default.createDirectoryIfNotExists(atPath: folder) else { fatalError() }
         return folder
     }()
+}
+
+// MARK: - Remote Library
+
+extension AppConfig {
+    // Reading these locations for inventory or cleanup must not create missing directories.
+    private var dataDirectory: URL { URL(fileURLWithPath: dataFolder, isDirectory: true) }
+    var gameStatesDirectory: URL { dataDirectory.appending(path: "states", directoryHint: .isDirectory) }
+    var gameCoversDirectory: URL { dataDirectory.appending(path: "custom_covers", directoryHint: .isDirectory) }
+    var gameThumbnailsDirectory: URL { dataDirectory.appending(path: "auto_snapshots", directoryHint: .isDirectory) }
+    var remoteFolder: URL { dataDirectory.appending(path: "remote", directoryHint: .isDirectory) }
+    var remoteOfflineFolder: URL { remoteFolder.appending(path: "offline", directoryHint: .isDirectory) }
+    var remoteSaveFolder: URL { remoteFolder.appending(path: "saves", directoryHint: .isDirectory) }
+    var remoteLibraryDependenciesFolder: URL { remoteFolder.appending(path: "library-dependencies", directoryHint: .isDirectory) }
+    var remoteCacheFolder: URL { URL.cachesDirectory.appending(path: "remote", directoryHint: .isDirectory) }
+    var remoteGameCacheFolder: URL { remoteCacheFolder.appending(path: "games", directoryHint: .isDirectory) }
+    var remoteTransferFolder: URL { URL.temporaryDirectory.appending(path: "RetroGoTransfers", directoryHint: .isDirectory) }
+    var legacyRemoteCacheFolder: URL { URL.cachesDirectory.appending(path: "RemoteGames", directoryHint: .isDirectory) }
+    var legacyRemoteOfflineFolder: URL { URL.applicationSupportDirectory.appending(path: "RemoteGames", directoryHint: .isDirectory) }
+
+    var remoteTransferContentName: String { "content" }
+    var remotePreviewSavesName: String { "saves" }
+    var remoteCacheDefaultByteLimit: Int64 { 5_000_000_000 }
+    var remoteDescriptorByteLimit: Int64 { 16 * 1024 * 1024 }
+    var remoteHashBufferSize: Int { 1024 * 1024 }
+    var remoteProgressInterval: TimeInterval { 0.1 }
+    var remoteMaximumPathDepth: Int { 64 }
+    var remoteCacheLimitOptionsGB: [Int64] { [1, 2, 5, 10, 20, 50, 100] }
+    var remoteDependencyFolderName: String { ".retrogo-dependencies" }
+
+    var smbKeychainService: String { (Bundle.main.bundleIdentifier ?? "RetroGo") + ".smb" }
+    var smbDefaultPort: Int { 445 }
+    var smbConnectionTimeout: TimeInterval { 15 }
+    var smbDiscoveryService: String { "_smb._tcp." }
+    var smbDiscoveryDomain: String { "local." }
+    var smbDiscoveryTimeout: TimeInterval { 6 }
 }

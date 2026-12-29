@@ -1,18 +1,32 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
-    <p-section id="version-1.19.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.20.0" bottompadding="10" toppadding="5" feature="remote_library">
+        <p-title level="3" underline="false">版本 1.20.0</p-title>
+        <p-paragraph fontsize="13">
+            发布于 <i>2026 年 12 月 29 日</i>。
+        </p-paragraph>
+        <p-list id="v1.20.0" style="number">
+            <p-item>新增 <b>SMB 远程游戏库</b>。在「游戏库」轻点「＋」→「网络共享」，就能按原有目录浏览局域网内电脑或 NAS 上的游戏。RetroGo 只读取共享文件，首次游玩前会将所需文件下载到本机。</p-item>
+            <p-item>支持<b>离线游玩</b>。长按游戏或文件夹，选择「下载以供离线游玩」。下载完成后，即使连不上服务器，也能从「已缓存的游戏」继续玩。</p-item>
+            <p-item>新增<b>网络共享存储管理</b>。在「设置」→「网络共享存储」调整自动缓存上限，或移除已下载的副本。清理缓存和离线副本时，存档、设置和游玩记录都会保留在本机。</p-item>
+            <p-item>重新设计了<b>版本历史</b>。通过索引跳到任一版本，展开查看更新详情。部分版本还可以直接打开对应的玩法演示。</p-item>
+            <p-item>在新版<b>「关于 RetroGo」</b>中，你可以读到开发者的来信，了解哪些数据保存在本机，查看源代码，或离线阅读开源许可证。</p-item>
+            <p-item>新版 <b>RetroGo Pro 页面</b>支持逐项对比免费版与 Pro 的权益，左右滑动还可查看每项功能的演示。</p-item>
+        </p-list>
+    </p-section>
+    <p-section id="version-1.19.0" bottompadding="10" toppadding="5" feature="library_style">
         <p-title level="3" underline="false">版本 1.19.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 12 月 16 日</i>。
         </p-paragraph>
         <p-list id="v1.19.0" style="number">
-            <p-item>新增<b>游戏封面自动匹配</b>：游戏库默认优先展示盒装封面，支持按文件校验值、街机名称及中英文文件名自动匹配并压缩缓存；「最近」页继续默认优先展示上次游玩的画面截图，方便快速续玩。可在「设置 → 游戏库外观」中一键批量匹配缺失封面、调整缓存上限或清理缓存。</p-item>
-            <p-item>新增<b>游戏库外观自定义与文件夹图标</b>：在图标视图下点击右上角「显示样式」，可为整个游戏库、单个文件夹或「最近」页分别设置显示优先级（封面优先 / 截图优先）、封面比例（1:1 / 3:4 / 4:3）与网格列数（紧凑 / 宽松大卡片），并支持隐藏文件扩展名。长按文件夹选择<b>「设置图标」</b>，即可从精选图标与系统符号库中挑选镂空图标，为不同平台和主题收藏打造专属外观。</p-item>
-            <p-item>新增<b>「游戏详情」页面</b>：在游戏库或「最近」中长按任意游戏即可进入，支持查看游戏信息、重命名、指定运行核心，并可通过相册选图、在线搜索、精选封面或固定显示游戏截图来定制封面；若游戏已有手动即时存档，还可直接在详情页点击对应存档启动并读档。</p-item>
-            <p-item>新增<b>「平台默认核心」与自动识别核心</b>：可在「设置 → 平台默认核心」中为各平台设定首选核心；导入新游戏或启动尚未指定核心的游戏时，RetroGo 会结合扩展名、光盘特征与压缩包内容自动识别平台并匹配默认核心，大幅减少手动选核步骤。</p-item>
-            <p-item>新增<b>示例游戏库「我的收藏馆」</b>与<b>「游戏库外观」功能指南</b>：在「功能」标签页或游戏库底部入口可一键创建虚拟的「我的收藏馆」，直接上手体验更换封面、定制文件夹图标与切换卡片排版。示例目录不含可运行游戏，随时可重置或移除，不会影响你的真实游戏与存档。</p-item>
-            <p-item>优化全局主题蓝配色与多项界面细节，整体视觉更清爽统一。</p-item>
-            <p-item>新增<b>匿名使用统计</b>并更新隐私说明：为了解各功能的使用情况以持续改进 RetroGo，升级后会通过随机生成的匿名安装标识统计功能使用频率、游戏库大致规模，以及 App 版本、设备类型、系统版本、语言和 Pro 状态等基础信息。我们<b>绝不收集</b> ROM 文件名、文件路径、文件夹名称、游戏标题或内容、搜索词，也不获取广告标识符（IDFA）或进行跨应用追踪。</p-item>
+            <p-item>游戏库现在会<b>自动匹配游戏封面</b>，「最近」仍优先显示上次游玩的截图。在「设置」→「游戏库外观」可以批量查找缺失的封面，也可以调整缓存上限或清理缓存。</p-item>
+            <p-item>支持<b>自定义游戏库外观和文件夹图标</b>。在图标视图中，游戏库、单个文件夹和「最近」都能单独设置封面或截图优先、封面比例和网格密度。长按文件夹，选择「设置图标」就能换图标。文件扩展名可统一隐藏。</p-item>
+            <p-item>现在可以<b>从游戏详情继续游玩</b>。在「游戏库」或「最近」长按游戏，打开「游戏详情」，轻点一个手动存档就能接着玩。这里还可以重命名游戏、指定核心，从相册、在线搜索或精选封面中选图，或直接用游戏截图作封面。</p-item>
+            <p-item>新增<b>平台默认核心</b>。在「设置」中为各平台选好常用核心后，导入游戏或启动尚未指定核心的游戏时，RetroGo 会自动识别平台并匹配核心。</p-item>
+            <p-item>在「功能」或游戏库底部创建<b>「我的收藏馆」示例游戏库</b>，跟着「游戏库外观」指南试试更换封面和调整布局。示例不含可运行的游戏，重置或移除都不会影响你的游戏和存档。</p-item>
+            <p-item>微调了全局主题色，让各页面的蓝色更统一。</p-item>
+            <p-item>新增<b>匿名使用统计</b>并更新了隐私政策。经你同意后，RetroGo 使用随机安装标识统计功能使用情况、游戏库大致规模、App 版本、设备类型、系统版本、语言和 Pro 状态等信息。统计不含文件名、路径、文件夹名、游戏标题、游戏内容或搜索词。RetroGo 不读取广告标识符，也不跨 App 追踪你。</p-item>
         </p-list>
     </p-section>
     <p-section id="version-1.18.0" bottompadding="10" toppadding="5">
@@ -25,7 +39,7 @@
             <p-item>长按最近游玩的游戏新增<b>「在游戏库中显示」</b>与<b>「从最近中移除」</b>：前者可一键跳转到该游戏所在的文件夹，后者仅清除最近游玩记录，不会删除游戏文件与存档。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.17.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.17.0" bottompadding="10" toppadding="5" feature="cascading_config">
         <p-title level="3" underline="false">版本 1.17.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 12 月 8 日</i>。
@@ -37,7 +51,7 @@
             <p-item>优化「核心选项」、核心详情、MAME 游戏库检查及按键布局等页面的导航栏图标与界面细节，整体视觉更统一。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.16.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.16.0" bottompadding="10" toppadding="5" feature="arcade_mahjong_layout">
         <p-title level="3" underline="false">版本 1.16.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 11 月 30 日</i>。
@@ -49,7 +63,7 @@
             <p-item>为 MAME 新增<b>街机麻将按键布局</b>。在麻将游戏中通过「屏幕按键布局」选用后，屏幕上会出现麻将牌按键，以及立直、吃、碰、杠、胡等操作。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.15.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.15.0" bottompadding="10" toppadding="5" feature="retro_shaders">
         <p-title level="3" underline="false">版本 1.15.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 11 月 22 日</i>。
@@ -63,7 +77,7 @@
             <p-item>修复打开设置后启动游戏或切换屏幕方向时的异常，以及取消侧滑返回时「按键映射」预览短暂错位的问题。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.14.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.14.0" bottompadding="10" toppadding="5" feature="timed_macro">
         <p-title level="3" underline="false">版本 1.14.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 10 月 18 日</i>。
@@ -91,7 +105,7 @@
             <p-item>修复订阅到期后重新订阅时，第一次点击购买提示「没有可恢复的购买记录」的问题；修复手柄自动断开后重新连接，被分到玩家 2 或无法控制游戏的问题；限时优惠期间打开购买页，默认选中优惠价。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.13.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.13.0" bottompadding="10" toppadding="5" feature="custom_overlay_layout">
         <p-title level="3" underline="false">版本 1.13.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 10 月 10 日</i>。
@@ -134,7 +148,7 @@
             <p-item>核心改为跟随 <b>App 语言</b>，不再跟随系统语言：在 App 中切换语言后，核心选项名称以及 PPSSPP 等核心的游戏内语言会随之改变，从下一次启动游戏开始生效。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.10.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.10.0" bottompadding="10" toppadding="5" supersededBy="1.13.1">
         <p-title level="3" underline="false">版本 1.10.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 10 月 4 日</i>。
@@ -144,7 +158,7 @@
             <p-item>全新的 Pro 方案：<b>Pro 即不限时畅玩</b>。免费用户在每个平台的免费核心上<b>每天可玩 10 分钟</b>，只计算游戏实际运行的时间，暂停、打开菜单或切到后台时不计时，每天零点重置。进入游戏时会提示剩余时间，时间用完后游戏暂停，可解锁 Pro 继续，也可以保存后退出。</p-item>
             <p-item>每个平台指定一个免费核心：FC 为 <b>FCEUmm</b>，Game Boy 为 <b>Gambatte</b>，PlayStation 为 <b>PCSX-ReARMed</b>，其他平台使用各自唯一的核心。同平台的其他核心（Nestopia、Mesen、Gearboy、Beetle PSX）需要 Pro。</p-item>
             <p-item>新增<b>首购优惠</b>：第一次打开 Pro 页面后的 30 分钟内，可以用<b>优惠价终身解锁</b>，权益与终身解锁完全相同；优惠期间页面会显示倒计时，主界面也会显示一个小的倒计时标签，点击即可打开 Pro 页面。</p-item>
-            <p-item>导入<b>多光盘游戏</b>时自动合并：没有 .m3u 的多张光盘（如文件名中带 (Disc 1)、(Disc 2) 的 cue、chd、iso 等）会自动合并为游戏库中的一个游戏，可在游戏设置中换盘，所有光盘共用一张记忆卡。</p-item>
+            <p-item highlight="true">导入<b>多光盘游戏</b>时自动合并：没有 .m3u 的多张光盘（如文件名中带 (Disc 1)、(Disc 2) 的 cue、chd、iso 等）会自动合并为游戏库中的一个游戏，可在游戏设置中换盘，所有光盘共用一张记忆卡。</p-item>
             <p-item>街机 <b>BIOS 问题更早发现</b>：启动前直接检查 BIOS 目录中的文件，即使在「文件」App 中改动过也能准确判断，并说明 BIOS 不完整会影响所有依赖它的游戏；导入的 BIOS 仍缺少文件时会给出提示；MAME 核心页导入 BIOS 时同样会自动识别、重命名与合并，并标出不完整的 BIOS 文件，点击即可查看缺少哪些文件。</p-item>
         </p-list>
     </p-section>
@@ -159,7 +173,7 @@
             <p-item>Master System / Game Gear 使用新的<b>双键屏幕按键布局</b>，按键与原机手柄的 1、2 键一致；「发现」页不再显示暂无核心支持的平台。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.9.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.9.0" bottompadding="10" toppadding="5" feature="mame_romset_manager">
         <p-title level="3" underline="false">版本 1.9.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 9 月 30 日</i>。
@@ -173,7 +187,7 @@
             <p-item>优化关闭游戏的流程，退出更彻底、更稳定；修复部分情况下即时存档列表显示不完整的问题。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.8.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.8.0" bottompadding="10" toppadding="5" feature="core_options">
         <p-title level="3" underline="false">版本 1.8.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 9 月 20 日</i>。
@@ -198,7 +212,7 @@
             <p-item>重做<b>即时存档</b>界面：保存时改为分区列表，除新建存档外，还可<b>一键覆盖已有存档</b>；存档完成后会先在列表中显示，再关闭页面，让你确认存档已生效。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.7.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.7.0" bottompadding="10" toppadding="5" feature="lan_netplay">
         <p-title level="3" underline="false">版本 1.7.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 6 月 19 日</i>。
@@ -211,7 +225,7 @@
             <p-item>模拟摇杆新增<b>动态跟手</b>效果：底座在拖动过程中始终跟随拇指移动，即使手指滑出原始触控区域，方向输入仍可持续响应。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.6.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.6.0" bottompadding="10" toppadding="5" feature="cheat_templates">
         <p-title level="3" underline="false">版本 1.6.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 6 月 15 日</i>。
@@ -225,7 +239,7 @@
             <p-item>通过新的 <b>GamePauseCoordinator</b> 优化游戏内同步机制，让菜单、弹窗页面与游戏恢复时机更加可靠。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.5.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.5.0" bottompadding="10" toppadding="5" feature="custom_game_toolbar">
         <p-title level="3" underline="false">版本 1.5.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 6 月 4 日</i>。
@@ -250,7 +264,7 @@
             <p-item>新增<b>致谢</b>页面，用于感谢开源项目、Libretro 贡献者，以及 RetroGo 宣传素材中使用的自制游戏。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.4.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.4.0" bottompadding="10" toppadding="5" feature="folder_tree_manager">
         <p-title level="3" underline="false">版本 1.4.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 5 月 28 日</i>。
@@ -273,7 +287,7 @@
             <p-item>加入 Pro 功能访问管理，用于控制高级功能的开放。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.3.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.3.0" bottompadding="10" toppadding="5" feature="gamepad_remapping">
         <p-title level="3" underline="false">版本 1.3.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 5 月 8 日</i>。
@@ -298,14 +312,14 @@
             <p-item>配置系统升级为核心级与游戏级双层配置：支持按核心设置默认参数，并允许按游戏单独覆盖，实现更精细的个性化体验。</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.1.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.1.0" bottompadding="10" toppadding="5" feature="multi_disc_library">
         <p-title level="3" underline="false">版本 1.1.0</p-title>
         <p-paragraph fontsize="13">
             发布于 <i>2026 年 4 月 8 日</i>。
         </p-paragraph>
         <p-list id="v1.1.0" style="number">
             <p-item>新增基于 <b>SpriteKit</b> 实现的 <b>Overlay 屏幕按键</b>，进一步提升游戏内控制与交互体验。</p-item>
-            <p-item>新增 <b>多文件游戏智能识别导入</b>，同时覆盖文件导入与文件夹导入两种场景。</p-item>
+            <p-item highlight="true">新增 <b>多文件游戏智能识别导入</b>，同时覆盖文件导入与文件夹导入两种场景。</p-item>
             <p-item>导入器现已能够自动识别 <b>cue、m3u、gdi、mds、ccd</b> 等多文件组合游戏，并对缺失引用文件的情况进行检测，从而更可靠地完成组合游戏导入。</p-item>
             <p-item>优化数据存储安全性，将游戏文件（ROM、即时存档、数据库等）迁移至<b>系统私有目录</b>，防止因在“文件”App 中误操作而导致的数据丢失。</p-item>
         </p-list>

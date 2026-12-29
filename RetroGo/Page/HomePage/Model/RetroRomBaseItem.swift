@@ -123,7 +123,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     var parentFolderItem: RetroRomFolderItem? {
-        isSample ? nil : RetroRomFileManager.shared.folderItem(key: parent)
+        isSample || (self as? RetroRomFileItem)?.remoteOnly == true ? nil : RetroRomFileManager.shared.folderItem(key: parent)
     }
 
     // Name of the file (or folder) within its parent directory
@@ -184,6 +184,7 @@ class RetroRomBaseItem: NSObject, RetroRomArraySortFunction {
     }
 
     func moveToFolder(_ folder: String) -> Bool {
+        guard (self as? RetroRomFileItem)?.remoteOnly != true else { return false }
         guard !isSample, !folder.hasPrefix(Self.samplePrefix) else { return false }
         if RetroRomPersistence.shared.updateItemParent(folder, key: key, isFolder: isFolder) {
             let parentFolderItem = self.parentFolderItem

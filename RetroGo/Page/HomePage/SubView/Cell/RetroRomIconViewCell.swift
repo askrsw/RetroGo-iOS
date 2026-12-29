@@ -202,11 +202,165 @@ extension RetroRomBaseIconViewCell {
     }
 }
 
+final class RemoteIconCell: RetroRomBaseIconViewCell {
+    private let mark = UIImageView()
+    private let cacheBadge = UIImageView()
+    private var entry: RemoteFileItem?
+
+    func configure(_ entry: RemoteFileItem, game: RetroRomFileItem?, selected: Bool?) {
+        self.entry = entry
+        imageView.bindRemote(entry, volume: false, game: game)
+        updateTitleLabel()
+        updateInfoLabel()
+        if mark.superview == nil { contentView.addSubview(mark) }
+        mark.image = selected.flatMap { UIImage(systemName: $0 ? "checkmark.circle.fill" : "circle") }
+        mark.backgroundColor = .systemBackground
+        mark.layer.cornerRadius = 12
+        mark.isHidden = selected == nil
+        if cacheBadge.superview == nil { contentView.addSubview(cacheBadge) }
+        cacheBadge.isHidden = !entry.downloading && entry.cached == nil
+        cacheBadge.backgroundColor = .systemBackground
+        cacheBadge.layer.cornerRadius = 10
+        if entry.downloading {
+            cacheBadge.image = UIImage(systemName: "arrow.down.circle.fill")
+            cacheBadge.tintColor = .systemOrange
+        } else if let cached = entry.cached {
+            cacheBadge.image = UIImage(systemName: cached.retained ? "pin.circle.fill" : "checkmark.circle.fill")
+            cacheBadge.tintColor = cached.retained ? .systemBlue : .systemGreen
+        }
+        infoLabel.accessibilityLabel = entry.sizeLabel
+        accessibilityTraits = selected == true ? [.button, .selected] : .button
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        mark.frame = CGRect(x: imageViewHost.frame.maxX - 26, y: imageViewHost.frame.maxY - 26, width: 24, height: 24)
+        cacheBadge.frame = CGRect(x: imageViewHost.frame.minX + 3, y: imageViewHost.frame.minY + 3, width: 20, height: 20)
+    }
+
+    override func updateTitleLabel() {
+        titleLabel.attributedText = entry.map { NSAttributedString(string: $0.name, attributes: titleAttributes) }
+    }
+
+    override func updateInfoLabel() {
+        infoLabel.text = entry?.dateSubtitle ?? entry.flatMap { $0.directory ? nil : ByteCountFormatter.string(fromByteCount: $0.displaySize ?? $0.size, countStyle: .file) }
+        setNeedsLayout()
+    }
+}
+
+final class RetroRomNetworkIconViewCell: RetroRomBaseIconViewCell {
+    static let reuseIdentifier = "RetroRomNetworkIconViewCell"
+
+    func configure() {
+        item = nil
+        imageView.bindNetworkEntry()
+        updateTitleLabel()
+        updateInfoLabel()
+    }
+
+    override func updateTitleLabel() {
+        titleLabel.attributedText = NSAttributedString(string: LibraryNetworkEntry.title, attributes: titleAttributes)
+    }
+
+    override func updateInfoLabel() {
+        infoLabel.text = LibraryNetworkEntry.compactSubtitle
+        setNeedsLayout()
+    }
+}
+
+extension RemoteGameCacheBadgeState {
+    var iconBadgeSymbolName: String? {
+        switch self {
+        case .none:     return nil
+        case .pinned:   return "pin.circle.fill"
+        case .cached:   return "checkmark.circle.fill"
+        case .uncached: return "arrow.down.circle.fill"
+        }
+    }
+
+    var iconBadgeTintColor: UIColor? {
+        switch self {
+        case .none:     return nil
+        case .pinned:   return .systemBlue
+        case .cached:   return .systemGreen
+        case .uncached: return .secondaryLabel
+        }
+    }
+
+    var listAccessorySymbolName: String? {
+        switch self {
+        case .none:     return nil
+        case .pinned:   return "pin.fill"
+        case .cached:   return "checkmark.circle.fill"
+        case .uncached: return "arrow.down.circle"
+        }
+    }
+
+    var listAccessoryTintColor: UIColor? {
+        switch self {
+        case .none:     return nil
+        case .pinned:   return .systemBlue
+        case .cached:   return .systemGreen
+        case .uncached: return .secondaryLabel
+        }
+    }
+
+    var accessibilityLabel: String? {
+        switch self {
+        case .none:     return nil
+        case .pinned:   return Bundle.localizedString(forKey: "smb_pinned")
+        case .cached:   return Bundle.localizedString(forKey: "smb_dataStatusCached")
+        case .uncached: return Bundle.localizedString(forKey: "smb_dataStatusUncached")
+        }
+    }
+
+    func applyToIconBadge(_ imageView: UIImageView) {
+        guard let symbolName = iconBadgeSymbolName, let tintColor = iconBadgeTintColor else {
+            imageView.isHidden = true
+            imageView.image = nil
+            imageView.accessibilityLabel = nil
+            return
+        }
+        imageView.image = UIImage(systemName: symbolName)
+        imageView.tintColor = tintColor
+        imageView.accessibilityLabel = accessibilityLabel
+        imageView.isHidden = false
+    }
+}
+
 final class RetroRomFileIconViewCell: RetroRomBaseIconViewCell {
     var firstTag: RetroRomFileTag?
+    private let remoteBadgeView = UIImageView()
+
+    var remoteBadgeState: RemoteGameCacheBadgeState = .none {
+        didSet {
+            remoteBadgeState.applyToIconBadge(remoteBadgeView)
+        }
+    }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        remoteBadgeView.backgroundColor = .systemBackground
+        remoteBadgeView.layer.cornerRadius = 10
+        remoteBadgeView.clipsToBounds = true
+        remoteBadgeView.contentMode = .scaleAspectFit
+        remoteBadgeView.isUserInteractionEnabled = false
+        remoteBadgeView.isHidden = true
+        contentView.addSubview(remoteBadgeView)
+    }
+
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        remoteBadgeView.frame = CGRect(x: imageViewHost.frame.minX + 3, y: imageViewHost.frame.minY + 3, width: 20, height: 20)
+    }
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        remoteBadgeState = .none
         if wrappedItem != nil { wrappedItem = nil }
     }
 
@@ -255,8 +409,15 @@ final class RetroRomLargeCardIconViewCell: UICollectionViewCell {
 
     private let cardView = UIView(frame: .zero)
     private let imageView = RetroRomThumbnailView(frame: .zero)
+    private let remoteBadgeView = UIImageView(frame: .zero)
     private let titleLabel = UILabel(frame: .zero)
     private let subtitleLabel = UILabel(frame: .zero)
+
+    var remoteBadgeState: RemoteGameCacheBadgeState = .none {
+        didSet {
+            remoteBadgeState.applyToIconBadge(remoteBadgeView)
+        }
+    }
 
     var useRecentsDisplayConfig: Bool {
         get { imageView.useRecentsDisplayConfig }
@@ -315,6 +476,7 @@ final class RetroRomLargeCardIconViewCell: UICollectionViewCell {
 
     override func prepareForReuse() {
         super.prepareForReuse()
+        remoteBadgeState = .none
         if wrappedItem != nil {
             wrappedItem = nil
         } else {
@@ -330,6 +492,7 @@ final class RetroRomLargeCardIconViewCell: UICollectionViewCell {
         let cardHeight = cardView.bounds.height
         let imageHeight = max(0, cardHeight - Self.infoAreaHeight)
         imageView.frame = CGRect(x: 0, y: 0, width: cardWidth, height: imageHeight)
+        remoteBadgeView.frame = CGRect(x: 8, y: 8, width: 20, height: 20)
 
         let horizontalPadding: CGFloat = 10
         let contentWidth = max(0, cardWidth - horizontalPadding * 2)
@@ -378,6 +541,14 @@ final class RetroRomLargeCardIconViewCell: UICollectionViewCell {
 
         imageView.suppressesArtworkBorder = true
         cardView.addSubview(imageView)
+
+        remoteBadgeView.backgroundColor = .systemBackground
+        remoteBadgeView.layer.cornerRadius = 10
+        remoteBadgeView.clipsToBounds = true
+        remoteBadgeView.contentMode = .scaleAspectFit
+        remoteBadgeView.isUserInteractionEnabled = false
+        remoteBadgeView.isHidden = true
+        cardView.addSubview(remoteBadgeView)
 
         titleLabel.font = .systemFont(ofSize: 15, weight: .semibold)
         titleLabel.textColor = .label

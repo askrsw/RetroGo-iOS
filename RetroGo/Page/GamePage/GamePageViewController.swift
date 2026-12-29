@@ -53,6 +53,9 @@ final class GamePageViewController: RAGameViewController {
 
     let romItem: RetroRomFileItem?
     let romUrl: URL?
+    fileprivate var previewBatch: RomTransferBatch?
+    fileprivate var previewFinished: (() -> Void)?
+    var isTemporaryPreview: Bool { previewBatch != nil }
     let initialState: RetroRomGameStateItem?
     let startTime: Date
     let configSession: GameConfigSession
@@ -196,14 +199,28 @@ final class GamePageViewController: RAGameViewController {
 
         // Keep the render owner alive until loading (and any cancelled-load
         // teardown) completes. A dismissed page must never leave an orphan core.
-        RetroArchX.shared().start(romUrl?.path(percentEncoded: false), core: core) { [self] success in
+        let saveDirectory: URL?
+        if let romItem, romItem.remoteOrigin {
+            do {
+                saveDirectory = try RemoteGameCache.saveDirectory(romItem.key)
+            } catch {
+                RetroGoLogger.game.error("Unable to prepare game save directory: \(String(describing: error))")
+                finishClosing()
+                return
+            }
+        } else {
+            saveDirectory = previewBatch?.saves
+        }
+        RetroArchX.shared().start(romUrl?.path(percentEncoded: false), core: core, temporarySaveDirectory: saveDirectory?.path) { [self] success in
             guard success, !closeRequested else {
                 if !closeRequested {
                     MainActor.assumeIsolated {
                         let reason: AnalyticsEvent.Failure = missingBIOS ? .missingBIOS :
                             (romUrl == nil ? .coreLoad : .romLoad)
                         AnalyticsService.shared.beginGame(core: core, entry: analyticsEntry,
-                                                          cover: hasAnalyticsCover, failure: reason)
+                                                          cover: hasAnalyticsCover,
+                                                          source: analyticsGameSource,
+                                                          failure: reason)
                     }
                 }
                 finishClosing()
@@ -239,7 +256,7 @@ final class GamePageViewController: RAGameViewController {
                 let str = String(format: Bundle.localizedString(forKey: key), initialState.itemName)
                 let msg = EmuInGameMessage(message: str, title: nil, type: loaded ? .info : .error, duration: 3.5, priority: 0)
                 self.inGameInfoView.showMessage(msg)
-            } else if AppSettings.shared.autoSaveLoadState, let coreId = RetroArchX.shared().currentCoreItem?.coreId {
+            } else if !isTemporaryPreview, AppSettings.shared.autoSaveLoadState, let coreId = RetroArchX.shared().currentCoreItem?.coreId {
                 let name = RetroRomGameStateItem.getAutoSaveStateName(romItem: romItem)
                 let stateFolder = AppConfig.shared.statesFolder + coreId
                 let autoPath = "\(stateFolder)/\(name).state"
@@ -556,7 +573,7 @@ final class GamePageViewController: RAGameViewController {
             // Do not touch cheats or save states during a background core load.
             RetroArchX.shared().clearCheats()
             mameCheatSession?.endSession()
-            if AppSettings.shared.autoSaveLoadState {
+            if !isTemporaryPreview && AppSettings.shared.autoSaveLoadState {
                 let name = RetroRomGameStateItem.getAutoSaveStateName(romItem: romItem)
                 _ = RetroRomFileManager.shared.saveState(rawName: name, showName: nil, sha256: romItem?.sha256, romKey: romItem?.key, autoSave: true)
                 romItem?.pulseImage = !(romItem?.pulseImage ?? false)
@@ -610,6 +627,8 @@ final class GamePageViewController: RAGameViewController {
     private func releaseLaunchReservationIfClosed() {
         guard closeFinished, Self.instance === self else { return }
         Self.instance = nil
+        if loaded { previewFinished?() }
+        previewFinished = nil
         RetroGoLogger.game.debug("Released closed game page launch reservation for core \(self.core.coreId, privacy: .public)")
     }
 
@@ -633,7 +652,7 @@ extension GamePageViewController {
                 self.startDate = nil
             }
 
-            if AppSettings.shared.autoSaveLoadState {
+            if !isTemporaryPreview && AppSettings.shared.autoSaveLoadState {
                 let name = RetroRomGameStateItem.getAutoSaveStateName(romItem: romItem)
                 _ = RetroRomFileManager.shared.saveState(rawName: name, showName: nil, sha256: romItem?.sha256, romKey: romItem?.key, autoSave: true)
                 romItem?.pulseImage = !(romItem?.pulseImage ?? false)
@@ -650,10 +669,17 @@ extension GamePageViewController {
         return info.customFileName?.isEmpty == false || info.hasMatch
     }
 
+    private var analyticsGameSource: AnalyticsEvent.GameSource {
+        guard let romItem else { return .local }
+        if romItem.remoteOnly { return .remoteCached }
+        if romItem.remoteCopy != nil { return .remoteCopied }
+        return .local
+    }
+
     private func beginAnalyticsSegment() {
         let analytics = AnalyticsService.shared
         guard analytics.isConfigured else { return }
-        analytics.beginGame(core: core, entry: analyticsEntry, cover: hasAnalyticsCover)
+        analytics.beginGame(core: core, entry: analyticsEntry, cover: hasAnalyticsCover, source: analyticsGameSource)
         if GamePauseCoordinator.shared.isHoldingPause { analytics.pauseGame(true) }
         if cheatSession?.hasActiveCheat == true || mameCheatSession?.hasActiveCheat == true {
             analytics.mark(\.used_cheats)
@@ -735,25 +761,41 @@ enum GameLaunchBackgroundPreparation {
 }
 
 extension RetroArchX {
-    static func playGame(romUrl: URL?, core: EmuCoreInfoItem) {
+    static func playGame(romUrl: URL?, core: EmuCoreInfoItem, preview: RomTransferBatch? = nil,
+                         finished: (() -> Void)? = nil) {
         guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
         guard MainActor.assumeIsolated({ GameFreePlayQuota.allowLaunch(core: core) }) else { return }
         CoreBiosLaunchCheck.run(core: core) { missingBIOS in
-            guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
-            guard let currentViewController = UIViewController.currentActive() else {
-                return
+            MameLaunchCheck.run(preview: preview == nil ? nil : romUrl, core: core) { missingMameBIOS in
+                guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil,
+                      let presenter = UIViewController.currentActive() else { return }
+                var entry = romUrl
+                if let preview, let path = romUrl?.path, RetroRomMdsCueSheet.isNeeded(entryPath: path, core: core),
+                   let cue = RetroRomMdsCueSheet.make(mdsPath: path, key: preview.root.lastPathComponent, temporaryFolder: preview.saves) {
+                    entry = URL(fileURLWithPath: cue)
+                }
+                let controller = GamePageViewController(romUrl: entry, core: core)
+                controller.previewBatch = preview
+                controller.previewFinished = finished
+                controller.analyticsEntry = preview != nil || romUrl == nil ? .other : .library
+                controller.missingBIOS = missingBIOS || missingMameBIOS
+                controller.modalPresentationStyle = .fullScreen
+                presenter.present(controller, animated: true)
+                controller.verifyPresentationWasAccepted()
             }
-            let controller = GamePageViewController(romUrl: romUrl, core: core)
-            controller.analyticsEntry = romUrl == nil ? .other : .library
-            controller.missingBIOS = missingBIOS
-            controller.modalPresentationStyle = .fullScreen
-            currentViewController.present(controller, animated: true)
-            controller.verifyPresentationWasAccepted()
         }
     }
 
     static func playGame(romItem: RetroRomFileItem, core: EmuCoreInfoItem, initialState: RetroRomGameStateItem? = nil,
                          entry: AnalyticsEvent.Entry = .library) {
+        if romItem.remoteOnly && romItem.remoteLease == nil {
+            MainActor.assumeIsolated {
+                guard let presenter = UIViewController.currentActive() else { return }
+                playRemoteGame(key: romItem.key, from: presenter, entry: entry, core: core, initialState: initialState)
+            }
+            return
+        }
+        guard romItem.entryPath != nil else { return }
         guard !shared().gameTransitionInProgress, GamePageViewController.instance == nil else { return }
         guard MainActor.assumeIsolated({ GameFreePlayQuota.allowLaunch(core: core) }) else { return }
         // Cores that need a BIOS are checked for it, MAME sets for missing files.

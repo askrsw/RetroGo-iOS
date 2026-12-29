@@ -38,6 +38,7 @@ enum AnalyticsEvent: String, Codable, CaseIterable, Sendable {
     case defaultCoreChange = "default_core_change"
     case featureUse = "feature_use"
     case sampleLibraryAction = "sample_library_action"
+    case remoteLibraryAction = "remote_library_action"
 
     enum LibraryView: String, Codable, Sendable {
         case icon, list, tree
@@ -98,10 +99,41 @@ enum AnalyticsEvent: String, Codable, CaseIterable, Sendable {
         default: "20+"
         }
     }
+
+    static func remoteServerCountBucket(_ count: Int) -> String {
+        switch count {
+        case ...0: "0"
+        case 1: "1"
+        default: "2+"
+        }
+    }
+
+    static func remoteCachedBucket(_ count: Int) -> String {
+        searchResultBucket(count)
+    }
+
+    static func remoteSizeBucket(_ bytes: Int64) -> String {
+        switch bytes {
+        case ..<10_000_000: "<10mb"
+        case ..<100_000_000: "10-100mb"
+        case ..<500_000_000: "100-500mb"
+        case ..<2_000_000_000: "500mb-2gb"
+        default: "2gb+"
+        }
+    }
 }
 
 extension AnalyticsEvent {
-    enum Entry: String, Codable { case recents, library, other, saveState = "save_state" }
+    enum Entry: String, Codable {
+        case recents, library, other, saveState = "save_state"
+        case remoteBrowser = "remote_browser"
+        case remoteCached = "remote_cached"
+    }
+    enum GameSource: String, Codable, Sendable {
+        case local
+        case remoteCached = "remote_cached"
+        case remoteCopied = "remote_copied"
+    }
     enum Failure: String, Codable {
         case missingBIOS = "missing_bios"
         case coreLoad = "core_load_failed"
@@ -155,6 +187,7 @@ extension AnalyticsEvent {
         let core_id: String
         let platform: String
         let entry: Entry
+        let game_source: GameSource?
         var play_ms = 0
         let load_failed: Bool
         let fail_reason: Failure?
@@ -168,10 +201,12 @@ extension AnalyticsEvent {
         let has_cover: Bool
         var is_pro: Bool
 
-        init(core: EmuCoreInfoItem, entry: Entry, cover: Bool, pro: Bool, failure: Failure? = nil) {
+        init(core: EmuCoreInfoItem, entry: Entry, cover: Bool, pro: Bool,
+             source: GameSource = .local, failure: Failure? = nil) {
             core_id = core.coreId
             platform = core.systemID ?? core.coreId
             self.entry = entry
+            game_source = source
             has_cover = cover
             is_pro = pro
             fail_reason = failure
@@ -387,6 +422,186 @@ extension AnalyticsEvent {
             guard action == .openFolder else { return true }
             guard let target, !target.isEmpty else { return false }
             return seenFolders.insert(target).inserted
+        }
+    }
+
+    enum RemoteAction: String, Codable, CaseIterable, Sendable {
+        case openHome = "open_home"
+        case connectResult = "connect_result"
+        case downloadResult = "download_result"
+        case copyToLibrary = "copy_to_library"
+        case shortcutAction = "shortcut_action"
+        case helpAction = "help_action"
+        case storageAction = "storage_action"
+    }
+
+    enum RemoteHomeEntry: String, Codable, CaseIterable, Sendable {
+        case libraryRoot = "library_root"
+        case addMenu = "add_menu"
+        case featureGuide = "feature_guide"
+    }
+
+    enum RemoteConnectResult: String, Codable, CaseIterable, Sendable {
+        case success
+        case failed
+    }
+
+    enum RemoteDeviceType: String, Codable, CaseIterable, Sendable {
+        case pc
+        case mac
+        case nas
+        case server
+    }
+
+    enum RemoteAuthMode: String, Codable, CaseIterable, Sendable {
+        case guest
+        case account
+    }
+
+    enum RemoteErrorKind: String, Codable, CaseIterable, Sendable {
+        case auth
+        case timeout
+        case refused
+        case offline
+        case invalid
+        case encryptedShare = "encrypted_share"
+        case other
+    }
+
+    enum RemoteDownloadTrigger: String, Codable, CaseIterable, Sendable {
+        case play
+        case keepOffline = "keep_offline"
+        case redownload
+        case recover
+    }
+
+    enum RemoteDownloadResult: String, Codable, CaseIterable, Sendable {
+        case completed
+        case cancelled
+        case failed
+    }
+
+    enum RemoteCopySource: String, Codable, CaseIterable, Sendable {
+        case remoteBrowser = "remote_browser"
+        case remoteCached = "remote_cached"
+    }
+
+    enum RemoteShortcutOp: String, Codable, CaseIterable, Sendable {
+        case add
+        case open
+        case remove
+    }
+
+    enum RemoteHelpOp: String, Codable, CaseIterable, Sendable {
+        case open
+        case copyPrompt = "copy_prompt"
+        case previewPrompt = "preview_prompt"
+    }
+
+    enum RemoteStorageOp: String, Codable, CaseIterable, Sendable {
+        case changeLimit = "change_limit"
+        case clearAuto = "clear_auto"
+        case clearPinned = "clear_pinned"
+        case deleteGameData = "delete_game_data"
+    }
+
+    struct RemoteLibrary: Codable, Sendable {
+        let action: RemoteAction
+        let entry: RemoteHomeEntry?
+        let saved_servers_bucket: String?
+        let shortcuts_bucket: String?
+        let cached_bucket: String?
+        let result: String?
+        let device_type: RemoteDeviceType?
+        let auth_mode: RemoteAuthMode?
+        let encrypted: Bool?
+        let used_bonjour: Bool?
+        let error_kind: RemoteErrorKind?
+        let trigger: RemoteDownloadTrigger?
+        let size_bucket: String?
+        let duration_ms: Int?
+        let source: RemoteCopySource?
+        let copied_count: Int?
+        let skipped_count: Int?
+        let failed_count: Int?
+        let used_copy_anyway: Bool?
+        let op: String?
+        let from_error: Bool?
+        let value: String?
+
+        static func openHome(entry: RemoteHomeEntry, savedServers: Int, shortcuts: Int, cached: Int) -> Self {
+            Self(action: .openHome,
+                 entry: entry,
+                 saved_servers_bucket: AnalyticsEvent.remoteServerCountBucket(savedServers),
+                 shortcuts_bucket: AnalyticsEvent.remoteCachedBucket(shortcuts),
+                 cached_bucket: AnalyticsEvent.remoteCachedBucket(cached),
+                 result: nil, device_type: nil, auth_mode: nil, encrypted: nil, used_bonjour: nil,
+                 error_kind: nil, trigger: nil, size_bucket: nil, duration_ms: nil, source: nil,
+                 copied_count: nil, skipped_count: nil, failed_count: nil, used_copy_anyway: nil,
+                 op: nil, from_error: nil, value: nil)
+        }
+
+        static func connectResult(_ result: RemoteConnectResult, deviceType: RemoteDeviceType,
+                                  authMode: RemoteAuthMode, encrypted: Bool, usedBonjour: Bool,
+                                  errorKind: RemoteErrorKind? = nil) -> Self {
+            Self(action: .connectResult,
+                 entry: nil, saved_servers_bucket: nil, shortcuts_bucket: nil, cached_bucket: nil,
+                 result: result.rawValue, device_type: deviceType, auth_mode: authMode,
+                 encrypted: encrypted, used_bonjour: usedBonjour,
+                 error_kind: result == .failed ? (errorKind ?? .other) : nil,
+                 trigger: nil, size_bucket: nil, duration_ms: nil, source: nil,
+                 copied_count: nil, skipped_count: nil, failed_count: nil, used_copy_anyway: nil,
+                 op: nil, from_error: nil, value: nil)
+        }
+
+        static func downloadResult(trigger: RemoteDownloadTrigger, result: RemoteDownloadResult,
+                                   bytes: Int64, durationMs: Int, errorKind: RemoteErrorKind? = nil) -> Self {
+            Self(action: .downloadResult,
+                 entry: nil, saved_servers_bucket: nil, shortcuts_bucket: nil, cached_bucket: nil,
+                 result: result.rawValue, device_type: nil, auth_mode: nil, encrypted: nil, used_bonjour: nil,
+                 error_kind: result == .failed ? (errorKind ?? .other) : nil,
+                 trigger: trigger, size_bucket: AnalyticsEvent.remoteSizeBucket(max(0, bytes)),
+                 duration_ms: max(0, durationMs), source: nil,
+                 copied_count: nil, skipped_count: nil, failed_count: nil, used_copy_anyway: nil,
+                 op: nil, from_error: nil, value: nil)
+        }
+
+        static func copyToLibrary(source: RemoteCopySource, copied: Int, skipped: Int,
+                                  failed: Int, usedCopyAnyway: Bool) -> Self {
+            Self(action: .copyToLibrary,
+                 entry: nil, saved_servers_bucket: nil, shortcuts_bucket: nil, cached_bucket: nil,
+                 result: nil, device_type: nil, auth_mode: nil, encrypted: nil, used_bonjour: nil,
+                 error_kind: nil, trigger: nil, size_bucket: nil, duration_ms: nil, source: source,
+                 copied_count: max(0, copied), skipped_count: max(0, skipped), failed_count: max(0, failed),
+                 used_copy_anyway: usedCopyAnyway,
+                 op: nil, from_error: nil, value: nil)
+        }
+
+        static func shortcut(_ op: RemoteShortcutOp) -> Self {
+            Self(action: .shortcutAction,
+                 entry: nil, saved_servers_bucket: nil, shortcuts_bucket: nil, cached_bucket: nil,
+                 result: nil, device_type: nil, auth_mode: nil, encrypted: nil, used_bonjour: nil,
+                 error_kind: nil, trigger: nil, size_bucket: nil, duration_ms: nil, source: nil,
+                 copied_count: nil, skipped_count: nil, failed_count: nil, used_copy_anyway: nil,
+                 op: op.rawValue, from_error: nil, value: nil)
+        }
+
+        static func help(_ op: RemoteHelpOp, fromError: Bool) -> Self {
+            Self(action: .helpAction,
+                 entry: nil, saved_servers_bucket: nil, shortcuts_bucket: nil, cached_bucket: nil,
+                 result: nil, device_type: nil, auth_mode: nil, encrypted: nil, used_bonjour: nil,
+                 error_kind: nil, trigger: nil, size_bucket: nil, duration_ms: nil, source: nil,
+                 copied_count: nil, skipped_count: nil, failed_count: nil, used_copy_anyway: nil,
+                 op: op.rawValue, from_error: fromError, value: nil)
+        }
+
+        static func storage(_ op: RemoteStorageOp, value: String) -> Self {
+            Self(action: .storageAction,
+                 entry: nil, saved_servers_bucket: nil, shortcuts_bucket: nil, cached_bucket: nil,
+                 result: nil, device_type: nil, auth_mode: nil, encrypted: nil, used_bonjour: nil,
+                 error_kind: nil, trigger: nil, size_bucket: nil, duration_ms: nil, source: nil,
+                 copied_count: nil, skipped_count: nil, failed_count: nil, used_copy_anyway: nil,
+                 op: op.rawValue, from_error: nil, value: value)
         }
     }
 }

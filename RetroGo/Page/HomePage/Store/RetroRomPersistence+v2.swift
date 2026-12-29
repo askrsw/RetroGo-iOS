@@ -270,7 +270,7 @@ extension RetroRomPersistence {
         try db.run(Self.romFolderTable.insert(or: .replace,
             Self.key <- "root",
             Self.rawName <- "root",
-            Self.showName <- "Retro Go",
+            Self.showName <- "RetroGo",
             Self.parent <- "root",
             Self.createAt <- Date(),
             Self.updateAt <- Date(),

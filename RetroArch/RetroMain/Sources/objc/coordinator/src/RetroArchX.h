@@ -94,6 +94,7 @@ NS_ENUM(unsigned, RetroArchJoypadAxis) {
 #pragma mark - Core Control
 
 - (void)start:(nullable NSString *)romPath core:(EmuCoreInfoItem *)core completion:(nullable void (^)(BOOL success))completion;
+- (void)start:(nullable NSString *)romPath core:(EmuCoreInfoItem *)core temporarySaveDirectory:(nullable NSString *)directory completion:(nullable void (^)(BOOL success))completion;
 - (void)startDummyCoreIfNeeded:(nullable void (^)(BOOL success))completion;
 - (BOOL)stopDummyCoreIfNeeded;
 - (BOOL)startInputDriverOnlyIfNeeded;

@@ -9,7 +9,14 @@
     <p-section id="ack_retroarch" bottompadding="15" toppadding="10">
         <p-title level="3" underline="false">RetroArch / Libretro</p-title>
         <p-paragraph>
-            RetroGo is built on RetroArch / Libretro technology and integrates multiple Libretro cores, each distributed under its own open-source license. For detailed core information and license texts, please refer to the "Core List" page inside the app.
+            RetroGo is built on RetroArch and Libretro. Each core is distributed under its own open-source license. Go to Features → Built-in Cores and select a core to see its details and read its license.
+        </p-paragraph>
+    </p-section>
+
+    <p-section id="ack_smb" bottompadding="15" toppadding="10">
+        <p-title level="3" underline="false">AMSMB2 / libsmb2</p-title>
+        <p-paragraph>
+            RetroGo uses <a href="https://github.com/amosavian/AMSMB2/tree/4.0.3">AMSMB2</a> and <a href="https://github.com/sahlberg/libsmb2/tree/aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03">libsmb2</a> to browse network shares and download games. The AMSMB2 dynamic framework is distributed under the LGPL 2.1.
         </p-paragraph>
     </p-section>
 

@@ -68,7 +68,12 @@ final class RetroRomFileImportor: Thread {
             ? .inbox : .file
     }
 
-    init?(urls: [URL], rootParent: String) {
+    private var batch: RomTransferBatch?
+    var onQueueCompletion: ((RemoteImportResult) -> Void)?
+    private var userCancelled = false
+
+    init?(urls: [URL], rootParent: String, batch: RomTransferBatch? = nil) {
+        self.batch = batch
         self.urls = urls
         self.rootParent = rootParent
 
@@ -88,7 +93,10 @@ final class RetroRomFileImportor: Thread {
     }
 
     override func main() {
-        defer { postProcess() }
+        defer {
+            postProcess()
+            batch = nil
+        }
 
         if !buildFileItems() {
             return
@@ -105,6 +113,16 @@ extension RetroRomFileImportor {
         let replaced = replacements
         let source: AnalyticsEvent.Source = Self.source(for: urls)
         let imported = keys.count + replaced
+        defer {
+            if let completion = onQueueCompletion {
+                let cancelled = userCancelled
+                DispatchQueue.main.async { [indicatorView] in
+                    let message = indicatorView.finishQueuedImport()
+                    completion(RemoteImportResult(imported: imported, failed: failed,
+                                                  cancelled: cancelled, message: message))
+                }
+            }
+        }
         RetroRomAutoCoreDetector.detectAndAssignInBackground(fileKeys: keys) { matched in
             AnalyticsService.shared.imported(source, count: imported,
                                              matched: matched + replaced, failed: failed)
@@ -133,6 +151,7 @@ extension RetroRomFileImportor {
             generatedFileMap = analysis.map.filter { $0.value.isGenerated }
             if !handleIncompleteGroups(analysis.incompleteGroups) {
                 let title = Bundle.localizedString(forKey: "info")
+                userCancelled = true
                 let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                 indicatorView.infoMessage(message, title: title, canDismiss: true)
                 return false
@@ -165,6 +184,7 @@ extension RetroRomFileImportor {
                 if let choice = offerMameReplacement(for: item) {
                     if choice == .cancel {
                         let title = Bundle.localizedString(forKey: "info")
+                        userCancelled = true
                         let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                         indicatorView.infoMessage(message, title: title, canDismiss: true)
                         return false
@@ -175,6 +195,7 @@ extension RetroRomFileImportor {
                     procSemphore.wait()
                     if conflictPolicy == .cancel {
                         let title = Bundle.localizedString(forKey: "info")
+                        userCancelled = true
                         let message = Bundle.localizedString(forKey: "homepage_import_cancelled")
                         indicatorView.infoMessage(message, title: title, canDismiss: true)
                         return false
@@ -302,6 +323,10 @@ extension RetroRomFileImportor {
             let formatter = Bundle.localizedString(forKey: "homepage_import_file_checking")
             let message = String(format: formatter, url.lastPathComponent)
             indicatorView.activeMessage(message, title: Bundle.localizedString(forKey: "homepage_import_importing"))
+            if let batch {
+                files.append(try RetroRomImportGroupBuilder.SourceFile(relativePath: batch.relativePath(of: url), url: url))
+                continue
+            }
             guard url.startAccessingSecurityScopedResource() else {
                 throw NSError(domain: "RetroRomError", code: 4, userInfo: [NSLocalizedDescriptionKey: url.lastPathComponent])
             }

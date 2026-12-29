@@ -76,22 +76,32 @@ final class RetroRomFolderTreeSubview: UIView, RetroRomFolderSubview {
     /// would be misleading when the user is inside an empty subfolder
     /// of a populated library.
     var couldShowEmptyTip: Bool {
-        if SampleLibrary.shared.enabled { return false }
+        if SampleLibrary.shared.enabled || showsNetworkEntry { return false }
         let folderCount = RetroRomPersistence.shared.getFolderCount() ?? 0
         let romCount    = RetroRomPersistence.shared.getRomFileCount() ?? 0
         return folderCount + romCount == 0
+    }
+
+    private var showsNetworkEntry: Bool {
+        folderKey == "root" && LibraryNetworkEntry.isVisible
     }
 
     // MARK: - Types
 
     private enum Section: Hashable { case main }
 
-    /// Diffable identifier is the actual model object. Item identity
-    /// is by object reference (NSObject default), which is fine because
-    /// `RetroRomFileManager` caches items — the same key always returns
-    /// the same instance for the lifetime of the manager.
-    private typealias DataSource     = UICollectionViewDiffableDataSource<Section, RetroRomBaseItem>
-    private typealias OutlineSnapshot = NSDiffableDataSourceSectionSnapshot<RetroRomBaseItem>
+    private enum TreeNode: Hashable {
+        case network
+        case item(RetroRomBaseItem)
+
+        var romItem: RetroRomBaseItem? {
+            if case .item(let value) = self { return value }
+            return nil
+        }
+    }
+
+    private typealias DataSource      = UICollectionViewDiffableDataSource<Section, TreeNode>
+    private typealias OutlineSnapshot = NSDiffableDataSourceSectionSnapshot<TreeNode>
 
     // MARK: - Views
 
@@ -125,7 +135,8 @@ final class RetroRomFolderTreeSubview: UIView, RetroRomFolderSubview {
 
             if let new = draggingOverIndexPath,
                new != draggingIndexPath,
-               let cell = collectionView.cellForItem(at: new) {
+               let cell = collectionView.cellForItem(at: new),
+               !(cell is RetroRomNetworkListViewCell) {
                 UIView.animate(withDuration: 0.1) {
                     cell.transform = CGAffineTransform(scaleX: 1.05, y: 1.05)
                 }
@@ -219,28 +230,37 @@ private extension RetroRomFolderTreeSubview {
             cell.accessories = [.outlineDisclosure(options: options)]
         }
 
-        dataSource = DataSource(collectionView: collectionView) { cv, indexPath, item in
-            if let file = item as? RetroRomFileItem {
-                return cv.dequeueConfiguredReusableCell(using: fileCellReg, for: indexPath, item: file)
+        let networkCellReg = UICollectionView.CellRegistration<RetroRomNetworkListViewCell, Void> { cell, _, _ in
+            cell.configure()
+        }
+
+        dataSource = DataSource(collectionView: collectionView) { cv, indexPath, node in
+            switch node {
+            case .network:
+                return cv.dequeueConfiguredReusableCell(using: networkCellReg, for: indexPath, item: ())
+            case .item(let item):
+                if let file = item as? RetroRomFileItem {
+                    return cv.dequeueConfiguredReusableCell(using: fileCellReg, for: indexPath, item: file)
+                }
+                if let folder = item as? RetroRomFolderItem {
+                    return cv.dequeueConfiguredReusableCell(using: folderCellReg, for: indexPath, item: folder)
+                }
+                // Defensive — base item with no concrete subclass shouldn't
+                // exist in practice; blank cell beats crash.
+                return UICollectionViewCell()
             }
-            if let folder = item as? RetroRomFolderItem {
-                return cv.dequeueConfiguredReusableCell(using: folderCellReg, for: indexPath, item: folder)
-            }
-            // Defensive — base item with no concrete subclass shouldn't
-            // exist in practice; blank cell beats crash.
-            return UICollectionViewCell()
         }
 
         // Mirror the expand state from the chevron tap back onto the
         // model. This is what lets a tree rebuild (e.g., on sort
         // change) preserve the user's expand/collapse choices — they
         // live on `folder.expand`, not in the snapshot.
-        var handlers = DataSource.SectionSnapshotHandlers<RetroRomBaseItem>()
-        handlers.willExpandItem = { item in
-            (item as? RetroRomFolderItem)?.expand = true
+        var handlers = DataSource.SectionSnapshotHandlers<TreeNode>()
+        handlers.willExpandItem = { node in
+            (node.romItem as? RetroRomFolderItem)?.expand = true
         }
-        handlers.willCollapseItem = { item in
-            (item as? RetroRomFolderItem)?.expand = false
+        handlers.willCollapseItem = { node in
+            (node.romItem as? RetroRomFolderItem)?.expand = false
         }
         dataSource.sectionSnapshotHandlers = handlers
     }
@@ -269,6 +289,10 @@ private extension RetroRomFolderTreeSubview {
     private func buildSnapshot() -> OutlineSnapshot {
         var snap = OutlineSnapshot()
 
+        if showsNetworkEntry {
+            snap.append([.network], to: nil)
+        }
+
         func addChildren(of parentKey: String, parentItem: RetroRomFolderItem?) {
             let children: [RetroRomBaseItem]
             if parentKey.hasPrefix(RetroRomBaseItem.samplePrefix) {
@@ -280,7 +304,8 @@ private extension RetroRomFolderTreeSubview {
                 if parentKey == "root", let sample = SampleLibrary.shared.root { real.insert(sample, at: 0) }
                 children = real
             }
-            snap.append(children, to: parentItem)
+            let parentNode = parentItem.map(TreeNode.item)
+            snap.append(children.map(TreeNode.item), to: parentNode)
             for child in children {
                 if let subFolder = child as? RetroRomFolderItem {
                     addChildren(of: subFolder.key, parentItem: subFolder)
@@ -290,7 +315,7 @@ private extension RetroRomFolderTreeSubview {
             // appended its children, so the expand call has something
             // to reveal.
             if let parent = parentItem, parent.expand {
-                snap.expand([parent])
+                snap.expand([.item(parent)])
             }
         }
 
@@ -356,6 +381,9 @@ extension RetroRomFolderTreeSubview {
     func applyData(animated: Bool) {
         let snap = buildSnapshot()
         dataSource.apply(snap, to: .main, animatingDifferences: animated)
+        for cell in collectionView.visibleCells {
+            (cell as? RetroRomNetworkListViewCell)?.configure()
+        }
     }
 }
 
@@ -380,18 +408,19 @@ extension RetroRomFolderTreeSubview {
 
         // Determine where to attach: nil parent (top of our subtree) or
         // an existing folder inside the snapshot.
+        let parentNode = TreeNode.item(parentFolder)
         if parentFolder.key == folderKey {
             // Imported into the tree's root — top-level append.
             // Skip files already present (re-import / duplicate signal).
-            let newFiles = files.filter { !snap.contains($0) }
+            let newFiles = files.map(TreeNode.item).filter { !snap.contains($0) }
             guard !newFiles.isEmpty else { return }
             snap.append(newFiles, to: nil)
-        } else if snap.contains(parentFolder) {
-            let newFiles = files.filter { !snap.contains($0) }
+        } else if snap.contains(parentNode) {
+            let newFiles = files.map(TreeNode.item).filter { !snap.contains($0) }
             guard !newFiles.isEmpty else { return }
-            snap.append(newFiles, to: parentFolder)
+            snap.append(newFiles, to: parentNode)
             parentFolder.expand = true
-            snap.expand([parentFolder])
+            snap.expand([parentNode])
         } else {
             // Parent isn't in our subtree — ignore.
             return
@@ -412,16 +441,17 @@ extension RetroRomFolderTreeSubview {
         var snap = dataSource.snapshot(for: .main)
 
         // Attach point for the imported folder.
+        let importedNode = TreeNode.item(importedFolder)
         if importedFolder.parent == folderKey {
             // Direct child of the tree's root.
-            if !snap.contains(importedFolder) {
-                snap.append([importedFolder], to: nil)
+            if !snap.contains(importedNode) {
+                snap.append([importedNode], to: nil)
             }
         } else if let parent = importedFolder.parentFolderItem,
-                  snap.contains(parent) {
+                  snap.contains(.item(parent)) {
             // Nested under an existing folder in our subtree.
-            if !snap.contains(importedFolder) {
-                snap.append([importedFolder], to: parent)
+            if !snap.contains(importedNode) {
+                snap.append([importedNode], to: .item(parent))
             }
         } else {
             // Out of scope.
@@ -429,23 +459,25 @@ extension RetroRomFolderTreeSubview {
         }
 
         importedFolder.expand = true
-        snap.expand([importedFolder])
+        snap.expand([importedNode])
 
         // Recursively add the imported folder's subtree.
         func addSubItems(_ parent: RetroRomFolderItem) {
+            let parentNode = TreeNode.item(parent)
             for childKey in parent.subFolderKeys {
                 guard let childFolder = RetroRomFileManager.shared.folderItem(key: childKey) else { continue }
-                if !snap.contains(childFolder) {
-                    snap.append([childFolder], to: parent)
+                let childNode = TreeNode.item(childFolder)
+                if !snap.contains(childNode) {
+                    snap.append([childNode], to: parentNode)
                 }
                 childFolder.expand = true
-                snap.expand([childFolder])
+                snap.expand([childNode])
                 addSubItems(childFolder)
             }
             let files = parent.subFileKeys.compactMap { RetroRomFileManager.shared.fileItem(key: $0) }
-            let newFiles = files.filter { !snap.contains($0) }
+            let newFiles = files.map(TreeNode.item).filter { !snap.contains($0) }
             if !newFiles.isEmpty {
-                snap.append(newFiles, to: parent)
+                snap.append(newFiles, to: parentNode)
             }
         }
         addSubItems(importedFolder)
@@ -487,35 +519,27 @@ extension RetroRomFolderTreeSubview {
         // parent. `contains` is visibility-independent and is the
         // correct scope predicate.
         var snap = dataSource.snapshot(for: .main)
-        guard snap.contains(item) else { return }
+        let node = TreeNode.item(item)
+        guard snap.contains(node) else { return }
 
-        snap.delete([item])
+        snap.delete([node])
 
         // Was this a move (item still in manager) rather than a real
         // delete (item gone)?
         let stillExists = RetroRomFileManager.shared.retroItem(key: item.key) != nil
         if stillExists {
-            // Look up the new parent — `item.parent` was mutated by
-            // `RetroRomFileManager.moveItem` before this callback fires.
-            //
-            // Idempotency guard: when this tree is BOTH source and
-            // destination of the drop (drop landed within the tree's
-            // own scope), the `state.itemMoved` Combine broadcast
-            // also fires `itemMovedIn` on this same subview. We don't
-            // want to add the item twice — `!snap.contains(item)`
-            // catches both orderings (this callback first vs the
-            // broadcast first).
             if item.parent == folderKey {
-                if !snap.contains(item) {
-                    snap.append([item], to: nil)
+                if !snap.contains(node) {
+                    snap.append([node], to: nil)
                 }
             } else if let newParent = RetroRomFileManager.shared.folderItem(key: item.parent),
-                      snap.contains(newParent) {
-                if !snap.contains(item) {
-                    snap.append([item], to: newParent)
+                      snap.contains(.item(newParent)) {
+                let newParentNode = TreeNode.item(newParent)
+                if !snap.contains(node) {
+                    snap.append([node], to: newParentNode)
                 }
                 newParent.expand = true
-                snap.expand([newParent])
+                snap.expand([newParentNode])
             }
             // Else: new parent isn't in our subtree (cross-subtree move),
             // and we just let the item disappear from this view.
@@ -532,8 +556,9 @@ extension RetroRomFolderTreeSubview {
     /// `itemDeleted`'s smart logic, we skip silently.
     func itemMovedIn(_ item: RetroRomBaseItem) {
         var snap = dataSource.snapshot(for: .main)
-        guard !snap.contains(item) else { return }
-        snap.append([item], to: nil)
+        let node = TreeNode.item(item)
+        guard !snap.contains(node) else { return }
+        snap.append([node], to: nil)
         dataSource.apply(snap, to: .main, animatingDifferences: true)
         delegate?.subviewDidChangeContent(self)
     }
@@ -557,15 +582,17 @@ extension RetroRomFolderTreeSubview {
     /// `presentRenameAlert(for:)` so the user can name it immediately.
     func appendNewFolder(_ folder: RetroRomFolderItem) {
         var snap = dataSource.snapshot(for: .main)
-        guard !snap.contains(folder) else { return }
+        let folderNode = TreeNode.item(folder)
+        guard !snap.contains(folderNode) else { return }
 
         if folder.parent == folderKey {
-            snap.append([folder], to: nil)
+            snap.append([folderNode], to: nil)
         } else if let parent = RetroRomFileManager.shared.folderItem(key: folder.parent),
-                  snap.contains(parent) {
-            snap.append([folder], to: parent)
+                  snap.contains(.item(parent)) {
+            let parentNode = TreeNode.item(parent)
+            snap.append([folderNode], to: parentNode)
             parent.expand = true
-            snap.expand([parent])
+            snap.expand([parentNode])
         } else {
             // Parent not in our subtree — shouldn't happen via the
             // current "New Folder" UX flow (host only creates folders
@@ -579,7 +606,7 @@ extension RetroRomFolderTreeSubview {
             // (presented by host immediately after this call) lines up
             // with a visible cell.
             guard let self = self,
-                  let indexPath = self.dataSource.indexPath(for: folder) else { return }
+                  let indexPath = self.dataSource.indexPath(for: folderNode) else { return }
             self.collectionView.scrollToItem(at: indexPath, at: [], animated: false)
         }
 
@@ -602,21 +629,26 @@ extension RetroRomFolderTreeSubview: UICollectionViewDelegate {
                         didSelectItemAt indexPath: IndexPath) {
         collectionView.deselectItem(at: indexPath, animated: true)
 
-        guard let item = dataSource.itemIdentifier(for: indexPath) else { return }
+        guard let node = dataSource.itemIdentifier(for: indexPath) else { return }
 
         Vibration.selection.vibrate()
 
-        if let folder = item as? RetroRomFolderItem {
-            folder.expand.toggle()
-            var snap = dataSource.snapshot(for: .main)
-            if folder.expand {
-                snap.expand([folder])
-            } else {
-                snap.collapse([folder])
+        switch node {
+        case .network:
+            delegate?.subviewDidTapNetworkShares(self)
+        case .item(let item):
+            if let folder = item as? RetroRomFolderItem {
+                folder.expand.toggle()
+                var snap = dataSource.snapshot(for: .main)
+                if folder.expand {
+                    snap.expand([node])
+                } else {
+                    snap.collapse([node])
+                }
+                dataSource.apply(snap, to: .main, animatingDifferences: true)
+            } else if let file = item as? RetroRomFileItem {
+                delegate?.subview(self, didTapFile: file)
             }
-            dataSource.apply(snap, to: .main, animatingDifferences: true)
-        } else if let file = item as? RetroRomFileItem {
-            delegate?.subview(self, didTapFile: file)
         }
     }
 
@@ -624,7 +656,7 @@ extension RetroRomFolderTreeSubview: UICollectionViewDelegate {
                         contextMenuConfigurationForItemsAt indexPaths: [IndexPath],
                         point: CGPoint) -> UIContextMenuConfiguration? {
         guard let indexPath = indexPaths.first,
-              let item = dataSource.itemIdentifier(for: indexPath) else { return nil }
+              let item = dataSource.itemIdentifier(for: indexPath)?.romItem else { return nil }
 
         return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) {
             [weak self] _ in
@@ -641,7 +673,7 @@ extension RetroRomFolderTreeSubview: UICollectionViewDragDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         itemsForBeginning session: UIDragSession,
                         at indexPath: IndexPath) -> [UIDragItem] {
-        guard let item = dataSource.itemIdentifier(for: indexPath), !item.isSample else { return [] }
+        guard let item = dataSource.itemIdentifier(for: indexPath)?.romItem, !item.isSample else { return [] }
         draggingIndexPath = indexPath
 
         let provider = NSItemProvider(object: item.key as NSString)
@@ -664,7 +696,11 @@ extension RetroRomFolderTreeSubview: UICollectionViewDropDelegate {
     func collectionView(_ collectionView: UICollectionView,
                         dropSessionDidUpdate session: UIDropSession,
                         withDestinationIndexPath destinationIndexPath: IndexPath?) -> UICollectionViewDropProposal {
-        guard destinationIndexPath.flatMap({ dataSource.itemIdentifier(for: $0) })?.isSample != true,
+        if let destinationIndexPath,
+           dataSource.itemIdentifier(for: destinationIndexPath) == .network {
+            return UICollectionViewDropProposal(operation: .cancel)
+        }
+        guard destinationIndexPath.flatMap({ dataSource.itemIdentifier(for: $0)?.romItem })?.isSample != true,
               session.localDragSession != nil,
               session.items.count == 1 else {
             return UICollectionViewDropProposal(operation: .cancel)
@@ -675,11 +711,12 @@ extension RetroRomFolderTreeSubview: UICollectionViewDropDelegate {
         // children with it through the tree, which reads as chaos.
         // Lifted from legacy `RetroRomTreeFileBrowser`'s same trick.
         if let srcIndexPath = draggingIndexPath,
-           let srcFolder = dataSource.itemIdentifier(for: srcIndexPath) as? RetroRomFolderItem,
+           let srcNode = dataSource.itemIdentifier(for: srcIndexPath),
+           let srcFolder = srcNode.romItem as? RetroRomFolderItem,
            srcFolder.expand {
             srcFolder.expand = false
             var snap = dataSource.snapshot(for: .main)
-            snap.collapse([srcFolder])
+            snap.collapse([srcNode])
             dataSource.apply(snap, to: .main, animatingDifferences: true)
         }
 
@@ -699,8 +736,8 @@ extension RetroRomFolderTreeSubview: UICollectionViewDropDelegate {
         guard let dstIndexPath = coordinator.destinationIndexPath,
               let srcIndexPath = draggingIndexPath,
               dstIndexPath != srcIndexPath,
-              let srcItem = dataSource.itemIdentifier(for: srcIndexPath),
-              let dstItem = dataSource.itemIdentifier(for: dstIndexPath), !dstItem.isSample else {
+              let srcItem = dataSource.itemIdentifier(for: srcIndexPath)?.romItem,
+              let dstItem = dataSource.itemIdentifier(for: dstIndexPath)?.romItem, !dstItem.isSample else {
             return
         }
 

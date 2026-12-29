@@ -777,14 +777,20 @@ private extension RetroRomFolderHostViewController {
         guard RetroArchX.shared().initialized else { return }
 
         let sheet = RetroRomImportSheetViewController { [weak self] type in
-            self?.importGame(fileType: type)
+            self?.importGame(fileType: type, remoteEntry: .addMenu)
         }
         present(sheet, animated: true)
     }
 
-    func importGame(fileType: RetroRomImportSheetViewController.FileType) {
+    func importGame(fileType: RetroRomImportSheetViewController.FileType,
+                    remoteEntry: AnalyticsEvent.RemoteHomeEntry = .addMenu) {
         // The import sheet dismisses itself before invoking this callback,
         // so the document picker can be presented immediately.
+        if fileType == .smb {
+            let servers = SMBServersController(destination: folderKey, entry: remoteEntry)
+            navigationController?.pushViewController(servers, animated: true)
+            return
+        }
         let types: [UTType] = fileType == .file
             ? RetroArchX.shared().allSupportedExtensions
             : [.folder]
@@ -1008,6 +1014,10 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
         addAction()
     }
 
+    func subviewDidTapNetworkShares(_ subview: RetroRomFolderSubview) {
+        importGame(fileType: .smb, remoteEntry: .libraryRoot)
+    }
+
     func subview(_ subview: RetroRomFolderSubview,
                  contextMenuForItem item: RetroRomBaseItem) -> UIMenu? {
         if item.isSample { return sampleItemMenu(item) }
@@ -1070,6 +1080,21 @@ extension RetroRomFolderHostViewController: RetroRomFolderSubviewDelegate {
 // MARK: - Sample collection
 
 extension RetroGoTabBarController {
+    func openNetworkLibrary() {
+        selectLibraryTab()
+        guard let nav = selectedViewController as? UINavigationController else { return }
+        if let servers = nav.viewControllers.first(where: { $0 is SMBServersController }) {
+            if let browser = nav.topViewController as? RemoteFolderHostViewController, browser.hasPendingWork { return }
+            nav.popToViewController(servers, animated: true)
+            return
+        }
+        guard let folder = nav.topViewController as? RetroRomFolderHostViewController else {
+            nav.pushViewController(SMBServersController(destination: "root", entry: .featureGuide), animated: true)
+            return
+        }
+        folder.importGame(fileType: .smb, remoteEntry: .featureGuide)
+    }
+
     /// Shared entry point for the feature guide and other cross-tab callers.
     func openSampleLibrary(entry: AnalyticsEvent.SampleEntry = .featureGuide) {
         selectLibraryTab()

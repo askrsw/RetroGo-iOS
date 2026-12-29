@@ -57,6 +57,10 @@ final class RetroRomThumbnailView: UIImageView {
         previews.removeAllObjects()
     }
 
+    static func clearPreview(for file: RetroRomFileItem) {
+        previews.removeObject(forKey: file)
+    }
+
     /// When true, omits the thumbnail's own corner radius and border so an outer card container can clip it cleanly.
     var suppressesArtworkBorder: Bool = false
     /// When true, resolves icon priority from Recents display preferences instead of the item's parent folder.
@@ -111,10 +115,43 @@ final class RetroRomThumbnailView: UIImageView {
         if bounds.size != renderedSize { refreshFolder() }
     }
 
+    private var remoteItem: RemoteFileItem?
+
+    // Remote rows have no owning local folder snapshot. Retain the visible model
+    // so pulses from the shared cover editor reach this thumbnail.
+    private var remoteGame: RetroRomFileItem?
+
+    func bindRemote(_ entry: RemoteFileItem, volume: Bool, game: RetroRomFileItem?) {
+        if let game {
+            bind(game)
+            remoteGame = game
+            return
+        }
+        bind(nil)
+        if volume {
+            image = UIImage(systemName: "externaldrive.fill")
+            tintColor = .label
+        } else {
+            remoteItem = entry
+            setArtworkStyle(false)
+            refreshFolder()
+        }
+    }
+
+    func bindNetworkEntry() {
+        bind(nil)
+        contentMode = .scaleAspectFit
+        let config = UIImage.SymbolConfiguration(pointSize: 64, weight: .regular)
+        image = UIImage(systemName: "externaldrive.fill.badge.wifi", withConfiguration: config)?
+            .withRenderingMode(.alwaysTemplate)
+    }
+
     func bind(_ newItem: RetroRomBaseItem?) {
         guard item !== newItem || newItem == nil else { return }
         cancelLoad()
         subscriptions.removeAll()
+        remoteItem = nil
+        remoteGame = nil
         item = newItem
         image = nil
         setArtworkStyle(false)
@@ -248,15 +285,16 @@ final class RetroRomThumbnailView: UIImageView {
     }
 
     private func refreshFolder() {
-        guard let folder = item as? RetroRomFolderItem else { return }
+        let folder = item as? RetroRomFolderItem
+        guard folder != nil || remoteItem?.directory == true else { return }
         renderedSize = bounds.size
-        image = RetroRomFolderIconRenderer.image(symbolName: folder.displayConfig?.folderSymbolName,
+        image = RetroRomFolderIconRenderer.image(symbolName: folder?.displayConfig?.folderSymbolName,
                                                 size: bounds.size, traits: traitCollection)
     }
 
     private func setArtworkStyle(_ hasArtwork: Bool) {
         contentMode = hasArtwork ? .scaleAspectFill : .scaleAspectFit
-        let isFile = item is RetroRomFileItem
+        let isFile = item is RetroRomFileItem || remoteItem?.directory == false
         placeholderView.isHidden = !isFile || hasArtwork
         backgroundColor = placeholderView.isHidden ? .clear : .secondarySystemGroupedBackground
         layer.cornerRadius = (isFile && !suppressesArtworkBorder) ? 6 : 0

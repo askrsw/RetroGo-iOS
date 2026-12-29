@@ -91,6 +91,7 @@ typedef void (^RetroArchXEmuFrameCallback)(void);
 - (void)removeEmuPrevFrameActionForToken:(NSString *)token;
 
 - (void)start:(nullable NSString *)romPath core:(EmuCoreInfoItem *)core completion:(nullable void (^)(BOOL success))completion;
+- (void)start:(nullable NSString *)romPath core:(EmuCoreInfoItem *)core temporarySaveDirectory:(nullable NSString *)directory completion:(nullable void (^)(BOOL success))completion;
 - (void)startDummyCoreIfNeeded:(nullable void (^)(BOOL success))completion;
 - (BOOL)stopDummyCoreIfNeeded;
 - (BOOL)startInputDriverOnlyIfNeeded;

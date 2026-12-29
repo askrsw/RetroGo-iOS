@@ -29,7 +29,6 @@ import MessageUI
 import ObjcHelper
 import RACoordinator
 import GameController
-import XMLTextRenderKit
 
 final class AppSettingViewController: UIViewController {
     private lazy var tableView  = self.configUI()
@@ -89,10 +88,12 @@ extension AppSettingViewController {
         case globalGameSettings
         case defaultCores
         case libraryAppearance
+        case remoteCache
         case odrResources
 
         // about
         case about
+        case tipsAndGuides
         case versionHistory
         case contactUs
         case rattingApp
@@ -118,21 +119,10 @@ extension AppSettingViewController {
     }
 
     private func makeVersionFooterView() -> UIView {
-        let info = Bundle.main.infoDictionary
-        let version = (info?["CFBundleShortVersionString"] as? String) ?? ""
-        let build = (info?["CFBundleVersion"] as? String) ?? ""
-        let text: String
-        if !version.isEmpty && !build.isEmpty {
-            text = "RetroGo \(version) (\(build))"
-        } else if !version.isEmpty {
-            text = "RetroGo \(version)"
-        } else {
-            text = "RetroGo"
-        }
-
         let footer = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 48))
         let label = UILabel()
-        label.text = text
+        let version = AppConfig.versionAndBuild
+        label.text = version.isEmpty ? "RetroGo" : "RetroGo \(version)"
         label.font = .preferredFont(forTextStyle: .caption1)
         label.adjustsFontForContentSizeCategory = true
         label.textColor = .tertiaryLabel
@@ -261,6 +251,14 @@ extension AppSettingViewController {
                 cell.textLabel?.text = Bundle.localizedString(forKey: "library_appearance")
                 cell.accessoryType = .disclosureIndicator
                 return cell
+            case .remoteCache:
+                let cell = cellBuilder()
+                cell.accessoryView = nil
+                cell.imageView?.image = IconRender.shared.settingsIcon(
+                    symbol: "externaldrive.connected.to.line.below", background: .systemBlue, size: iconSize)
+                cell.textLabel?.text = smbText("storage")
+                cell.accessoryType = .disclosureIndicator
+                return cell
             case .odrResources:
                 let cell = cellBuilder()
                 cell.accessoryView = nil
@@ -292,6 +290,17 @@ extension AppSettingViewController {
                     size: iconSize
                 )
                 cell.textLabel?.text = Bundle.localizedString(forKey: "appsetting_about")
+                cell.accessoryType = .disclosureIndicator
+                return cell
+            case .tipsAndGuides:
+                let cell = cellBuilder()
+                cell.accessoryView = nil
+                cell.imageView?.image = IconRender.shared.settingsIcon(
+                    symbol: "sparkles",
+                    background: .systemOrange,
+                    size: iconSize
+                )
+                cell.textLabel?.text = Bundle.localizedString(forKey: "appsetting_tips_and_guides")
                 cell.accessoryType = .disclosureIndicator
                 return cell
             case .contactUs:
@@ -332,10 +341,10 @@ extension AppSettingViewController {
         }
         snapshot.appendItems(mainItems, toSection: .main)
 
-        let gameItems: [Item] = [.globalGameSettings, .defaultCores, .libraryAppearance, .odrResources]
+        let gameItems: [Item] = [.globalGameSettings, .defaultCores, .libraryAppearance, .remoteCache, .odrResources]
         snapshot.appendItems(gameItems, toSection: .game)
 
-        let aboutItems: [Item] = [.about, .versionHistory, .contactUs, .rattingApp]
+        let aboutItems: [Item] = [.about, .tipsAndGuides, .versionHistory, .contactUs, .rattingApp]
         snapshot.appendItems(aboutItems, toSection: .about)
 
         dataSource.apply(snapshot, animatingDifferences: animated)
@@ -351,8 +360,8 @@ extension AppSettingViewController: UITableViewDelegate {
         guard let item = dataSource.itemIdentifier(for: indexPath) else { return false }
         switch item {
         case .language: return true
-        case .globalGameSettings, .defaultCores, .libraryAppearance, .odrResources: return true
-        case .about, .versionHistory, .contactUs, .rattingApp: return true
+        case .globalGameSettings, .defaultCores, .libraryAppearance, .remoteCache, .odrResources: return true
+        case .about, .tipsAndGuides, .versionHistory, .contactUs, .rattingApp: return true
         default: return false
         }
     }
@@ -369,40 +378,31 @@ extension AppSettingViewController: UITableViewDelegate {
             Vibration.selection.vibrate()
             let controller = RetroRomLibraryAppearanceViewController(scope: .global, showCacheManagement: true)
             navigationController?.pushViewController(controller, animated: true)
+        case .remoteCache:
+            Vibration.selection.vibrate()
+            navigationController?.pushViewController(RemoteCacheSettingsController(), animated: true)
         case .odrResources: showODRResources()
         case .about: showAbout()
-        case .versionHistory: showVersionHistory()
+        case .tipsAndGuides: showTipsAndGuides()
+        case .versionHistory: VersionHistoryViewController.open(in: navigationController)
         case .contactUs: emailToHaharsw()
-        case .rattingApp: openAppStoreReview()
+        case .rattingApp: AppStoreReview.open()
         default: break
         }
     }
 }
 
-extension AppSettingViewController {
-    private func openAppStoreReview() {
-        AnalyticsService.shared.use(.rateApp)
-        let urlString = "itms-apps://itunes.apple.com/app/id\(6758611562)?action=write-review"
-        if let url = URL(string: urlString), UIApplication.shared.canOpenURL(url) {
-            UIApplication.shared.open(url, options: [:], completionHandler: nil)
-        }
-    }
-
-    private func showVersionHistory() {
+@MainActor
+enum AppStoreReview {
+    static func open() {
         Vibration.selection.vibrate()
-
-        let languageKey = Bundle.currentSimpleLanguageKey()
-        if let url = Bundle.main.url(forResource: "version", withExtension: "xml", subdirectory: "Data/xmls/\(languageKey)") {
-            AnalyticsService.shared.use(.versionHistory)
-            let title = Bundle.localizedString(forKey: "appsetting_version_history")
-            let config = XMLRenderConfig()
-            config.mainColor = .mainColor
-            let icon = IconRender.shared.settingsIcon(symbol: "clock.fill", background: .systemIndigo, size: CGSize(width: 22, height: 22))
-            let controller = XMLTextRenderViewController(xmlUrl: url, title: title, icon: icon, config: config)
-            navigationController?.pushViewController(controller, animated: true)
-        }
+        AnalyticsService.shared.use(.rateApp)
+        guard let url = URL(string: "itms-apps://itunes.apple.com/app/id6758611562?action=write-review") else { return }
+        UIApplication.shared.open(url)
     }
+}
 
+extension AppSettingViewController {
     private func showGlobalGameSettings() {
         Vibration.selection.vibrate()
         let session = GameConfigSession(scope: .global, core: nil, game: nil)
@@ -424,25 +424,14 @@ extension AppSettingViewController {
 
     private func showAbout() {
         Vibration.selection.vibrate()
+        AnalyticsService.shared.use(.about)
+        navigationController?.pushViewController(AboutViewController(), animated: true)
+    }
 
-        let languageKey = Bundle.currentSimpleLanguageKey()
-        if let url = Bundle.main.url(forResource: "about", withExtension: "xml", subdirectory: "Data/xmls/\(languageKey)") {
-            AnalyticsService.shared.use(.about)
-            let title = Bundle.localizedString(forKey: "appsetting_about")
-            let config = XMLRenderConfig()
-            config.mainColor = .mainColor
-            let icon =  IconRender.shared.settingsIcon(symbol: "info.circle.fill", background: .systemBlue, size: CGSize(width: 22, height: 22))
-            let controller = XMLTextRenderViewController(xmlUrl: url, title: title, icon: icon, config: config, commandHandlers: [
-                "openAcknowledgments": {
-                    guard let activeController = UIViewController.currentActive() else { return }
-                    guard let url = Bundle.main.url(forResource: "acknowledgments", withExtension: "xml", subdirectory: "Data/xmls/\(languageKey)") else { return }
-                    let title = Bundle.localizedString(forKey: "appsetting_acknowledgments")
-                    let c = XMLTextRenderViewController(xmlUrl: url, title: title, config: config)
-                    activeController.navigationController?.pushViewController(c, animated: true)
-                }
-            ])
-            navigationController?.pushViewController(controller, animated: true)
-        }
+    private func showTipsAndGuides() {
+        Vibration.selection.vibrate()
+        let controller = RetroGoFeatureListViewController(features: RetroGoFeatureCatalog.loadAll())
+        navigationController?.pushViewController(controller, animated: true)
     }
 
     private static let feedbackAddress = "askrsw@163.com"

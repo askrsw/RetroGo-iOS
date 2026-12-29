@@ -42,44 +42,11 @@ struct LibraryStyleGuideView: View {
         "library_cover_first", "library_cover_edit_title", "library_set_folder_icon",
         "library_folder_appearance", "library_recents_appearance"
     ]
-    private let spacing: CGFloat = 12
-    private var accent: Color { Color(uiColor: item.accentColor) }
-
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 24) {
             sampleAction
-
-            ForEach(Array(item.localizedSteps.enumerated()), id: \.offset) { offset, text in
-                let number = offset + 1
-                let shots = examples.filter { $0.guideStep == number }
-                VStack(alignment: .leading, spacing: 14) {
-                    Divider()
-                    HStack(spacing: 10) {
-                        Text("\(number)")
-                            .font(.subheadline.bold().monospacedDigit())
-                            .foregroundStyle(accent)
-                            .padding(7)
-                            .frame(minWidth: 28, minHeight: 28)
-                            .background(accent.opacity(0.14), in: Circle())
-
-                        if Self.headingKeys.indices.contains(offset) {
-                            Text(Bundle.localizedString(forKey: Self.headingKeys[offset]))
-                                .font(.headline)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-
-                    Text(text)
-                        .font(.subheadline)
-                        .lineSpacing(4)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if !shots.isEmpty {
-                        screenshots(shots)
-                    }
-                }
-            }
+            FeatureGuideSteps(item: item, headings: Self.headingKeys.map { Bundle.localizedString(forKey: $0) },
+                              examples: examples, width: width, onPreview: onPreview)
         }
     }
 
@@ -110,6 +77,54 @@ struct LibraryStyleGuideView: View {
                     .foregroundStyle(.secondary)
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+struct FeatureGuideSteps: View {
+    let item: RetroGoFeatureItem
+    let headings: [String]
+    let examples: [RetroGoFeatureGuideImage]
+    let width: CGFloat
+    var tapHintStep: Int? = nil
+    let onPreview: (Int) -> Void
+
+    private let spacing: CGFloat = 12
+    private var accent: Color { Color(uiColor: item.accentColor) }
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 24) {
+            ForEach(Array(item.localizedSteps.enumerated()), id: \.offset) { offset, text in
+                let number = offset + 1
+                let shots = examples.filter { $0.guideStep == number }
+                VStack(alignment: .leading, spacing: 14) {
+                    Divider()
+                    HStack(spacing: 10) {
+                        Text("\(number)")
+                            .font(.subheadline.bold().monospacedDigit())
+                            .foregroundStyle(accent)
+                            .padding(7)
+                            .frame(minWidth: 28, minHeight: 28)
+                            .background(accent.opacity(0.14), in: Circle())
+
+                        if headings.indices.contains(offset) {
+                            Text(headings[offset])
+                                .font(.headline)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+
+                    Text(text)
+                        .font(.subheadline)
+                        .lineSpacing(4)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !shots.isEmpty {
+                        screenshots(shots)
+                    }
+                }
             }
         }
     }
@@ -151,6 +166,20 @@ struct LibraryStyleGuideView: View {
                 Image(uiImage: shot.image)
                     .resizable()
                     .scaledToFit()
+                    .overlay {
+                        if let tapHintStep, shot.guideStep == tapHintStep {
+                            GeometryReader { proxy in
+                                Image(systemName: "hand.tap.fill")
+                                    .font(.system(size: 19, weight: .medium))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 34, height: 34)
+                                    .background(.black.opacity(0.72), in: Circle())
+                                    .symbolEffect(.pulse, options: .repeating)
+                                    .position(x: proxy.size.width * 0.22, y: proxy.size.height * 0.26)
+                            }
+                            .allowsHitTesting(false)
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)

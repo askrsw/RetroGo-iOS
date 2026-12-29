@@ -61,6 +61,10 @@ final class RetroRomFileManager {
         }
     }
 
+    func invalidateLibraryLocation(_ key: String) {
+        fileItemCache.removeValue(forKey: key)
+    }
+
     func fileItem(key: String) -> RetroRomFileItem? {
         if let item = fileItemCache[key] {
             return item
@@ -93,6 +97,8 @@ final class RetroRomFileManager {
     func recentFileItems() -> [RetroRomFileItem] {
         let fetched = RetroRomPersistence.shared.getRecentFileItems()
         return fetched.map { item in
+            // Remote launches use a separate, leased item for the duration of play.
+            if item.remoteOnly { return item }
             if let cached = fileItemCache[item.key] {
                 return cached
             }
@@ -205,6 +211,30 @@ final class RetroRomFileManager {
         }
 
         return result
+    }
+
+    /// Only a completed, app-owned batch can bypass document-provider access.
+    @MainActor
+    func importGame(batch: RomTransferBatch, rootParent: String) async throws -> RemoteImportResult {
+        guard folderItem(key: rootParent)?.fullPath != nil else { throw RemoteTransferError.target }
+        return try await withCheckedThrowingContinuation { continuation in
+            let complete: (RemoteImportResult) -> Void = { continuation.resume(returning: $0) }
+            if let folder = batch.folder {
+                guard let worker = RetroRomFolderImportor(rootUrl: folder, rootParent: rootParent, batch: batch) else {
+                    continuation.resume(throwing: RemoteTransferError.target)
+                    return
+                }
+                worker.onQueueCompletion = complete
+                worker.start()
+            } else {
+                guard let worker = RetroRomFileImportor(urls: batch.files, rootParent: rootParent, batch: batch) else {
+                    continuation.resume(throwing: RemoteTransferError.target)
+                    return
+                }
+                worker.onQueueCompletion = complete
+                worker.start()
+            }
+        }
     }
 
     func importGame(urls: [URL], rootParent: String) {

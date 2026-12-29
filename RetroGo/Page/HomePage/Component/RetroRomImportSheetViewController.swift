@@ -26,17 +26,17 @@
 import UIKit
 import ObjcHelper
 
-/// Bottom-sheet chooser for the two ROM import modes (file / folder).
+/// Bottom-sheet chooser for local and network imports.
 ///
 /// Replaces the PanModal-based `GameImportSelector` with a native
 /// `UISheetPresentationController`. A single custom detent sizes the
-/// sheet to exactly fit its two rows so it never occupies more screen
+/// sheet to exactly fit its rows so it never occupies more screen
 /// real estate than necessary.
 final class RetroRomImportSheetViewController: UIViewController {
 
     // MARK: - Types
 
-    enum FileType { case file, folder }
+    enum FileType { case file, folder, smb }
 
     // MARK: - Layout constants
 
@@ -45,9 +45,9 @@ final class RetroRomImportSheetViewController: UIViewController {
         static let headerHeight: CGFloat = 56
         /// Height of each import-option row.
         static let rowHeight:    CGFloat = 64
-        /// Total sheet content height (header + 2 rows). Safe-area inset
+        /// Total sheet content height (header + 3 rows and section title). Safe-area inset
         /// below is handled automatically by UISheetPresentationController.
-        static let sheetHeight:  CGFloat = headerHeight + rowHeight * 2
+        static let sheetHeight:  CGFloat = headerHeight + rowHeight * 3 + 32
     }
 
     // MARK: - Properties
@@ -145,7 +145,8 @@ private extension RetroRomImportSheetViewController {
         tableView.dataSource      = self
         tableView.delegate        = self
         tableView.rowHeight       = Metrics.rowHeight
-        tableView.isScrollEnabled = false
+        tableView.sectionHeaderTopPadding = 0
+        tableView.alwaysBounceVertical = false
         tableView.separatorColor  = UIColor.label.withAlphaComponent(0.15)
         tableView.separatorInset  = UIEdgeInsets(top: 0, left: 58, bottom: 0, right: 0)
         // Hide the trailing separator that appears after the last cell.
@@ -166,20 +167,27 @@ private extension RetroRomImportSheetViewController {
 
 extension RetroRomImportSheetViewController: UITableViewDataSource, UITableViewDelegate {
 
-    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { 2 }
+    func numberOfSections(in tableView: UITableView) -> Int { 2 }
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { section == 0 ? 2 : 1 }
+    func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? {
+        section == 0 ? nil : smbText("network")
+    }
+    func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat {
+        section == 0 ? 0 : 32
+    }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let id   = "ImportCell"
         let cell = tableView.dequeueReusableCell(withIdentifier: id) as? ImportCell
                    ?? ImportCell(reuseIdentifier: id)
-        cell.configure(for: indexPath.row == 0 ? .file : .folder)
+        cell.configure(for: indexPath.section == 1 ? .smb : (indexPath.row == 0 ? .file : .folder))
         return cell
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
         Vibration.selection.vibrate()
-        let fileType: FileType = indexPath.row == 0 ? .file : .folder
+        let fileType: FileType = indexPath.section == 1 ? .smb : (indexPath.row == 0 ? .file : .folder)
         dismiss(animated: true) { [weak self] in
             self?.selectHandler(fileType)
         }
@@ -209,6 +217,11 @@ private final class ImportCell: UITableViewCell {
             iconView.image     = UIImage(systemName: "doc.on.doc")
             titleLabel.text    = Bundle.localizedString(forKey: "homepage_import_rom_file")
             subtitleLabel.text = Bundle.localizedString(forKey: "homepage_import_rom_file_desc")
+            accessibilityLabel = titleLabel.text
+        case .smb:
+            iconView.image = UIImage(systemName: "externaldrive.connected.to.line.below")
+            titleLabel.text = smbText("title")
+            subtitleLabel.text = smbText("subtitle")
             accessibilityLabel = titleLabel.text
         case .folder:
             iconView.image     = UIImage(systemName: "folder.badge.plus")

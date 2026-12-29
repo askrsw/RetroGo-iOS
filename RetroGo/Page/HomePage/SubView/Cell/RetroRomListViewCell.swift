@@ -27,6 +27,7 @@ import UIKit
 import Combine
 import YYText
 import ObjcHelper
+import RACoordinator
 
 class RetroRomBaseListViewCell: UICollectionViewListCell {
     static let rowHeight: CGFloat = 68.0
@@ -91,7 +92,6 @@ class RetroRomBaseListViewCell: UICollectionViewListCell {
             super.observeValue(forKeyPath: keyPath, of: object, change: change, context: context)
         }
     }
-
     override func prepareForReuse() {
         super.prepareForReuse()
         item = nil
@@ -120,7 +120,7 @@ class RetroRomBaseListViewCell: UICollectionViewListCell {
 }
 
 extension RetroRomBaseListViewCell {
-    private static let infoAttributes: [NSAttributedString.Key: Any] = {
+    fileprivate static let infoAttributes: [NSAttributedString.Key: Any] = {
         let font = UIFont.systemFont(ofSize: UIFont.labelFontSize - 3, weight: .regular)
         return [.font: font, .foregroundColor: UIColor.secondaryLabel]
     }()
@@ -237,14 +237,102 @@ extension RetroRomBaseListViewCell {
     }
 }
 
+final class RemoteListCell: RetroRomBaseListViewCell {
+    private var entry: RemoteFileItem?
+
+    func configure(_ entry: RemoteFileItem, game: RetroRomFileItem?, volume: Bool, selected: Bool?) {
+        self.entry = entry
+        thumbnailView.bindRemote(entry, volume: volume, game: game)
+        updateTitleLabel()
+        updateInfoLabel()
+        if let selected {
+            let mark = UIImageView(image: UIImage(systemName: selected ? "checkmark.circle.fill" : "circle"))
+            accessories = [.customView(configuration: .init(customView: mark, placement: .leading()))]
+        } else {
+            accessories = entry.directory ? [.disclosureIndicator()] : []
+        }
+        accessibilityTraits = selected == true ? [.button, .selected] : .button
+    }
+
+    override func updateTitleLabel() {
+        titleLabel.attributedText = entry.map { NSAttributedString(string: $0.name, attributes: titleAttributes) }
+    }
+
+    override func updateInfoLabel() {
+        infoLabel.attributedText = entry?.sizeLabel.map { NSAttributedString(string: $0, attributes: Self.infoAttributes) }
+    }
+}
+
 final class RetroRomFolderListViewCell: RetroRomBaseListViewCell {
 
 }
 
+final class RetroRomNetworkListViewCell: RetroRomBaseListViewCell {
+    static let reuseIdentifier = "RetroRomNetworkListViewCell"
+
+    func configure() {
+        item = nil
+        thumbnailView.bindNetworkEntry()
+        updateTitleLabel()
+        updateInfoLabel()
+        accessories = [.disclosureIndicator()]
+    }
+
+    override func updateTitleLabel() {
+        titleLabel.attributedText = NSAttributedString(string: LibraryNetworkEntry.title, attributes: titleAttributes)
+    }
+
+    override func updateInfoLabel() {
+        infoLabel.attributedText = LibraryNetworkEntry.detailedSubtitle.map {
+            NSAttributedString(string: $0, attributes: Self.infoAttributes)
+        }
+    }
+}
+
 final class RetroRomFileListViewCell: RetroRomBaseListViewCell {
     var firstTag: RetroRomFileTag?
+    var cachedBytes: Int64?
+    var customSubtitle: String?
+
+    var remoteBadgeState: RemoteGameCacheBadgeState = .none {
+        didSet {
+            updateRemoteBadgeAccessory()
+        }
+    }
+
+    private func updateRemoteBadgeAccessory() {
+        guard let symbolName = remoteBadgeState.listAccessorySymbolName,
+              let tintColor = remoteBadgeState.listAccessoryTintColor else {
+            accessories = []
+            return
+        }
+        let iconView = UIImageView(image: UIImage(systemName: symbolName))
+        iconView.tintColor = tintColor
+        iconView.isAccessibilityElement = true
+        iconView.accessibilityLabel = remoteBadgeState.accessibilityLabel
+        var config = UICellAccessory.CustomViewConfiguration(customView: iconView, placement: .trailing())
+        config.tintColor = tintColor
+        accessories = [.customView(configuration: config)]
+    }
+
+    override func updateInfoLabel() {
+        if let customSubtitle {
+            infoLabel.attributedText = NSAttributedString(string: customSubtitle, attributes: Self.infoAttributes)
+            return
+        }
+        guard let cachedBytes, let game = item as? RetroRomFileItem else { return super.updateInfoLabel() }
+        let core = RetroRomCoreManager.shared.getRunningCore(game)?.coreName
+        let size = ByteCountFormatter.string(fromByteCount: cachedBytes, countStyle: .file)
+        let subtitle = [core, size].compactMap { $0 }.joined(separator: " · ")
+        infoLabel.attributedText = NSAttributedString(string: subtitle, attributes: Self.infoAttributes)
+    }
 
     override func prepareForReuse() {
+        cachedBytes = nil
+        customSubtitle = nil
+        if remoteBadgeState != .none {
+            remoteBadgeState = .none
+        }
         super.prepareForReuse()
         if wrappedItem != nil { wrappedItem = nil }
     }

@@ -36,6 +36,7 @@
 #import "input/virtual_joypad.h"
 
 #import <retroarch_door.h>
+#import <utils/retro_paths.h>
 #import <utils/verbosity.h>
 #import <cocoa_input.h>
 #import <UIKit+Extensions.h>
@@ -64,6 +65,7 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
     BOOL d_inputDriverOnlyRunning;
     // Owned by the main thread, including the load completion handoff.
     BOOL d_gameStarting;
+    NSDictionary<NSNumber *, NSString *> *d_savedGameDirectories;
     BOOL d_cancelGameStart;
     BOOL d_gameStopping;
     NSMutableDictionary<NSNumber *, NSMutableArray<NSNumber *> *> *d_mahjongEvents;
@@ -240,6 +242,16 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
 #pragma mark - Core Control
 
 - (void)start:(nullable NSString *)romPath core:(EmuCoreInfoItem *)core completion:(nullable void (^)(BOOL success))completion {
+    [self start:romPath core:core temporarySaveDirectory:nil completion:completion];
+}
+
+- (void)restoreGameDirectories {
+    for (NSNumber *key in d_savedGameDirectories)
+        dir_set((enum rarch_dir_type)key.intValue, d_savedGameDirectories[key].fileSystemRepresentation);
+    d_savedGameDirectories = nil;
+}
+
+- (void)start:(nullable NSString *)romPath core:(EmuCoreInfoItem *)core temporarySaveDirectory:(nullable NSString *)directory completion:(nullable void (^)(BOOL success))completion {
     NSAssert([NSThread isMainThread], @"Game start must be requested on the main thread");
     if (self.gameTransitionInProgress || (d_gameLogicRuner && !d_dummyCoreRunning)) {
         RETROGO_LOGN(GAME, "Rejected overlapping game start for core %{public}@", core.coreId);
@@ -260,6 +272,19 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
         return;
     }
 
+    // Override both configured and active paths before loading content. Keep
+    // them isolated until the final SRAM flush, including a cancelled start.
+    if (directory) {
+        NSArray *keys = @[@(RARCH_DIR_SAVEFILE), @(RARCH_DIR_SAVESTATE),
+                          @(RARCH_DIR_CURRENT_SAVEFILE), @(RARCH_DIR_CURRENT_SAVESTATE)];
+        NSMutableDictionary *saved = [NSMutableDictionary dictionary];
+        for (NSNumber *key in keys) {
+            enum rarch_dir_type type = (enum rarch_dir_type)key.intValue;
+            saved[key] = [NSString stringWithUTF8String:dir_get_ptr(type)];
+            dir_set(type, directory.fileSystemRepresentation);
+        }
+        d_savedGameDirectories = saved;
+    }
     d_gameStarting = YES;
     d_cancelGameStart = NO;
     ra_phone_rumble_reset();
@@ -306,6 +331,7 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
                         apple_platform = nil;
                         ra_phone_rumble_reset();
                         [self clearCoreOptionConfiguration];
+                        [self restoreGameDirectories];
                         d_gameStarting = NO;
                         d_cancelGameStart = NO;
                         RETROGO_LOGI(GAME, "Finished abandoned game load cleanup for core %{public}@", core.coreId);
@@ -505,6 +531,7 @@ NSString * const RetroArchXReadyNotification = @"retro_arch_x_ready";
     ra_phone_rumble_reset();
     [self clearCoreOptionConfiguration];
     [runningCore cleanupMameSession];
+    [self restoreGameDirectories];
 
     if (isYabause) {
         // D) Restore the callback chain so the next game isn't affected
