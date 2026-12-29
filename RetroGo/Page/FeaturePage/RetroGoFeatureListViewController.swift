@@ -73,7 +73,14 @@ final class RetroGoFeatureListViewController: UITableViewController {
     }
 
     private func updateLocalizedTitle() {
-        navigationItem.title = Bundle.localizedString(forKey: "features_all_title")
+        let title = Bundle.localizedString(forKey: "features_all_title")
+        navigationItem.title = title
+        let icon = IconRender.shared.settingsIcon(
+            symbol: "sparkles",
+            background: .systemOrange,
+            size: CGSize(width: 22, height: 22)
+        )
+        navigationItem.titleView = Self.makeIconTitleView(title, icon: icon)
     }
 
     private func rebuildGroups() {

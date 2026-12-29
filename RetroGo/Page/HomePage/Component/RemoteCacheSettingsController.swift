@@ -34,8 +34,8 @@ final class RemoteCacheSettingsController: UITableViewController {
 
     init() {
         super.init(style: .insetGrouped)
-        title = smbText("storage")
         navigationItem.largeTitleDisplayMode = .never
+        applyNavigationTitle()
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -62,8 +62,19 @@ final class RemoteCacheSettingsController: UITableViewController {
     }
 
     @objc private func languageChanged() {
-        title = smbText("storage")
+        applyNavigationTitle()
         tableView.reloadData()
+    }
+
+    private func applyNavigationTitle() {
+        let title = smbText("storage")
+        navigationItem.title = title
+        let icon = IconRender.shared.settingsIcon(
+            symbol: "externaldrive.connected.to.line.below",
+            background: .systemBlue,
+            size: CGSize(width: 22, height: 22)
+        )
+        navigationItem.titleView = Self.makeIconTitleView(title, icon: icon)
     }
 
     private func reload() {

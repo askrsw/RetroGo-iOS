@@ -1,18 +1,32 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <p-contents>
-    <p-section id="version-1.19.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.20.0" bottompadding="10" toppadding="5" feature="remote_library">
+        <p-title level="3" underline="false">Version 1.20.0</p-title>
+        <p-paragraph fontsize="13">
+            Released on <i>December 29, 2026</i>.
+        </p-paragraph>
+        <p-list id="v1.20.0" style="number">
+            <p-item>The new <b>SMB Remote Library</b> lets you browse games on a Mac, PC, or NAS on your local network. In Library, tap + → Network Shares. RetroGo opens shared folders in read-only mode and downloads the files you need before you first play.</p-item>
+            <p-item>For <b>offline play</b>, touch and hold a game or folder and choose Keep Offline. Once the download finishes, open Cached Games to play even when the server is unavailable.</p-item>
+            <p-item>Manage downloads in <b>Network Storage</b> in Settings. Set a limit for the automatic cache or remove downloaded copies. Clearing the cache or removing offline copies keeps your saves, settings, and play history on this device.</p-item>
+            <p-item>The redesigned <b>Version History</b> has an index for jumping to any release. Expand an entry to read the full notes or open a feature guide for selected releases.</p-item>
+            <p-item>Visit the new <b>About RetroGo</b> page to read a note from the developer, learn what stays on your device, browse the source code, or read the open-source license offline.</p-item>
+            <p-item>On the new <b>RetroGo Pro page</b>, compare Free and Pro side by side or swipe through the features to see how each one works.</p-item>
+        </p-list>
+    </p-section>
+    <p-section id="version-1.19.0" bottompadding="10" toppadding="5" feature="library_style">
         <p-title level="3" underline="false">Version 1.19.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>December 16, 2026</i>.
         </p-paragraph>
         <p-list id="v1.19.0" style="number">
-            <p-item>Added <b>automatic cover art matching</b>: Library now prefers box art by default, automatically matching covers by file checksum, arcade set name, or localized/English filename with compressed disk caching. Recents continues to prefer your latest gameplay screenshots for quick resume. Go to Settings → Library Appearance to batch-match missing covers, adjust the cache limit, or clear cached covers.</p-item>
-            <p-item>Added <b>Library Appearance customization and custom folder icons</b>: in Icon view, open Display Style from the top-right menu to configure cover priority (Prefer Game Covers / Prefer Game Screenshots), cover aspect ratio (1:1, 3:4, or 4:3), and grid density (Compact or Spacious large cards) independently for your Library, individual folders, or Recents, and choose whether to hide file extensions. Long-press any folder and choose <b>Set Icon</b> to pick a cutout symbol from curated picks or the full SF Symbols catalog.</p-item>
-            <p-item>Added the new <b>Game Info</b> screen: long-press any game in Library or Recents to inspect game details, rename it, assign a core, or customize its cover via Photos, online search, Featured Covers, or Always Use Game Snapshot. Games with manual save states can also be launched directly into a chosen save state from Game Info.</p-item>
-            <p-item>Added <b>Default Cores</b> and <b>automatic core detection</b>: configure your preferred core per platform in Settings → Default Cores. When importing new ROMs or launching a game without an assigned core, RetroGo inspects file extensions, disc signatures, and archive contents to identify the platform and pick the matching default core automatically.</p-item>
-            <p-item>Added the <b>My Collection</b> sample library and a new <b>Library Appearance</b> guide in the Features tab: create the virtual My Collection folder with one tap from Features or the bottom of Library to try out custom covers, folder icons, and card layouts. It contains no playable ROMs and can be reset or removed anytime without affecting your own games or saves.</p-item>
-            <p-item>Refined the global accent blue and polished UI details across the app for a cleaner, more cohesive look.</p-item>
-            <p-item>Added <b>anonymous usage analytics</b> and updated the Privacy Policy: to understand how features are used and continue improving RetroGo, this version collects feature usage counts, approximate library size, app version, device type, OS version, language, and Pro status using a randomly generated anonymous install identifier. We <b>never</b> collect ROM filenames, file paths, folder names, game titles or contents, search terms, or advertising identifiers (IDFA), and we never track you across apps.</p-item>
+            <p-item>Library now uses <b>automatic cover matching</b>, while Recents still favors your last gameplay screenshot. Go to Settings → Library Appearance to find missing covers in bulk, change the cache limit, or clear the cache.</p-item>
+            <p-item>Customize <b>library layouts and folder icons</b>. In Icon view, choose covers or screenshots, aspect ratio, and grid density separately for Library, individual folders, and Recents. Touch and hold a folder and choose Set Icon. You can also hide file extensions across the library.</p-item>
+            <p-item>You can now <b>resume a game from Game Info</b>. Touch and hold a game in Library or Recents, open Game Info, and tap a manual save state to pick up where you left off. You can also rename the game, assign a core, or choose artwork from Photos, online search, Featured Covers, or a gameplay screenshot.</p-item>
+            <p-item>Choose <b>Default Cores</b> by platform in Settings. When you import a game or open one without an assigned core, RetroGo detects the platform and selects its default core.</p-item>
+            <p-item>Open the <b>My Collection sample library</b> from Features or the bottom of Library. Follow the Library Style guide to try different covers and layouts. The sample contains no playable games. Resetting or removing it leaves your games and saves untouched.</p-item>
+            <p-item>Refined the <b>blue accent color</b> and made interface details more consistent across the app.</p-item>
+            <p-item>Added <b>anonymous usage analytics</b> and updated the Privacy Policy. With your consent, RetroGo uses a random installation ID to measure feature usage, approximate library size, app version, device type, OS version, language, and Pro status. Analytics exclude filenames, paths, folder names, game titles, game content, and search terms. RetroGo does not access your advertising ID or track you across apps.</p-item>
         </p-list>
     </p-section>
     <p-section id="version-1.18.0" bottompadding="10" toppadding="5">
@@ -25,7 +39,7 @@
             <p-item>Added <b>Show in Library</b> and <b>Remove from Recents</b> to the context menu: jump straight to a game's folder in your Library, or clear it from Recents without deleting the ROM file or saves.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.17.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.17.0" bottompadding="10" toppadding="5" feature="cascading_config">
         <p-title level="3" underline="false">Version 1.17.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>December 8, 2026</i>.
@@ -37,7 +51,7 @@
             <p-item>Polished navigation bar icons and layout details across Core Options, Core Info, Arcade Library Health, and control layout screens for a more cohesive look.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.16.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.16.0" bottompadding="10" toppadding="5" feature="arcade_mahjong_layout">
         <p-title level="3" underline="false">Version 1.16.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>November 30, 2026</i>.
@@ -49,7 +63,7 @@
             <p-item>Added an <b>arcade mahjong control layout</b> for MAME. Choose it in Control Layouts for mahjong games to get tile keys and the riichi, chi, pon, kan and ron actions on screen.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.15.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.15.0" bottompadding="10" toppadding="5" feature="retro_shaders">
         <p-title level="3" underline="false">Version 1.15.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>November 22, 2026</i>.
@@ -63,7 +77,7 @@
             <p-item>Fixed issues when launching a game after opening settings or rotating the device. Fixed the Button Mapping preview shifting when you cancel a swipe back.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.14.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.14.0" bottompadding="10" toppadding="5" feature="timed_macro">
         <p-title level="3" underline="false">Version 1.14.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>October 18, 2026</i>.
@@ -91,7 +105,7 @@
             <p-item>Fixed subscribing again after a subscription ended, which failed on the first tap saying there was nothing to restore; fixed a controller that reconnected after dropping off landing on player 2 or not controlling the game; the purchase page now selects the welcome price while the offer lasts.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.13.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.13.0" bottompadding="10" toppadding="5" feature="custom_overlay_layout">
         <p-title level="3" underline="false">Version 1.13.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>October 10, 2026</i>.
@@ -134,7 +148,7 @@
             <p-item>Cores now follow the <b>App language</b> instead of the system language: after you change the language in RetroGo, core option names and the in-game language of cores such as PPSSPP follow it from the next game you start.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.10.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.10.0" bottompadding="10" toppadding="5" supersededBy="1.13.1">
         <p-title level="3" underline="false">Version 1.10.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>October 4, 2026</i>.
@@ -144,7 +158,7 @@
             <p-item>A new Pro: <b>Pro means unlimited play</b>. Free users can play <b>10 minutes a day</b> on each platform's free core. Only time spent actually playing counts — not while paused, in a menu or in the background — and it resets at midnight. You'll see how much time is left when a game starts; when it runs out, the game pauses so you can unlock Pro or save and quit.</p-item>
             <p-item>Each platform has one free core: <b>FCEUmm</b> for NES, <b>Gambatte</b> for Game Boy, <b>PCSX-ReARMed</b> for PlayStation, and the only core on every other platform. The platform's other cores (Nestopia, Mesen, Gearboy, Beetle PSX) require Pro.</p-item>
             <p-item>Added a <b>welcome offer</b>: for 30 minutes after you first open the Pro page, you can get <b>Lifetime Unlock at a special price</b>, with exactly the same benefits. The page shows a countdown during the offer, and a small countdown badge on the main screens takes you back to the Pro page.</p-item>
-            <p-item><b>Multi-disc games</b> are now merged on import: discs without an .m3u (cue, chd, iso and more, with names like (Disc 1) and (Disc 2)) become a single game in the Library, with disc switching in the game settings and one memory card shared by all discs.</p-item>
+            <p-item highlight="true"><b>Multi-disc games</b> are now merged on import: discs without an .m3u (cue, chd, iso and more, with names like (Disc 1) and (Disc 2)) become a single game in the Library, with disc switching in the game settings and one memory card shared by all discs.</p-item>
             <p-item><b>Arcade BIOS problems show up before a game fails</b>: the launch check reads the BIOS folder directly, so it stays accurate even after files are changed in the Files app, and explains that a broken BIOS blocks every game that uses it. Importing a BIOS that still lacks files now warns you, and importing from the MAME core page recognizes, renames and merges BIOS files just like the Library does, marking incomplete ones — tap to see what's missing.</p-item>
         </p-list>
     </p-section>
@@ -159,7 +173,7 @@
             <p-item>Master System and Game Gear use a new <b>two-button on-screen layout</b> matching the 1 and 2 buttons of the original controllers, and Discover no longer lists platforms that no core can run yet.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.9.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.9.0" bottompadding="10" toppadding="5" feature="mame_romset_manager">
         <p-title level="3" underline="false">Version 1.9.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>September 30, 2026</i>.
@@ -173,7 +187,7 @@
             <p-item>Closing a game is now more thorough and stable, and save-state lists that were sometimes incomplete now show every state.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.8.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.8.0" bottompadding="10" toppadding="5" feature="core_options">
         <p-title level="3" underline="false">Version 1.8.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>September 20, 2026</i>.
@@ -198,7 +212,7 @@
             <p-item>Reworked the <b>save state</b> screen into a sectioned list where you can <b>overwrite an existing save</b> in one tap — not just create new ones — and your save now appears in the list before the screen closes, so you can see it took effect.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.7.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.7.0" bottompadding="10" toppadding="5" feature="lan_netplay">
         <p-title level="3" underline="false">Version 1.7.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>June 19, 2026</i>.
@@ -211,7 +225,7 @@
             <p-item>The analog stick now features <b>dynamic thumb tracking</b>: the stick base follows your thumb as you drag, and continues responding even when your finger moves outside the original touch zone.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.6.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.6.0" bottompadding="10" toppadding="5" feature="cheat_templates">
         <p-title level="3" underline="false">Version 1.6.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>June 15, 2026</i>.
@@ -225,7 +239,7 @@
             <p-item>Improved in-game synchronization with the new <b>GamePauseCoordinator</b>, making menus, sheets, and game resume timing more reliable.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.5.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.5.0" bottompadding="10" toppadding="5" feature="custom_game_toolbar">
         <p-title level="3" underline="false">Version 1.5.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>June 4, 2026</i>.
@@ -250,7 +264,7 @@
             <p-item>Added an <b>Acknowledgments</b> page to credit open-source projects, Libretro contributors, and homebrew games used in RetroGo promotional materials.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.4.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.4.0" bottompadding="10" toppadding="5" feature="folder_tree_manager">
         <p-title level="3" underline="false">Version 1.4.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>May 28, 2026</i>.
@@ -273,7 +287,7 @@
             <p-item>Added feature access management for Pro-only functionality.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.3.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.3.0" bottompadding="10" toppadding="5" feature="gamepad_remapping">
         <p-title level="3" underline="false">Version 1.3.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>May 8, 2026</i>.
@@ -298,14 +312,14 @@
             <p-item>Upgraded configuration to a dual-layer model (core-level + game-level): set defaults per core and override them per game for finer-grained personalization.</p-item>
         </p-list>
     </p-section>
-    <p-section id="version-1.1.0" bottompadding="10" toppadding="5">
+    <p-section id="version-1.1.0" bottompadding="10" toppadding="5" feature="multi_disc_library">
         <p-title level="3" underline="false">Version 1.1.0</p-title>
         <p-paragraph fontsize="13">
             Released on <i>April 8, 2026</i>.
         </p-paragraph>
         <p-list id="v1.1.0" style="number">
             <p-item>Added a new <b>SpriteKit-based Overlay buttons</b> system to improve the in-game control and interaction experience.</p-item>
-            <p-item>Added <b>smart multi-file ROM import detection</b> for both file import and folder import workflows.</p-item>
+            <p-item highlight="true">Added <b>smart multi-file ROM import detection</b> for both file import and folder import workflows.</p-item>
             <p-item>The importer can now automatically recognize grouped game files such as <b>cue, m3u, gdi, mds, and ccd</b>, detect missing referenced files, and handle grouped imports more reliably.</p-item>
             <p-item>Enhanced data security by migrating core files (Roms, Save States, Databases, etc.) to a <b>secure system directory</b>, preventing accidental deletion and ensuring a more stable app experience.</p-item>
         </p-list>

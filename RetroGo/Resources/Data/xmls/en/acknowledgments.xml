@@ -9,7 +9,7 @@
     <p-section id="ack_retroarch" bottompadding="15" toppadding="10">
         <p-title level="3" underline="false">RetroArch / Libretro</p-title>
         <p-paragraph>
-            RetroGo is built on RetroArch / Libretro technology and integrates multiple Libretro cores, each distributed under its own open-source license. For detailed core information and license texts, please refer to the "Core List" page inside the app.
+            RetroGo is built on RetroArch and Libretro. Each core is distributed under its own open-source license. Go to Features → Built-in Cores and select a core to see its details and read its license.
         </p-paragraph>
     </p-section>
 

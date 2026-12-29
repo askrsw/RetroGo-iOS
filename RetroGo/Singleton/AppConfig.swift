@@ -32,6 +32,13 @@ final class AppConfig {
 
     let romBusinessKeyLength = 10
 
+    static var versionAndBuild: String {
+        let info = Bundle.main.infoDictionary
+        guard let version = info?["CFBundleShortVersionString"] as? String, !version.isEmpty else { return "" }
+        guard let build = info?["CFBundleVersion"] as? String, !build.isEmpty else { return version }
+        return "\(version) (\(build))"
+    }
+
     /// Debug only: run with the `-EnableDebugTools` launch argument to show
     /// internal export, screenshot, and debug menu entries.
     static let isDebugToolsEnabled: Bool = {

@@ -117,12 +117,13 @@
 "appsetting_language_follow_system" = "语言跟随系统";
 "appsetting_ui_haptic_feedback" = "界面触感反馈";
 "appsetting_about" = "关于 RetroGo";
-"appsetting_acknowledgments" = "致谢";
+"appsetting_tips_and_guides" = "玩法与技巧";
+"appsetting_acknowledgments" = "致谢名单";
 "appsetting_version_history" = "版本历史";
 "appsetting_install_id_copied" = "已复制安装标识";
 "appsetting_contact_us" = "联系我们";
 "appsetting_email_diagnostic_hint" = "你可以在发送前编辑或删除下方的诊断信息。";
-"appsetting_rating_app" = "喜欢 RetroGo？来评个分";
+"appsetting_rating_app" = "去 App Store 评分";
 "appsetting_send_succ" = "发送完成。";
 "appsetting_send_fail" = "发送失败。";
 "appsetting_mail_subject" = "—— 问题反馈";
@@ -130,6 +131,48 @@
 "appsetting_no_mail_app_fmt" = "这台设备上没有可用的邮件账户。你可以复制邮箱地址，用任意邮箱 App 发邮件到 %@。";
 "appsetting_copy_email" = "复制邮箱地址";
 "appsetting_email_copied" = "邮箱地址已复制。";
+
+// MARK: - About
+
+"about_greeting" = "你好，我是 haharsw。";
+"about_letter" = "RetroGo 是我为 iPhone 和 iPad 持续打磨的原生复古游戏模拟器。希望哪怕隔了很久，你也能一眼认出熟悉的封面，接着上次的存档玩下去。";
+"about_signature" = "RetroGo 独立开发者";
+"about_privacy_heading" = "隐私与条款";
+"about_no_ads" = "没有广告，也不跨 App 追踪";
+"about_local_data" = "导入的游戏、存档和设置保存在本机。匿名使用统计不含文件名、路径或游戏内容。";
+"about_terms" = "用户协议";
+"about_community_heading" = "开源与社区";
+"about_repository" = "在 GitHub 查看源码";
+"about_license" = "开源许可证";
+"about_contributors" = "开源社区与自制游戏作者";
+"about_acknowledgments_unavailable" = "暂时无法显示致谢名单。";
+"about_open_source" = "RetroGo 基于 RetroArch 和 Libretro 构建。iOS 客户端按 GNU GPLv3 开源。各核心遵循各自的许可证。前往「功能」→「内置核心」，选择相应核心即可查看。";
+"about_legal_heading" = "版权与法律声明";
+"about_disclaimer" = "RetroGo 不内置、不提供、不分发任何商业游戏镜像（ROM）或系统固件（BIOS）。请仅使用你有合法授权的内容，并遵守当地法律法规。";
+"about_affiliation" = "RetroGo 与任何游戏主机制造商、平台方、发行商、游戏开发者或商标持有人均无关联。";
+
+// MARK: - Version History
+
+"version_history_releases" = "个版本";
+"version_history_release" = "个版本";
+"version_history_invitation" = "谢谢你使用 RetroGo。哪些改动帮到了你，哪里还不顺手，都欢迎告诉我。";
+"version_history_review" = "在 App Store 写评价";
+"version_history_current" = "当前版本";
+"version_history_latest" = "最新版本";
+"version_history_changes" = "%d 项更新";
+"version_history_change" = "%d 项更新";
+"version_history_read_all" = "查看全部 %d 项更新";
+"version_history_expand" = "展开";
+"version_history_collapse" = "收起";
+"version_history_guide" = "玩法演示";
+"version_history_superseded" = "以下是当时的说明。免费和 Pro 权益在 %@ 中有过调整。";
+"version_history_index" = "版本索引";
+"version_history_jump_title" = "跳转到版本";
+"version_history_collapse_all" = "全部收起";
+"version_history_expand_all" = "全部展开";
+"version_history_close" = "关闭";
+"version_history_undated" = "日期未注明";
+"version_history_unavailable" = "暂时无法显示版本历史";
 
 // MARK: - Homepage
 
@@ -411,22 +454,65 @@
 // MARK: - In App Purchase
 
 "iap_main_title" = "RetroGo Pro";
+"iap_close" = "关闭";
 "iap_restore" = "恢复购买";
-"iap_chooseplan" = "选择你的方案";
-"iap_loading_products" = "正在加载订阅产品...";
-"iap_failed_load_products" = "加载订阅产品失败。\n%@";
-"iap_no_subscription_products" = "当前暂无可用订阅产品。";
-"iap_yearly_trial_desc" = "%@ · 之后按年计费";
-"iap_loading" = "加载中...";
+"iap_overview" = "总览";
 "iap_probenefits" = "Pro 权益";
-"iap_probenefit_all_cores" = "解锁全部模拟器核心，不再只能用各平台的免费核心。";
-"iap_probenefit_cheats" = "开启金手指，包括系统金手指模板。";
-"iap_probenefit_fast_forward" = "2x、3x、4x、6x 快进。";
-"iap_probenefit_save_slots" = "每个游戏不限手动存档位，并可覆盖旧存档（免费 3 个）。";
-"iap_probenefit_controller_mapping" = "物理手柄自定义按键映射。";
-"iap_probenefit_overlay" = "不限数量的自定义屏幕按键布局，每套布局均可自制组合键和连发键。";
-"iap_probenefit5" = "支持 RetroGo 持续开发与未来高级功能。";
-"iap_foottiptext" = "确认购买后，Pro 解锁费用将从你的 App Store 账户扣除。月度和年度订阅会自动续订，除非你在当前订阅周期结束前至少 24 小时关闭自动续订。终身解锁为一次性购买，不会自动续订。你可以随时在 App Store 中管理订阅。如有任何问题，请联系我们。";
+"iap_compare" = "对比免费版与 Pro";
+"iap_compare_title" = "权益对比";
+"iap_compare_feature" = "功能";
+"iap_compare_free" = "免费版";
+"iap_compare_note" = "* 免费布局按平台和设备类型分别计算。\n免费版可删除旧存档再新建，不能直接覆盖。";
+
+"iap_speed_label" = "最高 6× 快进";
+"iap_speed_title" = "熟悉的过场，快进看完";
+"iap_speed_body" = "用 2×、3×、4× 或 6× 快进重复的战斗和过场，随时切回原速。";
+"iap_speed_name" = "游戏快进";
+"iap_speed_free" = "原速";
+"iap_speed_pro" = "最高 6×";
+
+"iap_cheats_label" = "开启金手指";
+"iap_cheats_title" = "卡关了，换个玩法";
+"iap_cheats_body" = "开启自己编写的金手指，或直接使用匹配到的系统模板。";
+"iap_cheats_name" = "金手指";
+"iap_cheats_free" = "浏览、编辑";
+"iap_cheats_pro" = "可开启";
+
+"iap_saves_label" = "手动存档不限";
+"iap_saves_title" = "再留一个存档，不用删旧的";
+"iap_saves_body" = "每款游戏的手动存档位都不限数量，也能直接覆盖已有存档。";
+"iap_saves_name" = "手动存档";
+"iap_saves_free" = "每款 %d 个";
+"iap_saves_pro" = "不限，可覆盖";
+
+"iap_cores_label" = "解锁全部核心";
+"iap_cores_title" = "同一款游戏，多一个选择";
+"iap_cores_body" = "玩 GBA 游戏时，除了免费的 VBA-M，还可以选择 mGBA。";
+"iap_cores_name" = "模拟器核心";
+"iap_cores_free" = "每平台 1 个";
+"iap_cores_pro" = "全部核心";
+
+"iap_gamepad_label" = "手柄改键";
+"iap_gamepad_title" = "让手柄适应你的习惯";
+"iap_gamepad_body" = "交换 A、B 键，或把快进映射到肩键，操作更顺手。";
+"iap_gamepad_name" = "手柄映射";
+"iap_gamepad_free" = "默认映射";
+"iap_gamepad_pro" = "自定义";
+
+"iap_layouts_label" = "多套按键布局";
+"iap_layouts_title" = "不同的游戏，用不同的布局";
+"iap_layouts_body" = "为同一平台保存多套屏幕按键布局，随时切换或调整每一套。";
+"iap_layouts_name" = "按键布局";
+"iap_layouts_free" = "自定义 %d 套*";
+"iap_layouts_pro" = "不限套数";
+
+"iap_chooseplan" = "选择方案";
+"iap_same_benefits" = "所有方案均含全部 Pro 权益";
+"iap_loading_products" = "正在加载购买方案…";
+"iap_failed_load_products" = "购买方案加载失败。\n%@";
+"iap_no_subscription_products" = "暂无可用的购买方案。";
+"iap_retry" = "重试";
+"iap_foottiptext" = "确认购买后，Pro 解锁费用将从你的 App Store 账户扣除。月度和年度订阅会自动续订，除非你在当前订阅周期结束前至少 24 小时关闭自动续订。终身解锁为一次性购买，不会自动续订。你可以随时在 App Store 中管理订阅。";
 "iap_foottipmanage" = "管理订阅";
 "iap_foottipcontact" = "联系我们";
 "iap_privacypolicy" = "隐私政策";
@@ -434,14 +520,14 @@
 "iap_monthly" = "按月订阅";
 "iap_yearly" = "按年订阅";
 "iap_lifetime" = "终身解锁";
-"iap_unlock_lifetime" = "立即解锁终身版";
+"iap_unlock_lifetime" = "终身解锁";
 "iap_subscribe_now" = "立即订阅";
-"iap_monthly_desc" = "按月计费，可随时取消。";
-"iap_yearly_desc" = "按年计费，可随时取消。";
-"iap_lifetime_desc" = "一次性购买，永久解锁。";
-"iap_current_plan" = "当前方案";
+"iap_yearly_saving_format" = "比连续月付省 %d%%";
+"iap_monthly_desc" = "按月自动续订，可随时取消。";
+"iap_yearly_desc" = "按年自动续订，可随时取消。";
+"iap_trial_renewal_format" = "试用结束后自动续订，%1$@ / %2$@。";
+"iap_lifetime_desc" = "一次性购买，无需续订。";
 "iap_purchases_restored" = "已恢复购买记录。";
-"iap_select_a_plan" = "请选择一个方案。";
 "iap_plan_already_unlocked" = "该方案已解锁。";
 "iap_purchase_successful" = "购买成功。";
 "iap_purchase_pending_approval" = "购买待处理（等待批准）。";
@@ -454,16 +540,10 @@
 "iap_error_no_purchase_available_to_restore" = "没有可恢复的购买记录。";
 "iap_error_purchase_not_active" = "购买尚未生效，请稍后打开购买页查看，或点击「恢复购买」。";
 "iap_error_unknown_purchase_error" = "未知购买错误。";
-"iap_hero_subtitle" = "解锁完整的复古游戏体验";
-"iap_monthly_badge" = "灵活";
-"iap_yearly_badge" = "热门";
-"iap_lifetime_badge" = "最超值";
-"iap_save" = "节省";
 "iap_lifetime_tip" = "一次买断";
-"iap_welcome_offer_badge" = "限时优惠";
 "iap_welcome_offer_saving_format" = "原价 %1$@ · 立省 %2$d%%";
-"iap_welcome_offer_countdown_format" = "⏱ 限时优惠 剩余 %@";
-"iap_welcome_offer_desc" = "首购专享价，权益与终身解锁完全相同，倒计时结束后恢复原价且不再提供。";
+"iap_welcome_offer_countdown_format" = "首购优惠剩余 %@";
+"iap_welcome_offer_desc" = "终身权益相同，首购优惠仅此一次，到期恢复原价。";
 "iap_welcome_offer_floating_format" = "首购优惠 %@";
 "iap_retrogo_pro_monthly" = "RetroGo Pro 月度订阅";
 "iap_retrogo_pro_yearly" = "RetroGo Pro 年度订阅";
@@ -473,7 +553,6 @@
 "iap_retrogo_pro_is_trial" = "RetroGo Pro 试用中";
 "iap_retrogo_pro_trial_thanks" = "感谢试用 RetroGo Pro，所有 Pro 功能已解锁。";
 "iap_retrogo_pro_purchase_thanks" = "感谢购买 RetroGo Pro，所有 Pro 功能已解锁。";
-"iap_retrogo_lifetime_unlock" = "终身解锁";
 "iap_retrogo_trial_ends_formatter" = "%@ · 试用期至 %@";
 "iap_retrogo_active_until_formatter" = "%@ · 有效期至 %@";
 "iap_trial_status" = "试用";
